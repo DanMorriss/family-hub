@@ -1,0 +1,91 @@
+<div class="page-header">
+  <div>
+    <h1>Meal plan</h1>
+    <p class="subtitle">
+      {{ plan.weekStart() | date: 'EEE d MMM' }} – {{ weekEnd() | date: 'EEE d MMM y' }}
+    </p>
+  </div>
+  <app-week-nav />
+</div>
+
+@if (recipes.recipes().length === 0) {
+  <p class="notice">
+    You don't have any recipes yet.
+    <a routerLink="/recipes/new">Add your first recipe</a> so you can start planning.
+  </p>
+} @else if (plan.mealsForWeek().length === 0 && plan.previousWeekMeals().length > 0) {
+  <p class="notice">
+    Nothing planned for this week yet.
+    <button type="button" class="button" (click)="plan.copyPreviousWeek()">
+      Copy last week's meals
+    </button>
+  </p>
+}
+
+<div class="week-grid">
+  @for (day of plan.days(); track day) {
+    <section class="day" [class.today]="day === plan.today" [attr.aria-labelledby]="'day-' + day">
+      <h2 class="day-heading" [id]="'day-' + day">
+        <span>{{ day | date: 'EEEE' }}</span>&ngsp;<span class="day-date">{{
+          day | date: 'd MMM'
+        }}</span>
+        @if (day === plan.today) {
+          <span class="today-badge">Today</span>
+        }
+      </h2>
+
+      @for (meal of mealTypes; track meal) {
+        @let planned = plan.slot(day, meal);
+        <div class="slot" [class.filled]="planned">
+          <h3 class="slot-label">{{ mealLabels[meal] }}</h3>
+          @if (planned) {
+            @let recipe = recipes.byId(planned.recipeId);
+            <a
+              class="slot-recipe"
+              [id]="'slot-link-' + day + '-' + meal"
+              [routerLink]="['/recipes', planned.recipeId]"
+            >
+              {{ recipe?.name ?? 'Deleted recipe' }}
+            </a>
+            <div class="slot-actions">
+              <label class="servings">
+                Serves
+                <input
+                  type="number"
+                  min="1"
+                  max="50"
+                  inputmode="numeric"
+                  [value]="planned.servings"
+                  (change)="onServingsChange(day, meal, servingsInput.value)"
+                  #servingsInput
+                />
+              </label>
+              <button type="button" class="link-button" (click)="removeMeal(day, meal)">
+                Remove<span class="visually-hidden">
+                  {{ recipe?.name }} from {{ day | date: 'EEEE' }} {{ meal }}</span
+                >
+              </button>
+            </div>
+          } @else {
+            <button
+              type="button"
+              class="add-meal"
+              [id]="'slot-add-' + day + '-' + meal"
+              (click)="openPicker(day, meal)"
+            >
+              <span aria-hidden="true">+</span> Add<span class="visually-hidden">
+                {{ meal }} for {{ day | date: 'EEEE' }}</span
+              >
+            </button>
+          }
+        </div>
+      }
+    </section>
+  }
+</div>
+
+<app-recipe-picker
+  [target]="pickerTarget()"
+  (picked)="onPicked($event)"
+  (closed)="pickerTarget.set(null)"
+/>

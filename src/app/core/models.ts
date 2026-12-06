@@ -1,0 +1,93 @@
+export const UNITS = [
+  'g',
+  'kg',
+  'ml',
+  'l',
+  'tsp',
+  'tbsp',
+  'cup',
+  'clove',
+  'tin',
+  'pack',
+  'bunch',
+  'slice',
+  'pinch',
+] as const;
+export type Unit = (typeof UNITS)[number];
+
+export const AISLES = [
+  'produce',
+  'meat-fish',
+  'dairy-eggs',
+  'bakery',
+  'pantry',
+  'frozen',
+  'drinks',
+  'household',
+  'other',
+] as const;
+export type Aisle = (typeof AISLES)[number];
+
+export const AISLE_LABELS: Record<Aisle, string> = {
+  produce: 'Fruit & veg',
+  'meat-fish': 'Meat & fish',
+  'dairy-eggs': 'Dairy & eggs',
+  bakery: 'Bakery',
+  pantry: 'Cupboard',
+  frozen: 'Frozen',
+  drinks: 'Drinks',
+  household: 'Household',
+  other: 'Other',
+};
+
+export const MEAL_TYPES = ['breakfast', 'lunch', 'dinner'] as const;
+export type MealType = (typeof MEAL_TYPES)[number];
+
+export const MEAL_LABELS: Record<MealType, string> = {
+  breakfast: 'Breakfast',
+  lunch: 'Lunch',
+  dinner: 'Dinner',
+};
+
+export interface Ingredient {
+  name: string;
+  /** null for things like "salt to taste". */
+  quantity: number | null;
+  /** null means a plain count, e.g. "2 onions". */
+  unit: Unit | null;
+  aisle: Aisle;
+}
+
+export interface Recipe {
+  id: string;
+  name: string;
+  servings: number;
+  ingredients: Ingredient[];
+  steps: string[];
+}
+
+export interface PlannedMeal {
+  /** ISO date, e.g. 2026-12-07. */
+  date: string;
+  meal: MealType;
+  recipeId: string;
+  servings: number;
+}
+
+export interface ManualItem {
+  id: string;
+  weekStart: string;
+  name: string;
+  aisle: Aisle;
+}
+
+export interface ShoppingItem {
+  id: string;
+  name: string;
+  quantity: number | null;
+  unit: Unit | null;
+  aisle: Aisle;
+  sources: string[];
+  checked: boolean;
+  manual: boolean;
+}

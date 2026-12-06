@@ -1,0 +1,133 @@
+@if (notFound()) {
+  <h1>Recipe not found</h1>
+  <p><a routerLink="/recipes">Back to recipes</a></p>
+} @else {
+  <h1>{{ existing() ? 'Edit ' + existing()!.name : 'New recipe' }}</h1>
+
+  <form #formEl class="recipe-form" novalidate (submit)="save($event)">
+    <div class="form-row">
+      <div class="field grow">
+        <label for="name">Recipe name</label>
+        @let nameInvalid = f.name().invalid() && f.name().touched();
+        <input
+          id="name"
+          [formField]="f.name"
+          autocomplete="off"
+          [attr.aria-invalid]="nameInvalid"
+          [attr.aria-describedby]="nameInvalid ? 'name-error' : null"
+        />
+        @if (nameInvalid) {
+          <p id="name-error" class="error">{{ f.name().errors()[0].message }}</p>
+        }
+      </div>
+      <div class="field">
+        <label for="servings">Serves</label>
+        @let servingsInvalid = f.servings().invalid() && f.servings().touched();
+        <input
+          id="servings"
+          type="number"
+          inputmode="numeric"
+          class="narrow"
+          [formField]="f.servings"
+          [attr.aria-invalid]="servingsInvalid"
+          [attr.aria-describedby]="servingsInvalid ? 'servings-error' : null"
+        />
+        @if (servingsInvalid) {
+          <p id="servings-error" class="error">{{ f.servings().errors()[0].message }}</p>
+        }
+      </div>
+    </div>
+
+    <fieldset class="ingredients">
+      <legend>Ingredients</legend>
+      <p class="hint" id="ingredients-hint">
+        Leave the quantity empty for things like "salt to taste". Leave the unit empty for counts,
+        like 2 onions.
+      </p>
+
+      @for (ingredient of f.ingredients; track $index; let i = $index) {
+        @let ingNameInvalid = ingredient.name().invalid() && ingredient.name().touched();
+        @let qtyInvalid = ingredient.quantity().invalid() && ingredient.quantity().touched();
+        <div class="ingredient-row" role="group" [attr.aria-label]="'Ingredient ' + (i + 1)">
+          <div class="field">
+            <label [for]="'ing-qty-' + i">Quantity</label>
+            <input
+              [id]="'ing-qty-' + i"
+              type="number"
+              inputmode="decimal"
+              step="any"
+              class="narrow"
+              [formField]="ingredient.quantity"
+              [attr.aria-invalid]="qtyInvalid"
+              [attr.aria-describedby]="qtyInvalid ? 'ing-qty-error-' + i : null"
+            />
+          </div>
+          <div class="field">
+            <label [for]="'ing-unit-' + i">Unit</label>
+            <select [id]="'ing-unit-' + i" [formField]="ingredient.unit">
+              <option value="">(none)</option>
+              @for (unit of units; track unit) {
+                <option [value]="unit">{{ unit }}</option>
+              }
+            </select>
+          </div>
+          <div class="field grow">
+            <label [for]="'ing-name-' + i">Ingredient</label>
+            <input
+              [id]="'ing-name-' + i"
+              autocomplete="off"
+              [formField]="ingredient.name"
+              [attr.aria-invalid]="ingNameInvalid"
+              [attr.aria-describedby]="ingNameInvalid ? 'ing-name-error-' + i : null"
+            />
+          </div>
+          <div class="field">
+            <label [for]="'ing-aisle-' + i">Aisle</label>
+            <select [id]="'ing-aisle-' + i" [formField]="ingredient.aisle">
+              @for (aisle of aisles; track aisle) {
+                <option [value]="aisle">{{ aisleLabels[aisle] }}</option>
+              }
+            </select>
+          </div>
+          <button type="button" class="button remove" (click)="removeIngredient(i)">
+            Remove<span class="visually-hidden"> ingredient {{ i + 1 }}</span>
+          </button>
+          @if (ingNameInvalid) {
+            <p class="error row-error" [id]="'ing-name-error-' + i">
+              {{ ingredient.name().errors()[0].message }}
+            </p>
+          }
+          @if (qtyInvalid) {
+            <p class="error row-error" [id]="'ing-qty-error-' + i">
+              {{ ingredient.quantity().errors()[0].message }}
+            </p>
+          }
+        </div>
+      } @empty {
+        <p class="muted">No ingredients yet.</p>
+      }
+
+      <button type="button" id="add-ingredient" class="button" (click)="addIngredient()">
+        <span aria-hidden="true">+</span> Add ingredient
+      </button>
+    </fieldset>
+
+    <div class="field">
+      <label for="method">Method</label>
+      <p class="hint" id="method-hint">Put each step on a new line.</p>
+      <textarea
+        id="method"
+        rows="8"
+        aria-describedby="method-hint"
+        [formField]="f.method"
+      ></textarea>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="button primary">Save recipe</button>
+      <a class="button" [routerLink]="existing() ? ['/recipes', existing()!.id] : '/recipes'"
+        >Cancel</a
+      >
+    </div>
+  </form>
+}

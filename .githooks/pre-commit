@@ -1,0 +1,7 @@
+#!/bin/sh
+# Quick checks on every commit: formatting and component size (a few seconds).
+# The full set (tests, axe, build) runs before each push.
+set -e
+echo "pre-commit: checking formatting and component size…"
+npm run --silent format:check
+npm run --silent lint

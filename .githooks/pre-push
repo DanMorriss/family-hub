@@ -1,0 +1,7 @@
+#!/bin/sh
+# Runs everything CI runs before anything leaves this machine:
+# formatting, component size, unused code, unit + axe tests in Chromium, production build.
+# Don't skip it with --no-verify: fix what fails instead.
+set -e
+echo "pre-push: running npm run check (format, lint, unused, tests, build)…"
+npm run --silent check

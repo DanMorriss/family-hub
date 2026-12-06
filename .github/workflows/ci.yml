@@ -1,0 +1,53 @@
+# Checks every pull request (and every push to main): formatting, component size, unused code,
+# unit tests (including the axe accessibility checks, in Chromium) and the production build,
+# whose budgets and compiler options fail it too. The pre-push hook runs the same: npm run check.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to the same branch cancels the run that's still going
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Format, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Check component size
+        run: npm run lint
+
+      - name: Check for unused code
+        run: npm run unused
+
+      # The tests run in a real browser (Vitest browser mode with Playwright)
+      - name: Install Chromium for the tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Unit and accessibility tests
+        run: npx ng test --watch=false --no-progress
+
+      - name: Production build
+        run: npm run build

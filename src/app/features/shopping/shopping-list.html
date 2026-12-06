@@ -1,0 +1,113 @@
+<div class="page-header">
+  <div>
+    <h1>Shopping list</h1>
+    <p class="subtitle">For the week of {{ plan.weekStart() | date: 'EEEE d MMMM' }}</p>
+  </div>
+  <app-week-nav />
+</div>
+
+<p class="visually-hidden" aria-live="polite">{{ status() }}</p>
+
+@if (list.items().length === 0) {
+  <div class="empty-state">
+    <p>Nothing to buy for this week yet.</p>
+    <a class="button primary" routerLink="/planner">Plan some meals</a>
+  </div>
+} @else {
+  <div class="list-toolbar no-print">
+    <p class="progress" aria-live="polite">
+      <strong>{{ list.checkedCount() }}</strong> of {{ list.items().length }} items ticked off
+    </p>
+    <div class="actions">
+      <button type="button" class="button" (click)="copy()">Copy list</button>
+      <button type="button" class="button" (click)="print()">Print</button>
+      <button
+        type="button"
+        class="button"
+        (click)="list.uncheckAll()"
+        [disabled]="list.checkedCount() === 0"
+      >
+        Untick all
+      </button>
+    </div>
+  </div>
+  @if (status()) {
+    <p class="status no-print" aria-hidden="true">{{ status() }}</p>
+  }
+
+  <div class="aisle-groups">
+    @for (group of list.groups(); track group.aisle; let g = $index) {
+      <section class="panel aisle" [attr.aria-labelledby]="'aisle-' + group.aisle">
+        <h2 [id]="'aisle-' + group.aisle">{{ group.label }}</h2>
+        <ul class="checklist">
+          @for (item of group.items; track item.id; let i = $index) {
+            <li [class.checked]="item.checked">
+              <input
+                type="checkbox"
+                [id]="'item-' + g + '-' + i"
+                [checked]="item.checked"
+                (change)="list.toggle(item.id)"
+              />
+              <label [for]="'item-' + g + '-' + i">
+                <span class="item-name">{{ item.name }}</span>
+                @if (item.quantity !== null) {
+                  <span class="item-qty"
+                    ><span class="visually-hidden">,&ngsp;</span
+                    >{{ item.quantity | quantity: item.unit }}</span
+                  >
+                }
+                @if (item.sources.length) {
+                  <span class="item-sources"
+                    ><span class="visually-hidden">,&ngsp;</span>for
+                    {{ item.sources.join(', ') }}</span
+                  >
+                }
+              </label>
+              @if (item.manual) {
+                <button
+                  type="button"
+                  class="link-button no-print"
+                  (click)="list.removeManual(item.id)"
+                >
+                  Remove<span class="visually-hidden"> {{ item.name }}</span>
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
+}
+
+<section class="panel add-extra no-print" aria-labelledby="add-extra-heading">
+  <h2 id="add-extra-heading">Add something else</h2>
+  <p class="hint">For things that aren't in a recipe, like bin bags or milk.</p>
+  <form novalidate (submit)="addExtra($event)" class="form-row">
+    @let extraInvalid = extra.name().invalid() && extra.name().touched();
+    <div class="field grow">
+      <label for="extra-name">Item</label>
+      <input
+        id="extra-name"
+        autocomplete="off"
+        [formField]="extra.name"
+        [attr.aria-invalid]="extraInvalid"
+        [attr.aria-describedby]="extraInvalid ? 'extra-name-error' : null"
+      />
+      @if (extraInvalid) {
+        <p id="extra-name-error" class="error">{{ extra.name().errors()[0].message }}</p>
+      }
+    </div>
+    <div class="field">
+      <label for="extra-aisle">Aisle</label>
+      <select id="extra-aisle" [formField]="extra.aisle">
+        @for (aisle of aisles; track aisle) {
+          <option [value]="aisle">{{ aisleLabels[aisle] }}</option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <button type="submit" class="button primary">Add</button>
+    </div>
+  </form>
+</section>
