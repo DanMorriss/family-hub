@@ -34,7 +34,7 @@ import { SignInForm } from './sign-in-form';
             <p>
               Sign in, then start a household or join one, and your recipes, meal plan and shopping
               list will be the same on each of your devices. Without signing in, everything stays on
-              this device.
+              this device. Signing in is by invitation only.
             </p>
             <app-sign-in-form />
           </section>

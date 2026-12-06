@@ -49,7 +49,8 @@ export function createSupabaseBackend(): Backend {
     async sendCode(email, redirectTo) {
       const { error } = await client.auth.signInWithOtp({
         email,
-        options: { emailRedirectTo: redirectTo, shouldCreateUser: true },
+        // Invite-only: only people already added in Supabase can sign in (README: Inviting people)
+        options: { emailRedirectTo: redirectTo, shouldCreateUser: false },
       });
       if (error) fail(error);
     },

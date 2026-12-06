@@ -51,6 +51,11 @@ Rules for coding agents are in `CLAUDE.md`. `.claude/hooks/guard-git.mjs` stops 
 3. **Authentication → Emails → Magic Link:** include `{{ .Token }}` (the code) as well as `{{ .ConfirmationURL }}` (the link).
 4. Supabase's own email only reaches the project's team, a few an hour. To sign in anyone else, set up custom SMTP (Resend's free plan works).
 5. Put the Project URL and the publishable key in `src/app/sync/backend.ts`. Both are public by design; never put the secret key in the app.
+6. **Authentication → Sign In / Providers:** turn off **Allow new users to sign up**. The app is invite-only: it never creates accounts (`shouldCreateUser: false`), and this setting stops anyone creating one by calling Supabase directly.
+
+### Inviting people
+
+Only people you add can sign in. In Supabase, **Authentication → Users → Add user → Create new user**: enter their email, tick **Auto Confirm User**, and leave the password empty. They then sign in on the Sharing page with a code by email, and join your household with its join code. To remove someone, delete them there too. Anyone else who tries gets "That email hasn't been invited", and the server functions also refuse anyone who isn't in a household.
 
 ### Adding recipes faster
 

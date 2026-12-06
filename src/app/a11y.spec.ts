@@ -179,6 +179,15 @@ describe('Accessibility (axe), Sharing', { timeout: 30_000 }, () => {
     await expectNoViolations(page());
   });
 
+  it('signed out, with an email that was not invited', async () => {
+    backend.failNextSend = 'otp_disabled';
+    await submitForm('sign-in-email', 'stranger@example.com');
+    expect(page().querySelector('#email-error')?.textContent).toContain("hasn't been invited");
+    expect(document.activeElement?.id).toBe('sign-in-email');
+    expect(backend.sentTo).toEqual([]);
+    await expectNoViolations(page());
+  });
+
   it('code sent, with a wrong code', async () => {
     await submitForm('sign-in-email', 'me@example.com');
     expect(backend.sentTo).toEqual(['me@example.com']);
