@@ -1,3 +1,5 @@
+import { REDUCED_MOTION } from './media';
+
 /**
  * Springs in Apple's terms: `dampingRatio` 1 settles without overshoot, lower overshoots;
  * `response` is roughly how quickly it gets there, in seconds. Ratios over 1 are treated as 1. A spring has no fixed duration,
@@ -7,6 +9,11 @@
 export interface SpringOptions {
   dampingRatio?: number;
   response?: number;
+}
+
+/** Whether the person has asked for less motion: move things by fading instead. */
+export function prefersReducedMotion(): boolean {
+  return matchMedia(REDUCED_MOTION).matches;
 }
 
 /**

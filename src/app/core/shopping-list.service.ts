@@ -1,4 +1,5 @@
 import { Service, computed, inject } from '@angular/core';
+import { buyAmount } from './buy-amount';
 import { Contribution, aggregateIngredients } from './ingredient-utils';
 import { LocalRecords } from './local-records';
 import { MealPlanStore } from './meal-plan-store';
@@ -49,6 +50,7 @@ export class ShoppingListService {
 
     const fromRecipes = aggregateIngredients(contributions).map((item) => ({
       ...item,
+      ...buyAmount(item.quantity, item.unit),
       checked: ticked.has(item.id),
       manual: false,
     }));
@@ -59,6 +61,7 @@ export class ShoppingListService {
         id: m.id,
         name: m.name,
         quantity: null,
+        needed: null,
         unit: null,
         aisle: m.aisle,
         sources: [],
@@ -68,12 +71,16 @@ export class ShoppingListService {
     return [...fromRecipes, ...extras];
   });
 
+  /** Items by aisle, with what's ticked off sunk to the bottom, so what's left keeps shrinking. */
   readonly groups = computed(() =>
-    AISLES.map((aisle) => ({
-      aisle,
-      label: AISLE_LABELS[aisle],
-      items: this.items().filter((i) => i.aisle === aisle),
-    })).filter((g) => g.items.length > 0),
+    AISLES.map((aisle) => {
+      const items = this.items().filter((i) => i.aisle === aisle);
+      return {
+        aisle,
+        label: AISLE_LABELS[aisle],
+        items: [...items.filter((i) => !i.checked), ...items.filter((i) => i.checked)],
+      };
+    }).filter((g) => g.items.length > 0),
   );
 
   readonly checkedCount = computed(() => this.items().filter((i) => i.checked).length);

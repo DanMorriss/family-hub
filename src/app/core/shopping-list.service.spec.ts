@@ -47,6 +47,44 @@ describe('ShoppingListService', () => {
     expect(list.items()[0].checked).toBe(true);
   });
 
+  it('sinks ticked items to the bottom of their aisle, and brings them back when unticked', () => {
+    for (const name of ['Apples', 'Bin bags', 'Carrots', 'Dates']) {
+      list.addManual(name, name === 'Bin bags' ? 'household' : 'produce');
+    }
+    const names = () => list.groups().map((g) => g.items.map((i) => i.name));
+    const id = (name: string) => list.items().find((i) => i.name === name)!.id;
+    expect(names()).toEqual([['Apples', 'Carrots', 'Dates'], ['Bin bags']]);
+
+    list.toggle(id('Apples'));
+    expect(names()).toEqual([['Carrots', 'Dates', 'Apples'], ['Bin bags']]);
+    list.toggle(id('Dates'));
+    expect(names()).toEqual([['Carrots', 'Apples', 'Dates'], ['Bin bags']]);
+
+    list.toggle(id('Apples'));
+    expect(names()).toEqual([['Apples', 'Carrots', 'Dates'], ['Bin bags']]);
+    list.uncheckAll();
+    expect(names()).toEqual([['Apples', 'Carrots', 'Dates'], ['Bin bags']]);
+  });
+
+  it('rounds things sold whole up to buy, keeping what the recipes need', () => {
+    const curry = recipes.add({
+      name: 'Curry',
+      servings: 4,
+      steps: [],
+      ingredients: [
+        { name: 'onions', quantity: 3, unit: null, aisle: 'produce' },
+        { name: 'garlic', quantity: 9, unit: 'clove', aisle: 'produce' },
+        { name: 'rice', quantity: 300, unit: 'g', aisle: 'pantry' },
+      ],
+    });
+    plan.setMeal(plan.days()[0], 'dinner', curry.id, 2);
+    const item = (name: string) => list.items().find((i) => i.name === name)!;
+
+    expect(item('onions')).toMatchObject({ quantity: 2, needed: 1.5, unit: null });
+    expect(item('garlic')).toMatchObject({ quantity: 5, needed: 4.5, unit: 'clove' });
+    expect(item('rice')).toMatchObject({ quantity: 150, needed: null, unit: 'g' });
+  });
+
   it('forgets planned meals of a deleted recipe', () => {
     const soup = recipes.add({
       name: 'Soup',

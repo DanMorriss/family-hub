@@ -8,8 +8,14 @@ import {
   output,
   untracked,
 } from '@angular/core';
-import { REDUCED_MOTION } from './media';
-import { VelocityTracker, project, rubberband, spring, unrubberband } from './spring';
+import {
+  VelocityTracker,
+  prefersReducedMotion,
+  project,
+  rubberband,
+  spring,
+  unrubberband,
+} from './spring';
 
 /** How far a finger moves before the swipe decides whether it's sideways (ours) or a scroll. */
 const SLOP = 10;
@@ -109,7 +115,7 @@ export class PageSwipe {
     if (first) {
       this.stop();
       this.place(this.restingX());
-    } else if (matchMedia(REDUCED_MOTION).matches) {
+    } else if (prefersReducedMotion()) {
       this.stop();
       this.place(this.restingX());
       this.row().animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'ease-out' });
@@ -157,7 +163,7 @@ export class PageSwipe {
       }
     }
     swipe.velocity.add(event.clientX, event.timeStamp);
-    if (!matchMedia(REDUCED_MOTION).matches) this.place(this.fromFinger(swipe.startFinger + dx));
+    if (!prefersReducedMotion()) this.place(this.fromFinger(swipe.startFinger + dx));
   }
 
   protected up(event: PointerEvent): void {
@@ -178,7 +184,7 @@ export class PageSwipe {
     // Cancelled (the browser took over): back to the day selected
     let chosen = index;
     if (event.type === 'pointerup') {
-      if (matchMedia(REDUCED_MOTION).matches) {
+      if (prefersReducedMotion()) {
         const dx = event.clientX - swipe.startX;
         chosen = swipe.from - Math.sign(dx) * Number(Math.abs(dx) >= REDUCED_SWIPE);
       } else {
@@ -192,7 +198,7 @@ export class PageSwipe {
       this.settle(velocity);
     } else {
       // With Reduce Motion on, the page changes as for a tap on a tab, once index follows
-      if (!matchMedia(REDUCED_MOTION).matches) {
+      if (!prefersReducedMotion()) {
         this.showing = chosen;
         this.settle(velocity);
       }
@@ -208,7 +214,7 @@ export class PageSwipe {
       return;
     }
     const to = this.restingX();
-    if (matchMedia(REDUCED_MOTION).matches) {
+    if (prefersReducedMotion()) {
       this.place(to);
       return;
     }

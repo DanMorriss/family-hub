@@ -6,7 +6,7 @@
   <app-week-nav />
 </div>
 
-<p class="visually-hidden" aria-live="polite">{{ status() }}</p>
+<p class="visually-hidden" aria-live="polite">{{ spoken() }}</p>
 
 @if (list.items().length === 0) {
   <div class="empty-state">
@@ -24,44 +24,66 @@
       <button
         type="button"
         class="button"
-        (click)="list.uncheckAll()"
+        (click)="uncheckAll()"
         [disabled]="list.checkedCount() === 0"
       >
         Untick all
       </button>
     </div>
+    @if (canKeepScreenOn) {
+      <label class="screen-switch">
+        <input
+          #screenSwitch
+          type="checkbox"
+          role="switch"
+          [checked]="screenStaysOn()"
+          (change)="setKeepScreenOn(screenSwitch.checked)"
+        />
+        Keep screen on
+      </label>
+    }
   </div>
   @if (status()) {
     <p class="status no-print" aria-hidden="true">{{ status() }}</p>
   }
 
   <div class="aisle-groups">
-    @for (group of list.groups(); track group.aisle; let g = $index) {
+    @for (group of list.groups(); track group.aisle) {
       <section class="panel aisle" [attr.aria-labelledby]="'aisle-' + group.aisle">
         <h2 [id]="'aisle-' + group.aisle">{{ group.label }}</h2>
         <ul class="checklist">
-          @for (item of group.items; track item.id; let i = $index) {
-            <li [class.checked]="item.checked">
-              <input
-                type="checkbox"
-                [id]="'item-' + g + '-' + i"
-                [checked]="item.checked"
-                (change)="list.toggle(item.id)"
-              />
-              <label [for]="'item-' + g + '-' + i">
-                <span class="item-name">{{ item.name }}</span>
-                @if (item.quantity !== null) {
-                  <span class="item-qty"
-                    ><span class="visually-hidden">,&ngsp;</span
-                    >{{ item.quantity | quantity: item.unit }}</span
-                  >
-                }
-                @if (item.sources.length) {
-                  <span class="item-sources"
-                    ><span class="visually-hidden">,&ngsp;</span>for
-                    {{ item.sources.join(', ') }}</span
-                  >
-                }
+          @for (item of group.items; track item.id) {
+            <li #row [class.checked]="item.checked">
+              <label>
+                <input
+                  #checkbox
+                  type="checkbox"
+                  [checked]="item.checked"
+                  (change)="toggle(item, checkbox)"
+                />
+                <span class="item-text">
+                  <span class="item-name">{{ item.name }}</span>
+                  @if (item.quantity !== null) {
+                    <span class="item-qty"
+                      ><span class="visually-hidden">,&ngsp;</span
+                      >{{ item.quantity | quantity: item.unit }}</span
+                    >
+                  }
+                  @if (item.needed !== null) {
+                    <span class="item-needed"
+                      ><span class="visually-hidden">,&ngsp;</span>({{
+                        item.needed | quantity: null
+                      }}
+                      needed)</span
+                    >
+                  }
+                  @if (item.sources.length) {
+                    <span class="item-sources"
+                      ><span class="visually-hidden">,&ngsp;</span>for
+                      {{ item.sources.join(', ') }}</span
+                    >
+                  }
+                </span>
               </label>
               @if (item.manual) {
                 <button

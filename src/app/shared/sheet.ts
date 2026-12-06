@@ -1,8 +1,9 @@
 import { DestroyRef, Directive, ElementRef, effect, inject, input, untracked } from '@angular/core';
-import { PHONE, REDUCED_MOTION } from './media';
+import { PHONE } from './media';
 import {
   SpringOptions,
   VelocityTracker,
+  prefersReducedMotion,
   project,
   rubberband,
   spring,
@@ -75,7 +76,7 @@ export class Sheet {
     this.el.classList.remove('sheet-closing');
     this.el.inert = false;
     this.el.showModal();
-    if (matchMedia(REDUCED_MOTION).matches) {
+    if (prefersReducedMotion()) {
       this.fadeIn([{ opacity: 0 }, { opacity: 1 }]);
     } else if (matchMedia(PHONE).matches) {
       this.height = this.el.offsetHeight;
@@ -95,7 +96,7 @@ export class Sheet {
     this.drag = null;
     this.stopMotion();
     this.height = this.el.offsetHeight;
-    const sliding = matchMedia(PHONE).matches && !matchMedia(REDUCED_MOTION).matches;
+    const sliding = matchMedia(PHONE).matches && !prefersReducedMotion();
     this.el.close();
     this.el.classList.add('sheet-closing');
     this.el.inert = true;
