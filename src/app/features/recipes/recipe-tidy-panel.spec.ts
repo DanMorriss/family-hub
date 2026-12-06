@@ -60,10 +60,9 @@ describe('New recipe: tidying up text or a photo', () => {
 
   it('shrinks a photo to a JPEG and sends it', async () => {
     const fetchSpy = vi.spyOn(window, 'fetch').mockResolvedValue(Response.json({ recipe: DAL }));
-    const canvas = document.createElement('canvas');
-    canvas.width = 3200;
-    canvas.height = 2000;
-    const png = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!)));
+    const canvas = new OffscreenCanvas(3200, 2000);
+    canvas.getContext('2d');
+    const png = await canvas.convertToBlob();
     const files = new DataTransfer();
     files.items.add(new File([png], 'card.png', { type: 'image/png' }));
     const input = el<HTMLInputElement>('#tidy-photo');
