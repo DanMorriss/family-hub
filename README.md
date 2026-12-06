@@ -66,6 +66,13 @@ Only people you add can sign in. In Supabase, **Authentication → Users → Add
 - The tidy-up function also answers only signed-in household members, and accepts up to 20,000 characters or one photo. `core/tidied-recipe.ts` reads Claude's answer, dropping anything that doesn't fit and guessing aisles Claude left as Other. It needs `ANTHROPIC_API_KEY` set in the Vercel project's environment variables (Production and Preview); without it the panel says it isn't set up. Each recipe costs a few pence of API use: set a monthly spend limit in the Claude Console as a backstop.
 - `npm run test:api` type-checks the functions and runs their tests (`api-tests/`) in Node, against a fake internet.
 
+### Feeling like an app on a phone
+
+- **Tab bar:** under 640 px wide, the main navigation becomes a translucent bar along the bottom, in thumb reach. It turns solid if the phone asks for less transparency or more contrast.
+- **Press feedback:** buttons dim or shrink slightly the moment they're pressed. Hover styles apply only with a mouse, so they don't stick after a tap.
+- **Sheets:** dialogs (choosing a recipe, pasting a list) rise from the bottom on a phone, and can be dragged down or flicked away by the handle or heading (`shared/sheet.ts`). The motion uses springs in Apple's terms, damping and response (`shared/spring.ts`): it starts from wherever the sheet is, carries on at the finger's speed, and judges a flick by where it's heading. With Reduce Motion on, sheets just fade.
+- **Full screen from the Home Screen:** the page runs under the status bar and home bar, keeping clear of them, with a green strip behind the status bar.
+
 ## Project layout
 
 ```

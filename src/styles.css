@@ -11,6 +11,7 @@
   --danger: #b3261e;
   --focus: #1d4ed8;
   --radius: 10px;
+  --scrim: rgba(0, 0, 0, 0.45);
   color-scheme: light;
 }
 
@@ -30,10 +31,22 @@ html {
   line-height: 1.5;
   color: var(--text);
   background: var(--bg);
+  /* Taps get the app's own press feedback instead of the grey flash */
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
   margin: 0;
+}
+
+/* Full screen on a phone: a green strip stays behind the status bar while the page scrolls */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top);
+  background: var(--primary);
+  z-index: 30;
 }
 
 h1 {
@@ -50,8 +63,10 @@ a {
   color: var(--primary);
 }
 
-a:hover {
-  color: var(--primary-hover);
+@media (hover: hover) {
+  a:hover {
+    color: var(--primary-hover);
+  }
 }
 
 :focus-visible {
@@ -62,7 +77,7 @@ a:hover {
 .container {
   max-width: 1400px;
   margin: 0 auto;
-  padding: 0 1rem;
+  padding: 0 max(1rem, env(safe-area-inset-right)) 0 max(1rem, env(safe-area-inset-left));
 }
 
 main.container {
@@ -103,6 +118,7 @@ main:focus {
 .site-header {
   background: var(--primary);
   color: #fff;
+  padding-top: env(safe-area-inset-top);
 }
 
 .header-inner {
@@ -121,8 +137,10 @@ main:focus {
   text-decoration: none;
 }
 
-.brand:hover {
-  color: #fff;
+@media (hover: hover) {
+  .brand:hover {
+    color: #fff;
+  }
 }
 
 .site-header :focus-visible {
@@ -145,9 +163,11 @@ main:focus {
   display: block;
 }
 
-.site-header nav a:hover {
-  background: rgba(255, 255, 255, 0.15);
-  color: #fff;
+@media (hover: hover) {
+  .site-header nav a:hover {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+  }
 }
 
 .site-header nav a.active {
@@ -232,9 +252,11 @@ main:focus {
   cursor: pointer;
 }
 
-.button:hover {
-  background: var(--bg);
-  color: var(--text);
+@media (hover: hover) {
+  .button:hover {
+    background: var(--bg);
+    color: var(--text);
+  }
 }
 
 .button:disabled {
@@ -249,8 +271,10 @@ main:focus {
   color: #fff;
 }
 
-.button.primary:hover {
-  background: var(--primary-hover);
+@media (hover: hover) {
+  .button.primary:hover {
+    background: var(--primary-hover);
+  }
 }
 
 .button.danger {
@@ -466,12 +490,16 @@ textarea {
   border-radius: var(--radius);
   padding: 0;
   width: min(32rem, calc(100vw - 2rem));
-  max-height: calc(100vh - 4rem);
+  max-height: calc(100dvh - 4rem);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  /* Scrolling the dialog doesn't carry on into the page behind it */
+  overscroll-behavior: contain;
 }
 
 .picker::backdrop {
-  background: rgba(0, 0, 0, 0.45);
+  background: var(--scrim);
+  /* Set by shared/sheet.ts as a sheet is dragged away, where the browser passes it on */
+  opacity: var(--sheet-shown, 1);
 }
 
 .picker-body {
@@ -492,6 +520,7 @@ textarea {
   padding: 0;
   max-height: 50vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .picker-list button {
@@ -510,9 +539,15 @@ textarea {
   margin-bottom: 0.35rem;
 }
 
-.picker-list button:hover {
-  border-color: var(--primary);
-  background: var(--primary-soft);
+@media (hover: hover) {
+  .picker-list button:hover {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+  }
+}
+
+.picker-list button .muted {
+  white-space: nowrap;
 }
 
 .paste-preview-title {
@@ -576,4 +611,216 @@ textarea {
 .tidy-actions label.disabled {
   opacity: 0.6;
   pointer-events: none;
+}
+
+/* Press feedback: shown the moment a finger or button goes down */
+.button,
+.add-meal,
+.picker-list button,
+.site-header nav a {
+  touch-action: manipulation;
+  transition:
+    transform 0.1s ease-out,
+    background-color 0.15s ease-out,
+    border-color 0.15s ease-out,
+    color 0.15s ease-out;
+}
+
+.button:active:not(:disabled),
+.add-meal:active,
+.picker-list button:active {
+  transform: scale(0.97);
+}
+
+.button:active:not(:disabled):not(.primary, .danger),
+.picker-list button:active {
+  background: var(--primary-soft);
+}
+
+.button.primary:active:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button:active:not(:disabled),
+  .add-meal:active,
+  .picker-list button:active {
+    transform: none;
+  }
+}
+
+/* The tab bar's icons only show on phones */
+.tab-icon {
+  display: none;
+}
+
+/* Phones: navigation is a tab bar along the bottom, in thumb reach */
+@media (max-width: 639.98px) {
+  .header-inner {
+    min-height: 3rem;
+  }
+
+  .site-header nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    background: rgba(255, 255, 255, 0.93);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-top: 1px solid rgba(0, 0, 0, 0.12);
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  .site-header nav ul {
+    gap: 0;
+  }
+
+  .site-header nav li {
+    flex: 1;
+  }
+
+  .site-header nav a,
+  .site-header nav a:hover {
+    flex-direction: column;
+    align-items: center;
+    display: flex;
+    gap: 0.1rem;
+    min-height: 3.1rem;
+    padding: 0.35rem 0.25rem 0.3rem;
+    border-radius: 0;
+    background: none;
+    color: var(--muted);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+
+  .site-header nav a.active {
+    background: none;
+    /* Darker than --primary, so the small label stays readable over whatever is behind */
+    color: var(--primary-hover);
+    font-weight: 700;
+  }
+
+  .site-header nav a:active {
+    color: var(--primary);
+  }
+
+  .site-header nav a:active .tab-icon {
+    transform: scale(0.88);
+  }
+
+  .site-header nav :focus-visible {
+    outline-color: var(--focus);
+    outline-offset: -3px;
+  }
+
+  .tab-icon {
+    display: block;
+    width: 1.6rem;
+    height: 1.6rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.1s ease-out;
+  }
+
+  .active .tab-icon {
+    stroke-width: 2.1;
+    fill: var(--primary-soft);
+  }
+
+  /* Focused fields scroll clear of the tab bar */
+  html {
+    scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
+
+  /* Room for the tab bar at the end of every page */
+  main.container {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 639.98px) and (prefers-reduced-transparency: reduce) {
+  .site-header nav {
+    background: var(--surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (max-width: 639.98px) and (prefers-contrast: more) {
+  .site-header nav {
+    background: var(--surface);
+    border-top-color: var(--border-strong);
+  }
+}
+
+/* Dialogs (shared/sheet.ts). The drag handle only shows on phones. */
+.sheet-grabber {
+  display: none;
+}
+
+/* While it moves away after closing: the same place and look, but nothing in it can be used */
+.picker.sheet-closing {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  height: fit-content;
+  overflow: hidden;
+  pointer-events: none;
+  /* Stands in for the dimmed background, which goes when a dialog closes */
+  box-shadow:
+    0 0 0 100vmax rgb(0 0 0 / calc(0.45 * var(--sheet-shown, 1))),
+    0 20px 50px rgba(0, 0, 0, 0.25);
+}
+
+@media (max-width: 639.98px) {
+  .picker {
+    width: 100%;
+    max-width: 100%;
+    margin: auto 0 0;
+    max-height: calc(100dvh - 2.5rem - env(safe-area-inset-top));
+    border-radius: 16px 16px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    /* A second, solid copy below fills the gap when the sheet is pulled up */
+    box-shadow:
+      0 -8px 30px rgba(0, 0, 0, 0.15),
+      0 120px 0 0 var(--surface);
+  }
+
+  .picker.sheet-closing {
+    box-shadow:
+      0 0 0 100vmax rgb(0 0 0 / calc(0.45 * var(--sheet-shown, 1))),
+      0 120px 0 0 var(--surface);
+  }
+
+  .picker .picker-body {
+    padding-top: 0.25rem;
+  }
+
+  .sheet-grabber {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 1.5rem;
+    cursor: grab;
+  }
+
+  .sheet-grabber::before {
+    content: '';
+    width: 2.25rem;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--border-strong);
+  }
+
+  /* The handle and the heading drag the sheet, rather than scrolling the page */
+  .sheet-grabber,
+  .picker h2 {
+    touch-action: none;
+  }
 }

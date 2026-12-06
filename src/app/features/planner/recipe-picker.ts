@@ -13,6 +13,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { MEAL_LABELS, MealType } from '../../core/models';
 import { RecipeStore } from '../../core/recipe-store';
+import { Sheet } from '../../shared/sheet';
 
 export interface SlotTarget {
   date: string;
@@ -22,15 +23,10 @@ export interface SlotTarget {
 /** Modal for choosing which recipe goes in a meal slot. Uses <dialog> for built-in focus trapping and Escape. */
 @Component({
   selector: 'app-recipe-picker',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, Sheet],
   template: `
-    <dialog
-      #dialog
-      class="picker"
-      aria-labelledby="picker-title"
-      (close)="closed.emit()"
-      (click)="onDialogClick($event)"
-    >
+    <dialog #dialog appSheet class="picker" aria-labelledby="picker-title" (close)="closed.emit()">
+      <div class="sheet-grabber" aria-hidden="true"></div>
       <div class="picker-body">
         <h2 id="picker-title">
           Choose {{ mealLabel() }}
@@ -80,6 +76,7 @@ export class RecipePicker {
   protected readonly store = inject(RecipeStore);
   protected readonly query = signal('');
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly sheet = viewChild.required(Sheet);
 
   protected readonly mealLabel = computed(() => {
     const t = this.target();
@@ -96,19 +93,14 @@ export class RecipePicker {
       const el = this.dialog().nativeElement;
       if (this.target() && !el.open) {
         this.query.set('');
-        el.showModal();
+        this.sheet().open();
       } else if (!this.target() && el.open) {
-        el.close();
+        this.sheet().dismiss();
       }
     });
   }
 
   protected close(): void {
-    this.dialog().nativeElement.close();
-  }
-
-  /** Clicking the dimmed backdrop (outside the dialog box) closes it. */
-  protected onDialogClick(event: MouseEvent): void {
-    if (event.target === this.dialog().nativeElement) this.close();
+    this.sheet().dismiss();
   }
 }

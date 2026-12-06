@@ -38,7 +38,7 @@ The compiler fails on unused locals and parameters and on template type errors, 
 
 ## Reuse before you write
 
-Before adding a component, style or helper, look for one: `shared/week-nav.ts`, `shared/quantity.pipe.ts`, `core/date-utils.ts`, `core/ingredient-utils.ts` (`formatQuantity`, `normalizeName`), and the global classes in `src/styles.css` (`.button`, `.button.primary`, `.link-button`, `.panel`, `.notice`, `.empty-state`, `.field`, `.visually-hidden`). When something nearly exists, extend it. On writing the second copy of anything over a few lines, extract it in the same change.
+Before adding a component, style or helper, look for one: `shared/week-nav.ts`, `shared/quantity.pipe.ts`, `shared/sheet.ts` (dialogs), `shared/spring.ts` (motion), `core/date-utils.ts`, `core/ingredient-utils.ts` (`formatQuantity`, `normalizeName`), and the global classes in `src/styles.css` (`.button`, `.button.primary`, `.link-button`, `.panel`, `.notice`, `.empty-state`, `.field`, `.visually-hidden`). When something nearly exists, extend it. On writing the second copy of anything over a few lines, extract it in the same change.
 
 ## Angular and TypeScript
 
@@ -54,7 +54,7 @@ Before adding a component, style or helper, look for one: `shared/week-nav.ts`, 
 
 ## Accessibility
 
-It must pass axe and meet WCAG AA: focus management, contrast, ARIA and visible labels. Dialogs use a native `<dialog>` with `showModal()`, which traps focus and closes on Escape. When something opens, closes or disappears, say where focus goes, and test it (see `features/planner/planner.spec.ts`). `src/app/a11y.spec.ts` runs axe over every page and state: add a case for each new page or state.
+It must pass axe and meet WCAG AA: focus management, contrast, ARIA and visible labels. Dialogs are a native `<dialog>` (which traps focus and closes on Escape) with the `appSheet` directive: call its `open()` and `dismiss()`, not `showModal()` and `close()`. On phones that makes them sheets from the bottom that can be dragged away. Anything that moves must have a plain fade under `prefers-reduced-motion`. When something opens, closes or disappears, say where focus goes, and test it (see `features/planner/planner.spec.ts`). `src/app/a11y.spec.ts` runs axe over every page and state: add a case for each new page or state.
 
 ## Before pushing or raising a PR
 
