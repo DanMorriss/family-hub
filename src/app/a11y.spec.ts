@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import axe from 'axe-core';
-import { page as browser } from 'vitest/browser';
+import { cdp, page as browser } from 'vitest/browser';
 import { App } from './app';
 import { routes } from './app.routes';
 import { MealPlanStore } from './core/meal-plan-store';
@@ -37,345 +37,379 @@ async function expectNoViolations(root: Element): Promise<void> {
   expect(found).toEqual([]);
 }
 
-describe('Accessibility (axe)', { timeout: 30_000 }, () => {
-  let fixture: ComponentFixture<App>;
-  let router: Router;
-
-  beforeEach(() => {
-    TestBed.configureTestingModule({
-      providers: [provideRouter(routes, withComponentInputBinding())],
+// Every case runs twice: in light and in dark mode (the device's setting, emulated).
+describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
+  const emulate = (value: string) =>
+    cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-color-scheme', value }],
     });
-    fixture = TestBed.createComponent(App);
-    router = TestBed.inject(Router);
+  beforeEach(() => emulate(scheme));
+  afterEach(() => emulate(''));
+
+  it('really is in that mode', () => {
+    expect(matchMedia('(prefers-color-scheme: dark)').matches).toBe(scheme === 'dark');
   });
 
-  const page = () => fixture.nativeElement as HTMLElement;
-
-  async function visit(url: string): Promise<void> {
-    await router.navigateByUrl(url);
-    await fixture.whenStable();
-  }
-
-  function seedWeek(): string {
-    const recipe = TestBed.inject(RecipeStore).add({
-      name: 'Spaghetti bolognese',
-      servings: 4,
-      steps: ['Brown the mince.', 'Simmer.'],
-      ingredients: [
-        { name: 'beef mince', quantity: 500, unit: 'g', aisle: 'meat-fish' },
-        { name: 'onions', quantity: 2, unit: null, aisle: 'produce' },
-        { name: 'salt', quantity: null, unit: null, aisle: 'pantry' },
-      ],
-    });
-    const plan = TestBed.inject(MealPlanStore);
-    plan.setMeal(plan.days()[0], 'dinner', recipe.id, 4);
-    plan.setMeal(plan.days()[2], 'lunch', recipe.id, 2);
-    return recipe.id;
-  }
-
-  it('loads the app styles, so colour contrast is really checked', () => {
-    const primary = getComputedStyle(document.documentElement).getPropertyValue('--primary');
-    expect(primary.trim()).not.toBe('');
-  });
-
-  it('planner, with nothing planned', async () => {
-    await visit('/planner');
-    await expectNoViolations(page());
-  });
-
-  it('planner, with meals and the recipe picker open', async () => {
-    seedWeek();
-    await visit('/planner');
-    page().querySelector<HTMLButtonElement>('.add-meal')!.click();
-    await fixture.whenStable();
-    expect(page().querySelector<HTMLDialogElement>('dialog.picker:not(.meal-sheet)')!.open).toBe(
-      true,
-    );
-    await expectNoViolations(page());
-  });
-
-  describe('planner at a set width', () => {
-    let size: [number, number];
+  describe('Accessibility (axe)', { timeout: 30_000 }, () => {
+    let fixture: ComponentFixture<App>;
+    let router: Router;
 
     beforeEach(() => {
-      size = [innerWidth, innerHeight];
+      TestBed.configureTestingModule({
+        providers: [provideRouter(routes, withComponentInputBinding())],
+      });
+      fixture = TestBed.createComponent(App);
+      router = TestBed.inject(Router);
     });
 
-    afterEach(async () => {
-      await browser.viewport(...size);
-    });
+    const page = () => fixture.nativeElement as HTMLElement;
 
-    it('phone, with day tabs, on a day with meals and its meal sheet open', async () => {
-      await browser.viewport(375, 812);
-      const id = seedWeek();
-      const plan = TestBed.inject(MealPlanStore);
-      plan.setMeal(plan.today, 'breakfast', id, 2);
-      await visit('/planner');
-      expect(page().querySelector('[role=tablist]')).not.toBeNull();
-      await expectNoViolations(page());
-
-      page().querySelector<HTMLButtonElement>(`#slot-meal-${plan.today}-breakfast`)!.click();
+    async function visit(url: string): Promise<void> {
+      await router.navigateByUrl(url);
       await fixture.whenStable();
-      expect(page().querySelector<HTMLDialogElement>('dialog.meal-sheet')!.open).toBe(true);
+    }
+
+    function seedWeek(): string {
+      const recipe = TestBed.inject(RecipeStore).add({
+        name: 'Spaghetti bolognese',
+        servings: 4,
+        steps: ['Brown the mince.', 'Simmer.'],
+        ingredients: [
+          { name: 'beef mince', quantity: 500, unit: 'g', aisle: 'meat-fish' },
+          { name: 'onions', quantity: 2, unit: null, aisle: 'produce' },
+          { name: 'salt', quantity: null, unit: null, aisle: 'pantry' },
+        ],
+      });
+      const plan = TestBed.inject(MealPlanStore);
+      plan.setMeal(plan.days()[0], 'dinner', recipe.id, 4);
+      plan.setMeal(plan.days()[2], 'lunch', recipe.id, 2);
+      return recipe.id;
+    }
+
+    it('loads the app styles, so colour contrast is really checked', () => {
+      const primary = getComputedStyle(document.documentElement).getPropertyValue('--primary');
+      expect(primary.trim()).not.toBe('');
+    });
+
+    it('planner, with nothing planned', async () => {
+      await visit('/planner');
       await expectNoViolations(page());
     });
 
-    it('wider screen, with a meal sheet open', async () => {
-      await browser.viewport(1280, 800);
+    it('planner, with meals and the recipe picker open', async () => {
       seedWeek();
       await visit('/planner');
-      page().querySelector<HTMLButtonElement>('.slot-meal')!.click();
+      page().querySelector<HTMLButtonElement>('.add-meal')!.click();
       await fixture.whenStable();
-      const dialog = page().querySelector<HTMLDialogElement>('dialog.meal-sheet')!;
-      expect(dialog.open).toBe(true);
-      // Checked once faded in, as contrast is measured on what's showing
-      await Promise.all(dialog.getAnimations().map((a) => a.finished));
+      expect(page().querySelector<HTMLDialogElement>('dialog.picker:not(.meal-sheet)')!.open).toBe(
+        true,
+      );
+      await expectNoViolations(page());
+    });
+
+    describe('planner at a set width', () => {
+      let size: [number, number];
+
+      beforeEach(() => {
+        size = [innerWidth, innerHeight];
+      });
+
+      afterEach(async () => {
+        await browser.viewport(...size);
+      });
+
+      it('phone, with day tabs, on a day with meals and its meal sheet open', async () => {
+        await browser.viewport(375, 812);
+        const id = seedWeek();
+        const plan = TestBed.inject(MealPlanStore);
+        plan.setMeal(plan.today, 'breakfast', id, 2);
+        await visit('/planner');
+        expect(page().querySelector('[role=tablist]')).not.toBeNull();
+        await expectNoViolations(page());
+
+        page().querySelector<HTMLButtonElement>(`#slot-meal-${plan.today}-breakfast`)!.click();
+        await fixture.whenStable();
+        expect(page().querySelector<HTMLDialogElement>('dialog.meal-sheet')!.open).toBe(true);
+        await expectNoViolations(page());
+      });
+
+      it('wider screen, with a meal sheet open', async () => {
+        await browser.viewport(1280, 800);
+        seedWeek();
+        await visit('/planner');
+        page().querySelector<HTMLButtonElement>('.slot-meal')!.click();
+        await fixture.whenStable();
+        const dialog = page().querySelector<HTMLDialogElement>('dialog.meal-sheet')!;
+        expect(dialog.open).toBe(true);
+        // Checked once faded in, as contrast is measured on what's showing
+        await Promise.all(dialog.getAnimations().map((a) => a.finished));
+        await expectNoViolations(page());
+      });
+    });
+
+    it('recipes, empty and filled', async () => {
+      await visit('/recipes');
+      await expectNoViolations(page());
+      seedWeek();
+      await fixture.whenStable();
+      await expectNoViolations(page());
+    });
+
+    it('recipe page', async () => {
+      const id = seedWeek();
+      await visit(`/recipes/${id}`);
+      await expectNoViolations(page());
+    });
+
+    it('recipes, just after deleting one, with Undo showing', async () => {
+      const id = seedWeek();
+      await visit(`/recipes/${id}`);
+      [...page().querySelectorAll('button')]
+        .find((b) => b.textContent?.includes('Delete'))!
+        .click();
+      await fixture.whenStable();
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(page().querySelector('.undo-bar')).not.toBeNull();
+      await expectNoViolations(page());
+    });
+
+    it('new recipe form, with its errors showing', async () => {
+      await visit('/recipes/new');
+      page().querySelector<HTMLButtonElement>('.form-actions button[type=submit]')!.click();
+      await fixture.whenStable();
+      expect(page().querySelectorAll('.error').length).toBeGreaterThan(0);
+      await expectNoViolations(page());
+    });
+
+    it('edit recipe form', async () => {
+      const id = seedWeek();
+      await visit(`/recipes/${id}/edit`);
+      await expectNoViolations(page());
+    });
+
+    it('shopping list, empty', async () => {
+      await visit('/shopping-list');
+      await expectNoViolations(page());
+    });
+
+    it('shopping list, with ticked items and an extra', async () => {
+      seedWeek();
+      const list = TestBed.inject(ShoppingListService);
+      list.addManual('Bin bags', 'household');
+      list.toggle(list.items()[0].id);
+      await visit('/shopping-list');
+      await expectNoViolations(page());
+    });
+
+    it('shopping list, with amounts rounded up to buy', async () => {
+      const recipe = TestBed.inject(RecipeStore).add({
+        name: 'Banana bread',
+        servings: 4,
+        steps: [],
+        ingredients: [
+          { name: 'ripe bananas', quantity: 3, unit: null, aisle: 'produce' },
+          { name: 'walnuts', quantity: 1, unit: 'pack', aisle: 'pantry' },
+        ],
+      });
+      const plan = TestBed.inject(MealPlanStore);
+      plan.setMeal(plan.days()[0], 'breakfast', recipe.id, 2);
+      await visit('/shopping-list');
+      expect(page().querySelector('.item-needed')?.textContent).toContain('1.5 needed');
+      await expectNoViolations(page());
+    });
+
+    it('shopping list, with a row moving and the screen switch off', async () => {
+      seedWeek();
+      await visit('/shopping-list');
+      page().querySelector<HTMLInputElement>('.checklist input')!.click();
+      page().querySelector<HTMLInputElement>('input[role="switch"]')!.click();
+      await fixture.whenStable();
+      expect(page().querySelector<HTMLInputElement>('input[role="switch"]')!.checked).toBe(false);
+      await expectNoViolations(page());
+    });
+
+    it('shopping list, choosing the aisle for an item', async () => {
+      seedWeek();
+      await visit('/shopping-list');
+      page().querySelector<HTMLButtonElement>('[data-move]')!.click();
+      await fixture.whenStable();
+      expect(page().querySelector<HTMLDialogElement>('app-aisle-picker dialog')!.open).toBe(true);
+      await expectNoViolations(page());
+    });
+
+    it('cook mode, on the ingredients and on a step', async () => {
+      const id = seedWeek();
+      await visit(`/recipes/${id}/cook`);
+      await expectNoViolations(page());
+      page().querySelector<HTMLButtonElement>('.cook-controls .primary')!.click();
+      await fixture.whenStable();
+      expect(page().querySelector('.cook-progress')!.textContent).toContain('Step 1 of 2');
       await expectNoViolations(page());
     });
   });
 
-  it('recipes, empty and filled', async () => {
-    await visit('/recipes');
-    await expectNoViolations(page());
-    seedWeek();
-    await fixture.whenStable();
-    await expectNoViolations(page());
-  });
+  describe('Accessibility (axe), Sharing', { timeout: 30_000 }, () => {
+    let fixture: ComponentFixture<App>;
+    let backend: FakeBackend;
 
-  it('recipe page', async () => {
-    const id = seedWeek();
-    await visit(`/recipes/${id}`);
-    await expectNoViolations(page());
-  });
-
-  it('new recipe form, with its errors showing', async () => {
-    await visit('/recipes/new');
-    page().querySelector<HTMLButtonElement>('.form-actions button[type=submit]')!.click();
-    await fixture.whenStable();
-    expect(page().querySelectorAll('.error').length).toBeGreaterThan(0);
-    await expectNoViolations(page());
-  });
-
-  it('edit recipe form', async () => {
-    const id = seedWeek();
-    await visit(`/recipes/${id}/edit`);
-    await expectNoViolations(page());
-  });
-
-  it('shopping list, empty', async () => {
-    await visit('/shopping-list');
-    await expectNoViolations(page());
-  });
-
-  it('shopping list, with ticked items and an extra', async () => {
-    seedWeek();
-    const list = TestBed.inject(ShoppingListService);
-    list.addManual('Bin bags', 'household');
-    list.toggle(list.items()[0].id);
-    await visit('/shopping-list');
-    await expectNoViolations(page());
-  });
-
-  it('shopping list, with amounts rounded up to buy', async () => {
-    const recipe = TestBed.inject(RecipeStore).add({
-      name: 'Banana bread',
-      servings: 4,
-      steps: [],
-      ingredients: [
-        { name: 'ripe bananas', quantity: 3, unit: null, aisle: 'produce' },
-        { name: 'walnuts', quantity: 1, unit: 'pack', aisle: 'pantry' },
-      ],
+    beforeEach(async () => {
+      backend = new FakeBackend();
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter(routes, withComponentInputBinding()),
+          provideFakeBackend(backend),
+        ],
+      });
+      fixture = TestBed.createComponent(App);
+      await TestBed.inject(Router).navigateByUrl('/sharing');
+      await fixture.whenStable();
     });
-    const plan = TestBed.inject(MealPlanStore);
-    plan.setMeal(plan.days()[0], 'breakfast', recipe.id, 2);
-    await visit('/shopping-list');
-    expect(page().querySelector('.item-needed')?.textContent).toContain('1.5 needed');
-    await expectNoViolations(page());
-  });
 
-  it('shopping list, with a row moving and the screen switch off', async () => {
-    seedWeek();
-    await visit('/shopping-list');
-    page().querySelector<HTMLInputElement>('.checklist input')!.click();
-    page().querySelector<HTMLInputElement>('input[role="switch"]')!.click();
-    await fixture.whenStable();
-    expect(page().querySelector<HTMLInputElement>('input[role="switch"]')!.checked).toBe(false);
-    await expectNoViolations(page());
-  });
+    const page = () => fixture.nativeElement as HTMLElement;
+    const account = () => TestBed.inject(AccountService);
 
-  it('shopping list, choosing the aisle for an item', async () => {
-    seedWeek();
-    await visit('/shopping-list');
-    page().querySelector<HTMLButtonElement>('[data-move]')!.click();
-    await fixture.whenStable();
-    expect(page().querySelector<HTMLDialogElement>('app-aisle-picker dialog')!.open).toBe(true);
-    await expectNoViolations(page());
-  });
+    async function submitForm(inputId: string, value: string): Promise<void> {
+      const input = page().querySelector<HTMLInputElement>(`#${inputId}`)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      input.form!.requestSubmit();
+      await fixture.whenStable();
+      await new Promise((resolve) => setTimeout(resolve));
+      await fixture.whenStable();
+    }
 
-  it('cook mode, on the ingredients and on a step', async () => {
-    const id = seedWeek();
-    await visit(`/recipes/${id}/cook`);
-    await expectNoViolations(page());
-    page().querySelector<HTMLButtonElement>('.cook-controls .primary')!.click();
-    await fixture.whenStable();
-    expect(page().querySelector('.cook-progress')!.textContent).toContain('Step 1 of 2');
-    await expectNoViolations(page());
-  });
-});
-
-describe('Accessibility (axe), Sharing', { timeout: 30_000 }, () => {
-  let fixture: ComponentFixture<App>;
-  let backend: FakeBackend;
-
-  beforeEach(async () => {
-    backend = new FakeBackend();
-    TestBed.configureTestingModule({
-      providers: [provideRouter(routes, withComponentInputBinding()), provideFakeBackend(backend)],
+    it('not set up', async () => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [provideRouter(routes), { provide: SHARING_AVAILABLE, useValue: false }],
+      });
+      const plain = TestBed.createComponent(App);
+      await TestBed.inject(Router).navigateByUrl('/sharing');
+      await plain.whenStable();
+      expect(plain.nativeElement.textContent).toContain("isn't set up yet");
+      await expectNoViolations(plain.nativeElement);
     });
-    fixture = TestBed.createComponent(App);
-    await TestBed.inject(Router).navigateByUrl('/sharing');
-    await fixture.whenStable();
-  });
 
-  const page = () => fixture.nativeElement as HTMLElement;
-  const account = () => TestBed.inject(AccountService);
-
-  async function submitForm(inputId: string, value: string): Promise<void> {
-    const input = page().querySelector<HTMLInputElement>(`#${inputId}`)!;
-    input.value = value;
-    input.dispatchEvent(new Event('input'));
-    input.form!.requestSubmit();
-    await fixture.whenStable();
-    await new Promise((resolve) => setTimeout(resolve));
-    await fixture.whenStable();
-  }
-
-  it('not set up', async () => {
-    TestBed.resetTestingModule();
-    TestBed.configureTestingModule({
-      providers: [provideRouter(routes), { provide: SHARING_AVAILABLE, useValue: false }],
+    it('signed out, with an email error', async () => {
+      await submitForm('sign-in-email', 'not-an-email');
+      expect(page().querySelector('#email-error')).not.toBeNull();
+      await expectNoViolations(page());
     });
-    const plain = TestBed.createComponent(App);
-    await TestBed.inject(Router).navigateByUrl('/sharing');
-    await plain.whenStable();
-    expect(plain.nativeElement.textContent).toContain("isn't set up yet");
-    await expectNoViolations(plain.nativeElement);
-  });
 
-  it('signed out, with an email error', async () => {
-    await submitForm('sign-in-email', 'not-an-email');
-    expect(page().querySelector('#email-error')).not.toBeNull();
-    await expectNoViolations(page());
-  });
-
-  it('signed out, with an email that was not invited', async () => {
-    backend.failNextSend = 'otp_disabled';
-    await submitForm('sign-in-email', 'stranger@example.com');
-    expect(page().querySelector('#email-error')?.textContent).toContain("hasn't been invited");
-    expect(document.activeElement?.id).toBe('sign-in-email');
-    expect(backend.sentTo).toEqual([]);
-    await expectNoViolations(page());
-  });
-
-  it('code sent, with a wrong code', async () => {
-    await submitForm('sign-in-email', 'me@example.com');
-    expect(backend.sentTo).toEqual(['me@example.com']);
-    expect(document.activeElement?.id).toBe('code-sent');
-    await submitForm('sign-in-code', '999999');
-    expect(page().querySelector('#code-error')?.textContent).toContain("didn't work");
-    await expectNoViolations(page());
-  });
-
-  it('signed in, choosing a household, with a wrong code', async () => {
-    await account().verifyCode('me@example.com', backend.code);
-    await fixture.whenStable();
-    await submitForm('join-code', 'NOPE-NOPE');
-    expect(page().querySelector('#join-code-error')?.textContent).toContain('No household');
-    await expectNoViolations(page());
-  });
-
-  it('in a household', async () => {
-    await account().verifyCode('me@example.com', backend.code);
-    await fixture.whenStable();
-    await submitForm('join-code', 'k7pm-3qxr');
-    expect(page().textContent).toContain('K7PM-3QXR');
-    expect(page().textContent).toContain('partner@example.com');
-    await expectNoViolations(page());
-  });
-});
-
-describe('Accessibility (axe), adding recipes', { timeout: 30_000 }, () => {
-  let fixture: ComponentFixture<App>;
-  let backend: FakeBackend;
-
-  beforeEach(async () => {
-    backend = new FakeBackend();
-    TestBed.configureTestingModule({
-      providers: [provideRouter(routes, withComponentInputBinding()), provideFakeBackend(backend)],
+    it('signed out, with an email that was not invited', async () => {
+      backend.failNextSend = 'otp_disabled';
+      await submitForm('sign-in-email', 'stranger@example.com');
+      expect(page().querySelector('#email-error')?.textContent).toContain("hasn't been invited");
+      expect(document.activeElement?.id).toBe('sign-in-email');
+      expect(backend.sentTo).toEqual([]);
+      await expectNoViolations(page());
     });
-    fixture = TestBed.createComponent(App);
-    await TestBed.inject(AccountService).verifyCode('me@example.com', backend.code);
-    await TestBed.inject(Router).navigateByUrl('/recipes/new');
-    await fixture.whenStable();
-  });
 
-  const page = () => fixture.nativeElement as HTMLElement;
-
-  async function settle(): Promise<void> {
-    await fixture.whenStable();
-    await new Promise((resolve) => setTimeout(resolve));
-    await fixture.whenStable();
-  }
-
-  it('new recipe, with an import error', async () => {
-    vi.spyOn(window, 'fetch').mockResolvedValue(
-      Response.json({ error: 'no-recipe' }, { status: 422 }),
-    );
-    const input = page().querySelector<HTMLInputElement>('#import-url')!;
-    input.value = 'https://food.example/blog';
-    input.dispatchEvent(new Event('input'));
-    input.form!.requestSubmit();
-    await settle();
-    expect(page().querySelector('#import-error')?.textContent).toContain("Couldn't find a recipe");
-    await expectNoViolations(page());
-  });
-
-  it('tidy-up panel, open with an error', async () => {
-    vi.spyOn(window, 'fetch').mockResolvedValue(
-      Response.json({ error: 'not-set-up' }, { status: 503 }),
-    );
-    page().querySelector<HTMLDetailsElement>('.tidy-panel')!.open = true;
-    const area = page().querySelector<HTMLTextAreaElement>('#tidy-text')!;
-    area.value = 'Toast. Bread, butter.';
-    area.dispatchEvent(new Event('input'));
-    area.form!.requestSubmit();
-    await settle();
-    expect(page().querySelector('#tidy-error')?.textContent).toContain("isn't set up");
-    await expectNoViolations(page());
-  });
-
-  it('paste dialog, with its preview', async () => {
-    page().querySelector<HTMLButtonElement>('#paste-ingredients')!.click();
-    await settle();
-    const area = page().querySelector<HTMLTextAreaElement>('#paste-text')!;
-    area.value = '200g plain flour\n1 tsp salt';
-    area.dispatchEvent(new Event('input'));
-    await settle();
-    expect(page().querySelectorAll('.paste-preview li').length).toBe(2);
-    await expectNoViolations(page());
-  });
-
-  it('recipe page, imported from a website', async () => {
-    const recipe = TestBed.inject(RecipeStore).add({
-      name: 'Red lentil dal',
-      servings: 4,
-      steps: ['Simmer.'],
-      ingredients: [{ name: 'red lentils', quantity: 250, unit: 'g', aisle: 'pantry' }],
-      source: 'https://www.food.example/dal',
+    it('code sent, with a wrong code', async () => {
+      await submitForm('sign-in-email', 'me@example.com');
+      expect(backend.sentTo).toEqual(['me@example.com']);
+      expect(document.activeElement?.id).toBe('code-sent');
+      await submitForm('sign-in-code', '999999');
+      expect(page().querySelector('#code-error')?.textContent).toContain("didn't work");
+      await expectNoViolations(page());
     });
-    await TestBed.inject(Router).navigateByUrl(`/recipes/${recipe.id}`);
-    await settle();
-    expect(page().textContent).toContain('food.example');
-    await expectNoViolations(page());
+
+    it('signed in, choosing a household, with a wrong code', async () => {
+      await account().verifyCode('me@example.com', backend.code);
+      await fixture.whenStable();
+      await submitForm('join-code', 'NOPE-NOPE');
+      expect(page().querySelector('#join-code-error')?.textContent).toContain('No household');
+      await expectNoViolations(page());
+    });
+
+    it('in a household', async () => {
+      await account().verifyCode('me@example.com', backend.code);
+      await fixture.whenStable();
+      await submitForm('join-code', 'k7pm-3qxr');
+      expect(page().textContent).toContain('K7PM-3QXR');
+      expect(page().textContent).toContain('partner@example.com');
+      await expectNoViolations(page());
+    });
+  });
+
+  describe('Accessibility (axe), adding recipes', { timeout: 30_000 }, () => {
+    let fixture: ComponentFixture<App>;
+    let backend: FakeBackend;
+
+    beforeEach(async () => {
+      backend = new FakeBackend();
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter(routes, withComponentInputBinding()),
+          provideFakeBackend(backend),
+        ],
+      });
+      fixture = TestBed.createComponent(App);
+      await TestBed.inject(AccountService).verifyCode('me@example.com', backend.code);
+      await TestBed.inject(Router).navigateByUrl('/recipes/new');
+      await fixture.whenStable();
+    });
+
+    const page = () => fixture.nativeElement as HTMLElement;
+
+    async function settle(): Promise<void> {
+      await fixture.whenStable();
+      await new Promise((resolve) => setTimeout(resolve));
+      await fixture.whenStable();
+    }
+
+    it('new recipe, with an import error', async () => {
+      vi.spyOn(window, 'fetch').mockResolvedValue(
+        Response.json({ error: 'no-recipe' }, { status: 422 }),
+      );
+      const input = page().querySelector<HTMLInputElement>('#import-url')!;
+      input.value = 'https://food.example/blog';
+      input.dispatchEvent(new Event('input'));
+      input.form!.requestSubmit();
+      await settle();
+      expect(page().querySelector('#import-error')?.textContent).toContain(
+        "Couldn't find a recipe",
+      );
+      await expectNoViolations(page());
+    });
+
+    it('tidy-up panel, open with an error', async () => {
+      vi.spyOn(window, 'fetch').mockResolvedValue(
+        Response.json({ error: 'not-set-up' }, { status: 503 }),
+      );
+      page().querySelector<HTMLDetailsElement>('.tidy-panel')!.open = true;
+      const area = page().querySelector<HTMLTextAreaElement>('#tidy-text')!;
+      area.value = 'Toast. Bread, butter.';
+      area.dispatchEvent(new Event('input'));
+      area.form!.requestSubmit();
+      await settle();
+      expect(page().querySelector('#tidy-error')?.textContent).toContain("isn't set up");
+      await expectNoViolations(page());
+    });
+
+    it('paste dialog, with its preview', async () => {
+      page().querySelector<HTMLButtonElement>('#paste-ingredients')!.click();
+      await settle();
+      const area = page().querySelector<HTMLTextAreaElement>('#paste-text')!;
+      area.value = '200g plain flour\n1 tsp salt';
+      area.dispatchEvent(new Event('input'));
+      await settle();
+      expect(page().querySelectorAll('.paste-preview li').length).toBe(2);
+      await expectNoViolations(page());
+    });
+
+    it('recipe page, imported from a website', async () => {
+      const recipe = TestBed.inject(RecipeStore).add({
+        name: 'Red lentil dal',
+        servings: 4,
+        steps: ['Simmer.'],
+        ingredients: [{ name: 'red lentils', quantity: 250, unit: 'g', aisle: 'pantry' }],
+        source: 'https://www.food.example/dal',
+      });
+      await TestBed.inject(Router).navigateByUrl(`/recipes/${recipe.id}`);
+      await settle();
+      expect(page().textContent).toContain('food.example');
+      await expectNoViolations(page());
+    });
   });
 });

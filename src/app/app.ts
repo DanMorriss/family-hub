@@ -1,6 +1,17 @@
-import { Component, DOCUMENT, DestroyRef, Injector, afterNextRender, inject } from '@angular/core';
+import {
+  Component,
+  DOCUMENT,
+  DestroyRef,
+  Injector,
+  afterNextRender,
+  inject,
+  viewChild,
+} from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, skip } from 'rxjs';
+import { focusPageHeading } from './shared/focus-heading';
+import { UndoService } from './shared/undo';
+import { UndoBar } from './shared/undo-bar';
 import { AccountService } from './sync/account.service';
 import { SyncService } from './sync/sync.service';
 
@@ -43,7 +54,7 @@ const TABS = [
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, UndoBar],
   template: `
     <a class="skip-link" href="#main">Skip to main content</a>
     <header class="site-header">
@@ -71,14 +82,17 @@ const TABS = [
     <main id="main" class="container" tabindex="-1">
       <router-outlet />
     </main>
+    <app-undo-bar />
   `,
 })
 export class App {
   protected readonly tabs = TABS;
+  private readonly undoBar = viewChild.required(UndoBar);
 
   constructor() {
+    const doc = inject(DOCUMENT);
     // iOS Safari shows :active (press) styles only once the page listens for touches
-    inject(DOCUMENT).addEventListener('touchstart', () => undefined, { passive: true });
+    doc.addEventListener('touchstart', () => undefined, { passive: true });
 
     // Signs back in (and so syncs) on a device that has signed in before; sync then follows
     // the household
@@ -86,25 +100,28 @@ export class App {
     inject(AccountService).start();
 
     const injector = inject(Injector);
+    const undo = inject(UndoService);
     // After each in-app navigation, move focus to the new page's heading so
-    // screen reader and keyboard users know the page changed.
+    // screen reader and keyboard users know the page changed; or, just after something was
+    // deleted, to its Undo button.
     const sub = inject(Router)
       .events.pipe(
         filter((e) => e instanceof NavigationEnd),
         skip(1),
       )
-      .subscribe(() =>
+      .subscribe(() => {
+        const focusUndo = undo.navigated();
         afterNextRender(
           () => {
-            const heading = document.querySelector<HTMLElement>('main h1');
-            if (heading) {
-              heading.tabIndex = -1;
-              heading.focus();
+            if (focusUndo) {
+              this.undoBar().focus();
+              return;
             }
+            focusPageHeading(doc);
           },
           { injector },
-        ),
-      );
+        );
+      });
     inject(DestroyRef).onDestroy(() => sub.unsubscribe());
   }
 }

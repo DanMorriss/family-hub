@@ -38,7 +38,7 @@ The compiler fails on unused locals and parameters and on template type errors, 
 
 ## Reuse before you write
 
-Before adding a component, style or helper, look for one: `shared/week-nav.ts`, `shared/quantity.pipe.ts`, `shared/sheet.ts` (dialogs), `shared/spring.ts` (motion), `core/date-utils.ts`, `core/ingredient-utils.ts` (`formatQuantity`, `normalizeName`), and the global classes in `src/styles.css` (`.button`, `.button.primary`, `.link-button`, `.panel`, `.notice`, `.empty-state`, `.field`, `.visually-hidden`). When something nearly exists, extend it. On writing the second copy of anything over a few lines, extract it in the same change.
+Before adding a component, style or helper, look for one: `shared/week-nav.ts`, `shared/quantity.pipe.ts`, `shared/sheet.ts` (dialogs), `shared/spring.ts` (motion), `shared/undo.ts` (undo instead of confirming), `core/date-utils.ts`, `core/ingredient-utils.ts` (`formatQuantity`, `normalizeName`), and the global classes in `src/styles.css` (`.button`, `.button.primary`, `.link-button`, `.panel`, `.notice`, `.empty-state`, `.field`, `.visually-hidden`). Colours there are variables with a dark-mode set: use them, and `--on-primary` for text on `--primary`, never a fixed colour such as `#fff`. When something nearly exists, extend it. On writing the second copy of anything over a few lines, extract it in the same change.
 
 ## Angular and TypeScript
 
