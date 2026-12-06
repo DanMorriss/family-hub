@@ -22,12 +22,12 @@ Rules for coding agents are in `CLAUDE.md`. `.claude/hooks/guard-git.mjs` stops 
 
 ## How it works
 
-| Page                                 | What it does                                                                                                                                                      |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Planner** (`/planner`)             | 7-day grid. Click **+ Add** on a slot to choose a recipe; change **Serves** to scale it. Copy last week's meals onto an empty week.                               |
-| **Recipes** (`/recipes`)             | Add, view, edit and delete recipes. Each ingredient has a quantity, unit, name and supermarket aisle.                                                             |
-| **Shopping list** (`/shopping-list`) | Everything the week's meals need, combined and grouped by aisle. Tick items off, add extras (bin bags…), copy or print.                                           |
-| **Sharing** (`/sharing`)             | Sign in with an emailed code or link, then start a household or join one with its code. Recipes, the plan, ticks and extras then sync between everyone's devices. |
+| Page                                 | What it does                                                                                                                                                                           |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Planner** (`/planner`)             | 7-day grid. Click **+ Add** on a slot to choose a recipe; change **Serves** to scale it. Copy last week's meals onto an empty week.                                                    |
+| **Recipes** (`/recipes`)             | Add, view, edit and delete recipes. Each ingredient has a quantity, unit, name and supermarket aisle. Start a new one from a recipe website's link, or paste a whole ingredients list. |
+| **Shopping list** (`/shopping-list`) | Everything the week's meals need, combined and grouped by aisle. Tick items off, add extras (bin bags…), copy or print.                                                                |
+| **Sharing** (`/sharing`)             | Sign in with an emailed code or link, then start a household or join one with its code. Recipes, the plan, ticks and extras then sync between everyone's devices.                      |
 
 ### How ingredients are combined (`src/app/core/ingredient-utils.ts`)
 
@@ -52,9 +52,18 @@ Rules for coding agents are in `CLAUDE.md`. `.claude/hooks/guard-git.mjs` stops 
 4. Supabase's own email only reaches the project's team, a few an hour. To sign in anyone else, set up custom SMTP (Resend's free plan works).
 5. Put the Project URL and the publishable key in `src/app/sync/backend.ts`. Both are public by design; never put the secret key in the app.
 
+### Adding recipes faster
+
+- **Paste a list** (on the recipe form): each line becomes a row. `core/ingredient-parser.ts` reads amounts (`1½`, `1 1/2`, `3-4` takes the larger), units (turning oz, lb and pints into g and ml), "2 x 400g tins" and "garlic cloves"; `core/aisle-guess.ts` guesses the aisle from the name. Headings like "For the sauce:" are skipped.
+- **Start from a link** (new recipe, signed in): `api/import-recipe.ts` is a Vercel Function that fetches the page and returns its schema.org Recipe data, which most recipe sites publish. `core/recipe-schema.ts` reads the name, servings, ingredients and steps from it, and the form fills in for checking before saving. The recipe keeps a link to its page.
+- The function answers only signed-in household members (it checks the token with Supabase), fetches only public `http(s)` addresses on the usual ports (checked again after each redirect), and gives up after 8 seconds or 3 MB. Sites that block automated fetches, or pages without recipe data, get a message suggesting Paste a list. It only runs on Vercel: on `npm start`, importing says it works on the live site.
+- `npm run test:api` type-checks the function and runs its tests (`api-tests/`) in Node, against a fake internet.
+
 ## Project layout
 
 ```
+api/
+  import-recipe.ts      Vercel Function: fetches a recipe page's data
 src/app/
   core/                 data + logic, no UI
     models.ts           Recipe, PlannedMeal, ShoppingItem, units, aisles
@@ -77,8 +86,6 @@ src/app/
 
 ## Roadmap
 
-1. **Easier recipe entry.**
-   - Paste a whole ingredients list and have each line split into quantity, unit and name.
-   - Import from a recipe website link by reading the structured recipe data most sites publish. This needs a small server because browsers block reading other sites directly.
-   - Use AI to tidy up messy pasted recipes. This needs a backend so the API key stays secret.
-2. **Nice-to-haves:** remember which aisle each ingredient belongs in, multiple recipes per meal, notes per day, and a "cook mode" with a large font and a screen that stays awake.
+1. **Tidy up messy recipes with AI**, for pages without recipe data and text from messages or photos. Like the import function, this needs to run on the server so the API key stays secret.
+2. **Share to the app** from a phone's browser: Android can list a web app in its Share menu; an iPhone would need a Shortcut.
+3. **Nice-to-haves:** remember which aisle each ingredient belongs in, multiple recipes per meal, notes per day, and a "cook mode" with a large font and a screen that stays awake.

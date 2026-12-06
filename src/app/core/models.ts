@@ -64,6 +64,8 @@ export interface Recipe {
   servings: number;
   ingredients: Ingredient[];
   steps: string[];
+  /** The web page it was imported from. */
+  source?: string;
 }
 
 export interface PlannedMeal {

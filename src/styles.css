@@ -433,7 +433,34 @@ textarea {
   margin: 0;
 }
 
-/* Recipe picker dialog */
+.import-panel {
+  margin-bottom: 1.25rem;
+}
+
+.import-panel h2 {
+  font-size: 1.1rem;
+  margin: 0 0 0.5rem;
+}
+
+.import-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.import-form .field {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+.ingredient-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Recipe picker and paste dialogs */
 .picker {
   border: none;
   border-radius: var(--radius);
@@ -486,6 +513,23 @@ textarea {
 .picker-list button:hover {
   border-color: var(--primary);
   background: var(--primary-soft);
+}
+
+.paste-preview-title {
+  font-size: 1rem;
+  margin: 0.5rem 0 0;
+}
+
+.paste-preview {
+  margin: 0;
+  padding-left: 1.2rem;
+  max-height: 30vh;
+  overflow-y: auto;
+}
+
+.picker textarea {
+  width: 100%;
+  font: inherit;
 }
 
 .picker-footer {

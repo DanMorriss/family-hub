@@ -1,7 +1,14 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignore": ["src/test-setup.ts", "src/app/testing/**", "vitest-base.config.mts", ".claude/**"],
+  "ignore": [
+    "src/test-setup.ts",
+    "src/app/testing/**",
+    "vitest-base.config.mts",
+    ".claude/**",
+    "api-tests/**"
+  ],
   "ignoreExportsUsedInFile": true,
   "ignoreBinaries": ["ng"],
-  "exclude": ["duplicates"]
+  "exclude": ["duplicates"],
+  "entry": ["api/*.ts!"]
 }

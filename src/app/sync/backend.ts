@@ -54,6 +54,8 @@ export interface Backend extends SyncServer {
   sendCode(email: string, redirectTo: string): Promise<void>;
   verifyCode(email: string, code: string): Promise<SignedInUser>;
   signOut(): Promise<void>;
+  /** Proves who's signed in to this app's own server functions (e.g. recipe import). */
+  accessToken(): Promise<string | null>;
   myHousehold(): Promise<HouseholdRow | null>;
   createHousehold(name: string): Promise<HouseholdRow>;
   joinHousehold(code: string): Promise<HouseholdRow>;

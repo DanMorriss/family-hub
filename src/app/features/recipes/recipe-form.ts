@@ -7,12 +7,16 @@ import {
   inject,
   input,
   linkedSignal,
+  signal,
   viewChild,
 } from '@angular/core';
 import { FormField, applyEach, form, min, required, schema, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
-import { AISLES, AISLE_LABELS, Aisle, Recipe, UNITS, Unit } from '../../core/models';
+import { AISLES, AISLE_LABELS, Aisle, Ingredient, Recipe, UNITS, Unit } from '../../core/models';
+import { ImportedRecipe } from '../../core/recipe-schema';
 import { RecipeStore } from '../../core/recipe-store';
+import { IngredientPaste } from './ingredient-paste';
+import { RecipeImportPanel } from './recipe-import-panel';
 
 interface IngredientDraft {
   quantity: number | null;
@@ -26,6 +30,7 @@ interface RecipeDraft {
   servings: number;
   ingredients: IngredientDraft[];
   method: string;
+  source: string;
 }
 
 const blankIngredient = (): IngredientDraft => ({
@@ -45,13 +50,21 @@ const recipeSchema = schema<RecipeDraft>((p) => {
   });
 });
 
+/** A new row object, never a spread of another row: see "Signal Forms" in CLAUDE.md. */
+function toRow(i: Ingredient): IngredientDraft {
+  return { quantity: i.quantity, unit: i.unit ?? '', name: i.name, aisle: i.aisle };
+}
+
 function toDraft(recipe: Recipe | undefined): RecipeDraft {
-  if (!recipe) return { name: '', servings: 2, ingredients: [blankIngredient()], method: '' };
+  if (!recipe) {
+    return { name: '', servings: 2, ingredients: [blankIngredient()], method: '', source: '' };
+  }
   return {
     name: recipe.name,
     servings: recipe.servings,
-    ingredients: recipe.ingredients.map((i) => ({ ...i, unit: i.unit ?? '' })),
+    ingredients: recipe.ingredients.map(toRow),
     method: recipe.steps.join('\n'),
+    source: recipe.source ?? '',
   };
 }
 
@@ -71,12 +84,13 @@ function toRecipe(draft: RecipeDraft): Omit<Recipe, 'id'> {
       .split('\n')
       .map((s) => s.trim())
       .filter(Boolean),
+    ...(draft.source ? { source: draft.source } : {}),
   };
 }
 
 @Component({
   selector: 'app-recipe-form',
-  imports: [FormField, RouterLink],
+  imports: [FormField, RouterLink, IngredientPaste, RecipeImportPanel],
   templateUrl: './recipe-form.html',
 })
 export class RecipeForm {
@@ -101,11 +115,38 @@ export class RecipeForm {
   /** Resets whenever a different recipe is opened. */
   protected readonly model = linkedSignal(() => toDraft(this.existing()));
   protected readonly f = form(this.model, recipeSchema);
+  protected readonly announcement = signal('');
 
   protected addIngredient(): void {
     this.model.update((m) => ({ ...m, ingredients: [...m.ingredients, blankIngredient()] }));
     const index = this.model().ingredients.length - 1;
     this.focusAfterRender(`#ing-name-${index}`);
+  }
+
+  /** Adds pasted ingredients in place of any empty rows, and moves focus to the first. */
+  protected addIngredients(items: Ingredient[]): void {
+    const rows = items.map(toRow);
+    const kept = this.model().ingredients.filter((i) => i.name.trim() || i.quantity !== null);
+    this.model.update((m) => ({ ...m, ingredients: [...kept, ...rows] }));
+    this.announcement.set(
+      `Added ${rows.length} ${rows.length === 1 ? 'ingredient' : 'ingredients'}.`,
+    );
+    this.focusAfterRender(`#ing-name-${kept.length}`);
+  }
+
+  /** Fills the form from an imported recipe, for checking before it's saved. */
+  protected fillFrom(recipe: ImportedRecipe): void {
+    this.model.update((m) => ({
+      name: recipe.name,
+      servings: recipe.servings ?? m.servings,
+      ingredients: recipe.ingredients.length ? recipe.ingredients.map(toRow) : [blankIngredient()],
+      method: recipe.steps.join('\n'),
+      source: recipe.source,
+    }));
+    this.announcement.set(
+      `Imported ${recipe.name || 'the recipe'} with ${recipe.ingredients.length} ingredients. Check the ingredients and aisles, then save.`,
+    );
+    this.focusAfterRender('#name');
   }
 
   protected removeIngredient(index: number): void {

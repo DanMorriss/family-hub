@@ -16,7 +16,15 @@ import { QuantityPipe } from '../../shared/quantity.pipe';
       <div class="page-header">
         <div>
           <h1>{{ r.name }}</h1>
-          <p class="subtitle">Serves {{ r.servings }}</p>
+          <p class="subtitle">
+            Serves {{ r.servings }}
+            @if (sourceSite(); as site) {
+              · From
+              <a [href]="r.source" target="_blank" rel="noopener noreferrer"
+                >{{ site }}<span class="visually-hidden"> (opens in a new tab)</span></a
+              >
+            }
+          </p>
         </div>
         <div class="actions">
           <a class="button" [routerLink]="['/recipes', r.id, 'edit']">Edit</a>
@@ -65,6 +73,16 @@ export class RecipeDetail {
   private readonly router = inject(Router);
 
   protected readonly recipe = computed(() => this.store.byId(this.id()));
+  /** The site a recipe was imported from, e.g. bbcgoodfood.com; only for web addresses. */
+  protected readonly sourceSite = computed(() => {
+    const source = this.recipe()?.source;
+    if (!source || !/^https?:\/\//i.test(source)) return null;
+    try {
+      return new URL(source).hostname.replace(/^www\./, '');
+    } catch {
+      return null;
+    }
+  });
 
   protected delete(recipe: Recipe): void {
     if (!confirm(`Delete "${recipe.name}"? It will also be removed from your meal plan.`)) return;
