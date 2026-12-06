@@ -71,12 +71,26 @@ export interface Recipe {
   source?: string;
 }
 
+/** One recipe planned for a meal; a meal can have several (a curry and its rice). */
 export interface PlannedMeal {
   /** ISO date, e.g. 2026-12-07. */
   date: string;
   meal: MealType;
   recipeId: string;
   servings: number;
+  /** Its place in the meal (1, 2…) when added after another; none on a meal's first recipe. */
+  addedAt?: number;
+}
+
+/** A planned recipe with its record id, to change or remove that one. */
+export interface Dish extends PlannedMeal {
+  id: string;
+}
+
+/** A day's note on the plan, e.g. "Eating out" or "Use up the spinach". */
+export interface DayNote {
+  date: string;
+  text: string;
 }
 
 export interface ManualItem {

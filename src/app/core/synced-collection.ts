@@ -2,7 +2,7 @@ import { Signal, computed } from '@angular/core';
 import { PersistedState } from './storage.service';
 
 /** The kinds of record a household syncs; the same list as push_records() in supabase/schema.sql. */
-export const RECORD_KINDS = ['recipe', 'meal', 'tick', 'extra', 'aisle'] as const;
+export const RECORD_KINDS = ['recipe', 'meal', 'tick', 'extra', 'aisle', 'note', 'dish'] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
 /** One saved thing, with when it last changed, so two devices' copies can be merged. */
@@ -46,6 +46,8 @@ export interface Change<T> {
 export class SyncedCollection<T> {
   private readonly byId: Signal<Map<string, T>>;
   readonly items: Signal<T[]>;
+  /** Each live record with its id. */
+  readonly entries: Signal<[string, T][]>;
 
   constructor(
     readonly kind: RecordKind,
@@ -61,6 +63,7 @@ export class SyncedCollection<T> {
       return live;
     });
     this.items = computed(() => [...this.byId().values()]);
+    this.entries = computed(() => [...this.byId()]);
   }
 
   get(id: string): T | undefined {

@@ -177,7 +177,7 @@ describe('Planner', () => {
       finger('pointerup');
       el(`#slot-add-${plan.days()[1]}-breakfast`)!.click();
       await settle();
-      expect(el('dialog.picker:not(.meal-sheet)')!.hasAttribute('open')).toBe(false);
+      expect(el('dialog.recipe-picker')!.hasAttribute('open')).toBe(false);
     });
 
     it('shows another week in place, rather than sliding across it', async () => {
@@ -230,14 +230,14 @@ describe('Planner', () => {
 
       el('[aria-label="More servings"]')!.click();
       await settle();
-      expect(plan.slot(plan.today, 'breakfast')?.servings).toBe(3);
+      expect(plan.dishes(plan.today, 'breakfast')[0]?.servings).toBe(3);
       expect((el('#meal-servings') as HTMLInputElement).value).toBe('3');
 
       const field = el('#meal-servings') as HTMLInputElement;
       field.value = '0';
       field.dispatchEvent(new Event('change'));
       await settle();
-      expect(plan.slot(plan.today, 'breakfast')?.servings).toBe(3);
+      expect(plan.dishes(plan.today, 'breakfast')[0]?.servings).toBe(3);
       expect(field.value).toBe('3');
 
       el('.meal-sheet-done')!.click();
@@ -248,7 +248,7 @@ describe('Planner', () => {
 
     it('changes the recipe through the picker, keeping the servings and the focus', async () => {
       const meal = await planBreakfast();
-      plan.setServings(plan.today, 'breakfast', 5);
+      plan.setServings(plan.dishes(plan.today, 'breakfast')[0]!.id, 5);
       el(`#${meal}`)!.click();
       await settle();
 
@@ -257,12 +257,12 @@ describe('Planner', () => {
       await wait(50);
       await settle();
       expect(dialog().open).toBe(false);
-      expect(el('dialog.picker:not(.meal-sheet)')).not.toBeNull();
-      expect((el('dialog.picker:not(.meal-sheet)') as HTMLDialogElement).open).toBe(true);
+      expect(el('dialog.recipe-picker')).not.toBeNull();
+      expect((el('dialog.recipe-picker') as HTMLDialogElement).open).toBe(true);
 
       button('.picker-list', 'Pancakes').click();
       await settle();
-      const planned = plan.slot(plan.today, 'breakfast');
+      const planned = plan.dishes(plan.today, 'breakfast')[0];
       expect(TestBed.inject(RecipeStore).byId(planned!.recipeId)?.name).toBe('Pancakes');
       expect(planned?.servings).toBe(5);
       expect(document.activeElement?.id).toBe(meal);
@@ -276,7 +276,7 @@ describe('Planner', () => {
       button('.meal-sheet', 'Remove').click();
       await settle();
 
-      expect(plan.slot(plan.today, 'breakfast')).toBeUndefined();
+      expect(plan.dishes(plan.today, 'breakfast')[0]).toBeUndefined();
       expect(dialog().open).toBe(false);
       expect(document.activeElement?.id).toBe(`slot-add-${plan.today}-breakfast`);
     });

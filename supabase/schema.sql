@@ -165,9 +165,11 @@ create sequence if not exists public.records_seq;
 
 create table if not exists public.records (
     household_id uuid not null references public.households (id) on delete cascade,
-    -- 'recipe', 'meal' (a planned meal, id date|meal), 'tick' (a ticked shopping list item,
-    -- id week|item), 'extra' (an item added to the list by hand) or 'aisle' (the aisle an
-    -- ingredient is in, as someone set it; id the ingredient's normalised name)
+    -- 'recipe', 'meal' (a meal's first planned recipe, id date|meal), 'dish' (another
+    -- recipe in the same meal, id date|meal|<random>), 'tick' (a ticked shopping list item,
+    -- id week|item), 'extra' (an item added to the list by hand), 'aisle' (the aisle an
+    -- ingredient is in, as someone set it; id the ingredient's normalised name) or 'note' (a
+    -- day's note, id the date)
     kind text not null,
     id text not null,
     -- When it last changed, and was deleted, in ms since the epoch
@@ -251,7 +253,7 @@ begin
     if exists (
         select from jsonb_array_elements(changes) as c
         where c ->> 'kind' is null
-            or c ->> 'kind' not in ('recipe', 'meal', 'tick', 'extra', 'aisle')
+            or c ->> 'kind' not in ('recipe', 'meal', 'tick', 'extra', 'aisle', 'note', 'dish')
     ) then
         raise exception 'Unknown kind of record';
     end if;

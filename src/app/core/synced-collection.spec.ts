@@ -62,13 +62,13 @@ describe('data saved before sync', () => {
     );
 
     expect(TestBed.inject(RecipeStore).byId('r1')?.name).toBe('Soup');
-    expect(TestBed.inject(MealPlanStore).slot('2026-12-07', 'lunch')?.recipeId).toBe('r1');
+    expect(TestBed.inject(MealPlanStore).dishes('2026-12-07', 'lunch')[0]?.recipeId).toBe('r1');
     TestBed.inject(ShoppingListService);
     const pending = TestBed.inject(LocalRecords)
       .all()
       .map((c) => c.pendingRecords().length);
-    // recipe, meal, tick, extra; nothing was saved for aisles before sync
-    expect(pending).toEqual([1, 1, 1, 1, 0]);
+    // recipe, meal, tick, extra; nothing was saved for aisles, notes or dishes before sync
+    expect(pending).toEqual([1, 1, 1, 1, 0, 0, 0]);
     expect(localStorage.getItem(PREFIX + 'recipes')).toBeNull();
     expect(localStorage.getItem(PREFIX + 'checked')).toBeNull();
   });
@@ -80,11 +80,11 @@ describe('where sync has got to', () => {
     localStorage.setItem('meal-planner:v1:sync-seq', JSON.stringify({ home: 42 }));
     localStorage.setItem(
       'meal-planner:v1:sync-kinds',
-      JSON.stringify({ home: 'aisle,extra,meal,recipe,tick' }),
+      JSON.stringify({ home: 'aisle,dish,extra,meal,note,recipe,tick' }),
     );
     expect(local().seqFor('home')).toBe(42);
 
-    // Saved by a version of the app that didn't know about remembered aisles, so skipped them
+    // Saved by a version of the app that didn't know about remembered aisles, notes or dishes, so skipped them
     TestBed.resetTestingModule();
     localStorage.setItem(
       'meal-planner:v1:sync-kinds',

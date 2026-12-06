@@ -60,24 +60,43 @@
           }
         </h2>
 
+        @let note = notes.note(day);
+        <button
+          type="button"
+          class="day-note"
+          [class.empty]="!note"
+          [id]="'note-' + day"
+          aria-haspopup="dialog"
+          (click)="noteDay.set(day)"
+        >
+          @if (note) {
+            {{ note
+            }}<span class="visually-hidden">, edit the note for {{ day | date: 'EEEE' }}</span>
+          } @else {
+            <span aria-hidden="true">+</span> Note<span class="visually-hidden">
+              for {{ day | date: 'EEEE' }}</span
+            >
+          }
+        </button>
+
         @for (meal of mealTypes; track meal) {
-          @let planned = plan.slot(day, meal);
-          <div class="slot" [class.filled]="planned">
+          @let dishes = plan.dishes(day, meal);
+          <div class="slot" [class.filled]="dishes.length" [class.several]="dishes.length > 1">
             <h3 class="slot-label">{{ mealLabels[meal] }}</h3>
-            @if (planned) {
+            @for (dish of dishes; track dish.id; let i = $index) {
               <button
                 type="button"
                 class="slot-meal"
-                [id]="'slot-meal-' + day + '-' + meal"
+                [id]="'slot-meal-' + day + '-' + meal + (i ? '-' + i : '')"
                 aria-haspopup="dialog"
-                (click)="mealTarget.set({ date: day, meal })"
+                (click)="mealTarget.set({ date: day, meal, dishId: dish.id })"
               >
-                {{ recipes.byId(planned.recipeId)?.name ?? 'Deleted recipe'
+                {{ recipes.byId(dish.recipeId)?.name ?? 'Deleted recipe'
                 }}<span class="visually-hidden"
-                  >, {{ day | date: 'EEEE' }} {{ meal }}, serves {{ planned.servings }}</span
+                  >, {{ day | date: 'EEEE' }} {{ meal }}, serves {{ dish.servings }}</span
                 >
               </button>
-            } @else {
+            } @empty {
               <button
                 type="button"
                 class="add-meal"
@@ -99,9 +118,12 @@
 <app-meal-sheet
   [target]="mealTarget()"
   (change)="changeMeal()"
+  (addAnother)="addAnother()"
   (remove)="removeMeal()"
   (closed)="onMealSheetClosed()"
 />
+
+<app-note-sheet [day]="noteDay()" (closed)="onNoteClosed()" />
 
 <app-recipe-picker
   [target]="pickerTarget()"

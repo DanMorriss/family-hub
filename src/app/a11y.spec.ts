@@ -4,6 +4,7 @@ import axe from 'axe-core';
 import { cdp, page as browser } from 'vitest/browser';
 import { App } from './app';
 import { routes } from './app.routes';
+import { DayNotes } from './core/day-notes';
 import { MealPlanStore } from './core/meal-plan-store';
 import { RecipeStore } from './core/recipe-store';
 import { ShoppingListService } from './core/shopping-list.service';
@@ -81,8 +82,8 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
         ],
       });
       const plan = TestBed.inject(MealPlanStore);
-      plan.setMeal(plan.days()[0], 'dinner', recipe.id, 4);
-      plan.setMeal(plan.days()[2], 'lunch', recipe.id, 2);
+      plan.addDish(plan.days()[0], 'dinner', recipe.id, 4);
+      plan.addDish(plan.days()[2], 'lunch', recipe.id, 2);
       return recipe.id;
     }
 
@@ -101,9 +102,27 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       await visit('/planner');
       page().querySelector<HTMLButtonElement>('.add-meal')!.click();
       await fixture.whenStable();
-      expect(page().querySelector<HTMLDialogElement>('dialog.picker:not(.meal-sheet)')!.open).toBe(
-        true,
-      );
+      expect(page().querySelector<HTMLDialogElement>('dialog.recipe-picker')!.open).toBe(true);
+      await expectNoViolations(page());
+    });
+
+    it('planner, with two recipes in a meal, a day note, and the note sheet open', async () => {
+      const id = seedWeek();
+      const plan = TestBed.inject(MealPlanStore);
+      const rice = TestBed.inject(RecipeStore).add({
+        name: 'Rice',
+        servings: 4,
+        steps: [],
+        ingredients: [],
+      });
+      plan.addDish(plan.days()[0], 'dinner', rice.id, 4);
+      expect(plan.dishes(plan.days()[0], 'dinner').map((d) => d.recipeId)).toEqual([id, rice.id]);
+      TestBed.inject(DayNotes).set(plan.days()[0], 'Eating out on Tuesday, so use up the leeks');
+      await visit('/planner');
+      await expectNoViolations(page());
+      page().querySelector<HTMLButtonElement>('.day-note')!.click();
+      await fixture.whenStable();
+      expect(page().querySelector<HTMLDialogElement>('dialog.note-sheet')!.open).toBe(true);
       await expectNoViolations(page());
     });
 
@@ -122,7 +141,7 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
         await browser.viewport(375, 812);
         const id = seedWeek();
         const plan = TestBed.inject(MealPlanStore);
-        plan.setMeal(plan.today, 'breakfast', id, 2);
+        plan.addDish(plan.today, 'breakfast', id, 2);
         await visit('/planner');
         expect(page().querySelector('[role=tablist]')).not.toBeNull();
         await expectNoViolations(page());
@@ -212,7 +231,7 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
         ],
       });
       const plan = TestBed.inject(MealPlanStore);
-      plan.setMeal(plan.days()[0], 'breakfast', recipe.id, 2);
+      plan.addDish(plan.days()[0], 'breakfast', recipe.id, 2);
       await visit('/shopping-list');
       expect(page().querySelector('.item-needed')?.textContent).toContain('1.5 needed');
       await expectNoViolations(page());

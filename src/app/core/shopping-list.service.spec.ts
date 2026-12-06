@@ -27,9 +27,9 @@ describe('ShoppingListService', () => {
       ],
     });
     const [monday, tuesday] = plan.days();
-    plan.setMeal(monday, 'dinner', pasta.id, 2);
-    plan.setMeal(tuesday, 'dinner', pasta.id, 4);
-    plan.setMeal('2000-01-01', 'dinner', pasta.id, 2); // another week
+    plan.addDish(monday, 'dinner', pasta.id, 2);
+    plan.addDish(tuesday, 'dinner', pasta.id, 4);
+    plan.addDish('2000-01-01', 'dinner', pasta.id, 2); // another week
 
     const spaghetti = list.items().find((i) => i.name === 'spaghetti');
     expect(spaghetti?.quantity).toBe(600);
@@ -78,7 +78,7 @@ describe('ShoppingListService', () => {
         { name: 'rice', quantity: 300, unit: 'g', aisle: 'pantry' },
       ],
     });
-    plan.setMeal(plan.days()[0], 'dinner', curry.id, 2);
+    plan.addDish(plan.days()[0], 'dinner', curry.id, 2);
     const item = (name: string) => list.items().find((i) => i.name === name)!;
 
     expect(item('onions')).toMatchObject({ quantity: 2, needed: 1.5, unit: null });
@@ -93,7 +93,7 @@ describe('ShoppingListService', () => {
       steps: [],
       ingredients: [{ name: 'leek', quantity: 1, unit: null, aisle: 'produce' }],
     });
-    plan.setMeal(plan.days()[0], 'lunch', soup.id, 1);
+    plan.addDish(plan.days()[0], 'lunch', soup.id, 1);
     recipes.remove(soup.id);
     plan.removeRecipe(soup.id);
     expect(list.items()).toEqual([]);
@@ -107,7 +107,7 @@ describe('ShoppingListService', () => {
       ingredients: [{ name: 'Oat milk', quantity: 300, unit: 'ml', aisle: 'pantry' }],
     });
     const [monday] = plan.days();
-    plan.setMeal(monday, 'breakfast', porridge.id, 1);
+    plan.addDish(monday, 'breakfast', porridge.id, 1);
     const oatMilk = () => list.items().find((i) => i.name === 'Oat milk')!;
     expect(oatMilk().aisle).toBe('pantry');
 
@@ -123,7 +123,7 @@ describe('ShoppingListService', () => {
       ingredients: [{ name: 'oat milk, chilled', quantity: 200, unit: 'ml', aisle: 'other' }],
     });
     plan.nextWeek();
-    plan.setMeal(plan.days()[0], 'breakfast', smoothie.id, 1);
+    plan.addDish(plan.days()[0], 'breakfast', smoothie.id, 1);
     expect(list.items()[0].aisle).toBe('dairy-eggs');
   });
 
@@ -133,5 +133,33 @@ describe('ShoppingListService', () => {
     const memory = TestBed.inject(AisleMemory);
     expect(memory.aisleFor('kitchen roll')).toBe('household');
     expect(memory.aisleFor('Mystery item')).toBeNull();
+  });
+
+  it('adds up every recipe in a meal', () => {
+    const curry = recipes.add({
+      name: 'Curry',
+      servings: 4,
+      steps: [],
+      ingredients: [{ name: 'onions', quantity: 2, unit: null, aisle: 'produce' }],
+    });
+    const rice = recipes.add({
+      name: 'Rice',
+      servings: 4,
+      steps: [],
+      ingredients: [
+        { name: 'rice', quantity: 300, unit: 'g', aisle: 'pantry' },
+        { name: 'onion', quantity: 1, unit: null, aisle: 'produce' },
+      ],
+    });
+    const monday = plan.days()[0];
+    plan.addDish(monday, 'dinner', curry.id, 4);
+    plan.addDish(monday, 'dinner', rice.id, 2);
+    const items = list.groups().flatMap((g) => g.items);
+    // 2 onions for the curry and half of 1 for the rice: 3 to buy
+    expect(items.find((i) => i.name.toLowerCase().startsWith('onion'))).toMatchObject({
+      quantity: 3,
+      needed: 2.5,
+    });
+    expect(items.find((i) => i.name === 'rice')?.quantity).toBe(150);
   });
 });

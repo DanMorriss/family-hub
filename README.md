@@ -22,12 +22,12 @@ Rules for coding agents are in `CLAUDE.md`. `.claude/hooks/guard-git.mjs` stops 
 
 ## How it works
 
-| Page                                 | What it does                                                                                                                                                                                                                                                                  |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Planner** (`/planner`)             | 7-day grid; on a phone, one day at a time with Mon–Sun tabs, opening on today. Click **+ Add** on a slot to choose a recipe; click a planned meal for its servings, to change it or to remove it. Copy last week's meals onto an empty week.                                  |
-| **Recipes** (`/recipes`)             | Add, view, edit and delete recipes; tap anywhere on a card to open one. Each ingredient has a quantity, unit, name and supermarket aisle. Start a new one from a recipe website's link, or paste a whole ingredients list. **Cook** shows it a step at a time, in large type. |
-| **Shopping list** (`/shopping-list`) | Everything the week's meals need, combined and grouped by aisle. Tick items off as you shop, move an item to the aisle it's really in, add extras (bin bags…), copy or print.                                                                                                 |
-| **Sharing** (`/sharing`)             | Sign in with an emailed code or link, then start a household or join one with its code. Recipes, the plan, ticks and extras then sync between everyone's devices.                                                                                                             |
+| Page                                 | What it does                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Planner** (`/planner`)             | 7-day grid; on a phone, one day at a time with Mon–Sun tabs, opening on today. Click **+ Add** on a slot to choose a recipe; click a planned meal for its servings, to change it, remove it or add another recipe to the same meal (a curry and its rice). Each day can have a note ("Eating out"). Copy last week's meals onto an empty week. |
+| **Recipes** (`/recipes`)             | Add, view, edit and delete recipes; tap anywhere on a card to open one. Each ingredient has a quantity, unit, name and supermarket aisle. Start a new one from a recipe website's link, or paste a whole ingredients list. **Cook** shows it a step at a time, in large type.                                                                  |
+| **Shopping list** (`/shopping-list`) | Everything the week's meals need, combined and grouped by aisle. Tick items off as you shop, move an item to the aisle it's really in, add extras (bin bags…), copy or print.                                                                                                                                                                  |
+| **Sharing** (`/sharing`)             | Sign in with an emailed code or link, then start a household or join one with its code. Recipes, the plan, ticks and extras then sync between everyone's devices.                                                                                                                                                                              |
 
 ### How ingredients are combined (`src/app/core/ingredient-utils.ts`)
 
@@ -44,6 +44,12 @@ Rules for coding agents are in `CLAUDE.md`. `.claude/hooks/guard-git.mjs` stops 
 - **Move** puts an item in another aisle, and it stays there: every week, in every recipe, on every phone in the household. `core/aisle-memory.ts` keeps the aisle per ingredient (by `normalizeName`, so "Red onions, diced" and "red onion" share one) and syncs it. Changing an aisle on the recipe form is remembered the same way, and pasted, imported and tidied ingredients start in the remembered aisle before the guess. Focus returns to the item's Move button in its new place.
 - **Keep screen on:** while the list is open the phone won't dim and lock (Screen Wake Lock API, `shared/wake-lock.ts`), taken again whenever the page comes back into view. The switch is remembered per device, on by default, and left out where the browser can't do it.
 
+### More than one recipe in a meal, and day notes
+
+- **Several recipes in a meal:** a meal's sheet has **Add another recipe to this meal**, which opens the picker without the recipes already in it. Each recipe shows on its own line in the meal and has its own sheet, servings and Change and Remove. The shopping list adds them all up. Copying last week copies every recipe in each meal, and deleting a recipe takes it out of every meal it's in.
+- How they're stored (`core/meal-plan-store.ts`): each recipe in a meal is its own record. The first is a `meal` record with the id `date|meal`, as when a meal had one recipe. Any more are `dish` records with the id `date|meal|<random>`, so two phones adding a side at once both keep theirs. An older version of the app still on a phone doesn't know `dish` records, so it shows and changes only each meal's first recipe, and can't mistake a side for it.
+- **Day notes:** **+ Note** under a day's name opens a sheet to write a line or two (up to 200 characters); the note then shows there in italics, and tapping it changes or removes it (`core/day-notes.ts`, `features/planner/note-sheet.ts`). Notes sync as their own kind of record, `note`, one per date.
+
 ### Cooking
 
 **Cook** on a recipe (`/recipes/:id/cook`, `features/recipes/cook-mode.ts`) shows the ingredients, then one step at a time in large type. Move with Previous and Next, the arrow keys, or a swipe (`shared/page-swipe.ts`, as the planner's days). The screen stays on while it's open, and each step is read out as it shows.
@@ -51,7 +57,7 @@ Rules for coding agents are in `CLAUDE.md`. `.claude/hooks/guard-git.mjs` stops 
 ### How sharing works (`src/app/sync/`, `supabase/schema.sql`)
 
 - The app always works from this device's copy, so it works offline. Without signing in, nothing leaves the device.
-- Each recipe, planned meal, tick, extra and remembered aisle is a record with `updatedAt` and, once deleted, `deletedAt` (deletions are kept so other devices learn of them). The newest change to a record wins.
+- Each recipe, planned recipe, tick, extra, remembered aisle and day note is a record with `updatedAt` and, once deleted, `deletedAt` (deletions are kept so other devices learn of them). The newest change to a record wins.
 - A sync fetches what the household changed since the last one, then sends what changed here. It runs a moment after each change, when the app comes back online or into view, and when Supabase Realtime says another device changed something.
 - The server refuses a kind of record its schema doesn't list, so the device keeps it to send later. A version of the app that knows a new kind fetches everything once more, as an older version skipped those records.
 - Supabase holds one `records` table, with row-level security so each person sees only their household. `supabase-js` loads only on a device that has signed in.
@@ -84,9 +90,9 @@ Only people you add can sign in. In Supabase, **Authentication → Users → Add
 - **Press feedback:** buttons dim or shrink slightly the moment they're pressed. Hover styles apply only with a mouse, so they don't stick after a tap.
 - **Sheets:** dialogs (choosing a recipe, pasting a list) rise from the bottom on a phone, and can be dragged down or flicked away by the handle or heading (`shared/sheet.ts`). The motion uses springs in Apple's terms, damping and response (`shared/spring.ts`): it starts from wherever the sheet is, carries on at the finger's speed, and judges a flick by where it's heading. With Reduce Motion on, sheets just fade.
 - **One day at a time:** on a phone the planner shows a single day, opening on today (or Monday for another week), with a row of day tabs; a dot marks days with meals. Swipe sideways to move a day: the day follows the finger, resists past Monday and Sunday, and a flick is judged by where it's heading (`shared/page-swipe.ts`). Up and down still scroll. With Reduce Motion on, days change without sliding.
-- **Calm meal cards:** a planned meal shows just its name, two lines at most. Tapping it opens a sheet to view the recipe, change the servings, change the recipe or remove it.
+- **Calm meal cards:** a planned meal shows just its name, two lines at most. Tapping it opens a sheet to view the recipe, change the servings, change the recipe, remove it, or add another recipe to the meal.
 - **Dark mode:** the app follows the device's light or dark setting, colours and all, including the status bar strip. Every page is checked with axe in both.
-- **Undo, not "Are you sure?":** **Delete recipe** sits at the foot of the recipe, away from Edit, and deletes at once. A bar offers **Undo** (`shared/undo.ts`, `shared/undo-bar.ts`), which brings back the recipe and its planned meals, except where the slot has been filled since. Focus moves to Undo; the bar goes at the next page change or with ×.
+- **Undo, not "Are you sure?":** **Delete recipe** sits at the foot of the recipe, away from Edit, and deletes at once. A bar offers **Undo** (`shared/undo.ts`, `shared/undo-bar.ts`), which puts the recipe back in the meals it was in, except where another recipe has taken its place since. Focus moves to Undo; the bar goes at the next page change or with ×.
 - **Full screen from the Home Screen:** the page runs under the status bar and home bar, keeping clear of them, with a green strip behind the status bar.
 
 ## Project layout
@@ -103,13 +109,14 @@ src/app/
     synced-collection.ts  records with change times, deletions and what's unsent
     local-records.ts    the device's copy of every collection
     recipe-store.ts     recipes (signals)
-    meal-plan-store.ts  the plan + which week is showing
+    meal-plan-store.ts  the plan (recipes per meal) + which week is showing
+    day-notes.ts        a note per day
     shopping-list.service.ts  builds the list from plan + recipes
     aisle-memory.ts     the aisle the household put each ingredient in
     ingredient-utils.ts merging / unit conversion (well tested)
     buy-amount.ts       rounding up what's sold whole
   features/
-    planner/            week grid, day tabs, meal sheet, recipe picker
+    planner/            week grid, day tabs, meal sheet, recipe picker, note sheet
     recipes/            list, detail, form (Signal Forms), cook mode
     shopping/           shopping list, aisle picker
     sharing/            sign in, start or join a household
@@ -120,5 +127,4 @@ src/app/
 
 ## Roadmap
 
-1. **Share to the app** from a phone's browser: Android can list a web app in its Share menu; an iPhone would need a Shortcut.
-2. **Nice-to-haves:** multiple recipes per meal, and notes per day.
+Everything planned so far is built. Ideas go here.
