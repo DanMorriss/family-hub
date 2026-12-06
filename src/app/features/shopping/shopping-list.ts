@@ -19,10 +19,11 @@ import { Flip } from '../../shared/flip';
 import { QuantityPipe } from '../../shared/quantity.pipe';
 import { keepScreenOn } from '../../shared/wake-lock';
 import { WeekNav } from '../../shared/week-nav';
+import { AislePicker } from './aisle-picker';
 
 @Component({
   selector: 'app-shopping-list',
-  imports: [DatePipe, FormField, RouterLink, QuantityPipe, WeekNav],
+  imports: [AislePicker, DatePipe, FormField, RouterLink, QuantityPipe, WeekNav],
   templateUrl: './shopping-list.html',
   styleUrl: './shopping-list.css',
 })
@@ -35,6 +36,9 @@ export class ShoppingList {
   protected readonly status = signal('');
   /** Read out only. */
   protected readonly spoken = signal('');
+
+  /** The item whose aisle is being chosen. */
+  protected readonly moving = signal<ShoppingItem | null>(null);
 
   private readonly rows = viewChildren('row', { read: ElementRef<HTMLElement> });
   private readonly injector = inject(Injector);
@@ -64,6 +68,25 @@ export class ShoppingList {
         ? `${item.name} moved back up, in ${after.label}.`
         : `${item.name} moved to the bottom of ${after.label}.`,
     );
+  }
+
+  /** Puts the item in the aisle chosen, for good, then focuses its Move button in its new place. */
+  protected moveTo(aisle: Aisle): void {
+    const item = this.moving();
+    this.moving.set(null);
+    if (!item || aisle === item.aisle) return;
+    this.reorder(() => this.list.moveToAisle(item, aisle));
+    afterNextRender(
+      () => {
+        // Gone meanwhile (its meal taken off the plan on another phone): the page heading
+        const button = document.querySelector<HTMLElement>(`[data-move="${CSS.escape(item.id)}"]`);
+        const target = button ?? document.querySelector<HTMLElement>('main h1');
+        if (target && !button) target.tabIndex = -1;
+        target?.focus();
+      },
+      { injector: this.injector },
+    );
+    this.tell(`Moved ${item.name} to ${AISLE_LABELS[aisle]}.`);
   }
 
   protected uncheckAll(): void {

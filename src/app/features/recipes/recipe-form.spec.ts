@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { AisleMemory } from '../../core/aisle-memory';
+import { RecipeStore } from '../../core/recipe-store';
 import { AccountService } from '../../sync/account.service';
 import { FakeBackend, provideFakeBackend } from '../../testing/fake-backend';
 import { RecipeForm } from './recipe-form';
@@ -10,7 +12,9 @@ describe('New recipe: pasting and importing', () => {
 
   beforeEach(async () => {
     backend = new FakeBackend();
-    TestBed.configureTestingModule({ providers: [provideRouter([]), provideFakeBackend(backend)] });
+    TestBed.configureTestingModule({
+      providers: [provideRouter([{ path: '**', children: [] }]), provideFakeBackend(backend)],
+    });
     fixture = TestBed.createComponent(RecipeForm);
     await fixture.whenStable();
   });
@@ -110,5 +114,53 @@ describe('New recipe: pasting and importing', () => {
     expect(el('#import-url').getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement?.id).toBe('import-url');
     expect(value('#name')).toBe('');
+  });
+
+  it('puts pasted ingredients in the aisles the household chose, and remembers a change', async () => {
+    const memory = TestBed.inject(AisleMemory);
+    memory.remember('oat milk', 'dairy-eggs');
+    el('#paste-ingredients').click();
+    await settle();
+    type('#paste-text', '300ml oat milk\n2 onions\n1 lemon');
+    await settle();
+    el<HTMLFormElement>('dialog form').requestSubmit();
+    await settle();
+    expect(value('#ing-aisle-0')).toBe('dairy-eggs');
+    expect(value('#ing-aisle-1')).toBe('produce');
+
+    // Lemons are by the drinks in this shop; the onions are left as guessed
+    const lemon = el<HTMLSelectElement>('#ing-aisle-2');
+    lemon.value = 'drinks';
+    lemon.dispatchEvent(new Event('input'));
+    type('#name', 'Lemon dal');
+    el<HTMLFormElement>('.recipe-form').requestSubmit();
+    await settle();
+
+    expect(
+      TestBed.inject(RecipeStore)
+        .recipes()[0]
+        .ingredients.map((i) => i.aisle),
+    ).toEqual(['dairy-eggs', 'produce', 'drinks']);
+    expect(memory.aisleFor('lemons')).toBe('drinks');
+    expect(memory.aisleFor('onion')).toBeNull();
+  });
+
+  it("doesn't remember aisles that came with a recipe when it's saved", async () => {
+    // Coconut milk with the drinks, as Claude might have put it, where the guess is the cupboard
+    const curry = TestBed.inject(RecipeStore).add({
+      name: 'Curry',
+      servings: 2,
+      steps: [],
+      ingredients: [{ name: 'coconut milk', quantity: 400, unit: 'ml', aisle: 'drinks' }],
+    });
+    fixture.componentRef.setInput('id', curry.id);
+    await settle();
+    expect(value('#ing-aisle-0')).toBe('drinks');
+    type('#servings', '4');
+    el<HTMLFormElement>('.recipe-form').requestSubmit();
+    await settle();
+
+    expect(TestBed.inject(RecipeStore).byId(curry.id)?.servings).toBe(4);
+    expect(TestBed.inject(AisleMemory).aisleFor('coconut milk')).toBeNull();
   });
 });

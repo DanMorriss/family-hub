@@ -115,4 +115,21 @@ describe('syncOnce', () => {
     expect(again.fetched).toBe(0);
     expect(again.sent).toBe(0);
   });
+
+  it('keeps a kind of record the server refuses, to send once the server takes it', async () => {
+    const aisles = (device: SyncedCollection<unknown>[]) => device[4];
+    expect(aisles(a).kind).toBe('aisle');
+    server.kinds = ['recipe', 'meal', 'tick', 'extra'];
+    recipes(a).put('r1', { name: 'Chilli' });
+    aisles(a).put('oat milk', { name: 'oat milk', aisle: 'dairy-eggs' });
+
+    await expect(syncA()).rejects.toThrow('Unknown kind of record');
+    expect(recipes(a).pendingRecords()).toEqual([]);
+    expect(aisles(a).pendingRecords()).toHaveLength(1);
+
+    server.kinds = ['recipe', 'meal', 'tick', 'extra', 'aisle'];
+    await syncA();
+    await syncB();
+    expect(aisles(b).get('oat milk')).toEqual({ name: 'oat milk', aisle: 'dairy-eggs' });
+  });
 });

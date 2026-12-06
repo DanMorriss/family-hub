@@ -15,6 +15,8 @@ export class FakeSyncServer implements SyncServer {
   private seq = 0;
   now = 1_000_000;
   pushes = 0;
+  /** The kinds push_records() accepts: fewer stands in for a server whose schema is older. */
+  kinds: readonly string[] = RECORD_KINDS;
 
   async pull(after: number, pageSize: number): Promise<PullPage> {
     const records = [...this.rows.values()]
@@ -26,6 +28,9 @@ export class FakeSyncServer implements SyncServer {
 
   async push(changes: ServerRecord[]): Promise<number> {
     this.pushes++;
+    if (changes.some((c) => !this.kinds.includes(c.kind))) {
+      throw new Error('Unknown kind of record');
+    }
     for (const change of changes) {
       const key = `${change.kind}|${change.id}`;
       const current = this.rows.get(key);

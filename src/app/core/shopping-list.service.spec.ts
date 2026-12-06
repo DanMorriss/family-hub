@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { AisleMemory } from './aisle-memory';
 import { MealPlanStore } from './meal-plan-store';
 import { RecipeStore } from './recipe-store';
 import { ShoppingListService } from './shopping-list.service';
@@ -96,5 +97,41 @@ describe('ShoppingListService', () => {
     recipes.remove(soup.id);
     plan.removeRecipe(soup.id);
     expect(list.items()).toEqual([]);
+  });
+
+  it('keeps an item in the aisle someone moved it to, this week and later', () => {
+    const porridge = recipes.add({
+      name: 'Porridge',
+      servings: 1,
+      steps: [],
+      ingredients: [{ name: 'Oat milk', quantity: 300, unit: 'ml', aisle: 'pantry' }],
+    });
+    const [monday] = plan.days();
+    plan.setMeal(monday, 'breakfast', porridge.id, 1);
+    const oatMilk = () => list.items().find((i) => i.name === 'Oat milk')!;
+    expect(oatMilk().aisle).toBe('pantry');
+
+    list.moveToAisle(oatMilk(), 'dairy-eggs');
+    expect(oatMilk().aisle).toBe('dairy-eggs');
+    expect(list.groups().map((g) => g.aisle)).toEqual(['dairy-eggs']);
+
+    // Another recipe calling it "oat milk, chilled" next week goes to the same place
+    const smoothie = recipes.add({
+      name: 'Smoothie',
+      servings: 1,
+      steps: [],
+      ingredients: [{ name: 'oat milk, chilled', quantity: 200, unit: 'ml', aisle: 'other' }],
+    });
+    plan.nextWeek();
+    plan.setMeal(plan.days()[0], 'breakfast', smoothie.id, 1);
+    expect(list.items()[0].aisle).toBe('dairy-eggs');
+  });
+
+  it('remembers the aisle chosen for something added by hand', () => {
+    list.addManual('Kitchen roll', 'household');
+    list.addManual('Mystery item', 'other');
+    const memory = TestBed.inject(AisleMemory);
+    expect(memory.aisleFor('kitchen roll')).toBe('household');
+    expect(memory.aisleFor('Mystery item')).toBeNull();
   });
 });

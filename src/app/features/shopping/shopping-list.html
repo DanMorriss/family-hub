@@ -85,6 +85,14 @@
                   }
                 </span>
               </label>
+              <button
+                type="button"
+                class="link-button no-print"
+                [attr.data-move]="item.id"
+                (click)="moving.set(item)"
+              >
+                Move<span class="visually-hidden"> {{ item.name }}</span>
+              </button>
               @if (item.manual) {
                 <button
                   type="button"
@@ -133,3 +141,5 @@
     </div>
   </form>
 </section>
+
+<app-aisle-picker [item]="moving()" (picked)="moveTo($event)" (closed)="moving.set(null)" />
