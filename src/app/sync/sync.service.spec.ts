@@ -20,6 +20,8 @@ describe('SyncService with a household', () => {
     await vi.waitFor(() => expect(account.household()).toBeNull());
   });
 
+  afterEach(() => vi.useRealTimers());
+
   const serverRecipes = async () =>
     (await backend.pull(0, 500)).records.filter((r) => r.kind === 'recipe' && !r.deleted_at);
 
@@ -55,11 +57,18 @@ describe('SyncService with a household', () => {
     await account.createHousehold('Our kitchen');
     TestBed.tick();
     await vi.waitFor(() => expect(sync.status()).toBe('synced'));
+    // The send waits CHANGE_DELAY_MS (1.5 s) after the change. Waiting for it in real time
+    // failed once on CI: vi.waitFor reports its last check when time runs out without checking
+    // again, so a page stalled past both the delay and the wait fails even if the send then
+    // went. Fake timers move the clock instead, and also show the send waits for the delay.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     recipes.add({ name: 'Pancakes', servings: 2, steps: [], ingredients: [] });
     TestBed.tick();
-    await vi.waitFor(async () => expect(await serverRecipes()).toHaveLength(1), {
-      timeout: 4000,
-    });
+    await vi.advanceTimersByTimeAsync(1499);
+    expect(await serverRecipes()).toHaveLength(0);
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await serverRecipes()).toHaveLength(1);
   });
 
   it("removes the household's data from this device on signing out", async () => {
