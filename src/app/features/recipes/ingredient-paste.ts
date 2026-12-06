@@ -1,22 +1,19 @@
-import { Component, ElementRef, computed, output, signal, viewChild } from '@angular/core';
+import { Component, computed, output, signal, viewChild } from '@angular/core';
 import { parseIngredientList } from '../../core/ingredient-parser';
 import { formatQuantity } from '../../core/ingredient-utils';
 import { AISLE_LABELS, Ingredient } from '../../core/models';
+import { Sheet } from '../../shared/sheet';
 
 /** A "Paste a list" button and the dialog that turns a pasted ingredients list into rows. */
 @Component({
   selector: 'app-ingredient-paste',
+  imports: [Sheet],
   template: `
     <button type="button" id="paste-ingredients" class="button" (click)="open()">
       Paste a list
     </button>
-    <dialog
-      #dialog
-      class="picker"
-      aria-labelledby="paste-title"
-      (close)="text.set('')"
-      (click)="onDialogClick($event)"
-    >
+    <dialog appSheet class="picker" aria-labelledby="paste-title">
+      <div class="sheet-grabber" aria-hidden="true"></div>
       <form class="picker-body" (submit)="add($event)">
         <h2 id="paste-title">Paste ingredients</h2>
         <label for="paste-text">One ingredient per line</label>
@@ -66,18 +63,20 @@ export class IngredientPaste {
   protected readonly noun = computed(() =>
     this.parsed().length === 1 ? 'ingredient' : 'ingredients',
   );
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly sheet = viewChild.required(Sheet);
 
   protected amount(item: Ingredient): string {
     return formatQuantity(item.quantity, item.unit);
   }
 
   protected open(): void {
-    this.dialog().nativeElement.showModal();
+    // Cleared on opening, not closing, so it doesn't empty while it slides away
+    this.text.set('');
+    this.sheet().open();
   }
 
   protected close(): void {
-    this.dialog().nativeElement.close();
+    this.sheet().dismiss();
   }
 
   protected add(event: Event): void {
@@ -86,10 +85,5 @@ export class IngredientPaste {
     if (!items.length) return;
     this.close();
     this.added.emit(items);
-  }
-
-  /** Clicking the dimmed backdrop (outside the dialog box) closes it. */
-  protected onDialogClick(event: MouseEvent): void {
-    if (event.target === this.dialog().nativeElement) this.close();
   }
 }

@@ -116,8 +116,16 @@
   min-height: 2.5rem;
 }
 
-.add-meal:hover {
+.add-meal:active {
   border-color: var(--primary);
   color: var(--primary);
   background: var(--surface);
+}
+
+@media (hover: hover) {
+  .add-meal:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: var(--surface);
+  }
 }
