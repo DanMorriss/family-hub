@@ -67,8 +67,33 @@ describe('data saved before sync', () => {
     const pending = TestBed.inject(LocalRecords)
       .all()
       .map((c) => c.pendingRecords().length);
-    expect(pending).toEqual([1, 1, 1, 1]);
+    // recipe, meal, tick, extra; nothing was saved for aisles before sync
+    expect(pending).toEqual([1, 1, 1, 1, 0]);
     expect(localStorage.getItem(PREFIX + 'recipes')).toBeNull();
     expect(localStorage.getItem(PREFIX + 'checked')).toBeNull();
+  });
+});
+
+describe('where sync has got to', () => {
+  it('starts again from the beginning once this version knows more kinds of record', () => {
+    const local = () => TestBed.inject(LocalRecords);
+    localStorage.setItem('meal-planner:v1:sync-seq', JSON.stringify({ home: 42 }));
+    localStorage.setItem(
+      'meal-planner:v1:sync-kinds',
+      JSON.stringify({ home: 'aisle,extra,meal,recipe,tick' }),
+    );
+    expect(local().seqFor('home')).toBe(42);
+
+    // Saved by a version of the app that didn't know about remembered aisles, so skipped them
+    TestBed.resetTestingModule();
+    localStorage.setItem(
+      'meal-planner:v1:sync-kinds',
+      JSON.stringify({ home: 'extra,meal,recipe,tick' }),
+    );
+    expect(local().seqFor('home')).toBe(0);
+
+    local().setSeq('home', 50);
+    expect(local().seqFor('home')).toBe(50);
+    expect(local().seqFor('another')).toBe(0);
   });
 });

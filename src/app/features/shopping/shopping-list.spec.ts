@@ -1,39 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { ShoppingListService } from '../../core/shopping-list.service';
+import {
+  FakeWakeLock,
+  fakeWakeLock as installWakeLock,
+  restoreWakeLock,
+  setVisibility,
+} from '../../testing/fake-wake-lock';
 import { ShoppingList } from './shopping-list';
-
-/** Stands in for the Screen Wake Lock API, which a test can't see working. */
-class FakeWakeLock {
-  readonly held: FakeSentinel[] = [];
-  requests = 0;
-
-  async request(): Promise<FakeSentinel> {
-    this.requests++;
-    const sentinel = new FakeSentinel();
-    this.held.push(sentinel);
-    return sentinel;
-  }
-
-  get holding(): boolean {
-    return this.held.some((s) => !s.released);
-  }
-}
-
-class FakeSentinel extends EventTarget {
-  released = false;
-
-  async release(): Promise<void> {
-    if (this.released) return;
-    this.released = true;
-    this.dispatchEvent(new Event('release'));
-  }
-}
-
-function setVisibility(state: DocumentVisibilityState): void {
-  Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
-  document.dispatchEvent(new Event('visibilitychange'));
-}
 
 describe('Shopping list', () => {
   let fixture: ComponentFixture<ShoppingList>;
@@ -54,14 +28,12 @@ describe('Shopping list', () => {
   }
 
   function fakeWakeLock(supported = true): void {
-    wakeLock = supported ? new FakeWakeLock() : undefined;
-    Object.defineProperty(navigator, 'wakeLock', { value: wakeLock, configurable: true });
+    wakeLock = installWakeLock(supported);
   }
 
   afterEach(() => {
     fixture?.destroy();
-    Reflect.deleteProperty(navigator, 'wakeLock');
-    Reflect.deleteProperty(document, 'visibilityState');
+    restoreWakeLock();
   });
 
   const page = () => fixture.nativeElement as HTMLElement;
@@ -170,6 +142,57 @@ describe('Shopping list', () => {
       fakeWakeLock(false);
       await render();
       expect(screenSwitch()).toBeNull();
+    });
+  });
+
+  describe('moving an item to another aisle', () => {
+    beforeEach(async () => {
+      fakeWakeLock();
+      await render();
+    });
+
+    const moveButton = (name: string) =>
+      [...page().querySelectorAll<HTMLButtonElement>('[data-move]')].find((b) =>
+        b.textContent?.includes(name),
+      )!;
+    const dialog = () => page().querySelector('app-aisle-picker dialog') as HTMLDialogElement;
+    const aisleOf = (name: string) =>
+      [...page().querySelectorAll('.aisle')]
+        .find((s) => s.textContent?.includes(name))
+        ?.querySelector('h2')?.textContent;
+
+    it('asks which aisle, moves it there, and keeps focus on it', async () => {
+      moveButton('Bananas').focus();
+      moveButton('Bananas').click();
+      await settle();
+      expect(dialog().open).toBe(true);
+      expect(dialog().querySelector('[aria-current="true"]')?.textContent).toContain('Fruit & veg');
+      // It opens on the aisle the item is in now
+      expect(document.activeElement).toBe(dialog().querySelector('[aria-current="true"]'));
+
+      [...dialog().querySelectorAll('button')]
+        .find((b) => b.textContent?.includes('Bakery'))!
+        .click();
+      await settle();
+
+      expect(dialog().open).toBe(false);
+      expect(aisleOf('Bananas')).toBe('Bakery');
+      expect(document.activeElement).toBe(moveButton('Bananas'));
+      expect(page().querySelector('.status')?.textContent).toContain('Moved Bananas to Bakery.');
+    });
+
+    it('leaves it where it was on Cancel, with focus back on its button', async () => {
+      moveButton('Apples').focus();
+      moveButton('Apples').click();
+      await settle();
+      [...dialog().querySelectorAll('button')]
+        .find((b) => b.textContent?.includes('Cancel'))!
+        .click();
+      await settle();
+
+      expect(dialog().open).toBe(false);
+      expect(aisleOf('Apples')).toBe('Fruit & veg');
+      expect(document.activeElement).toBe(moveButton('Apples'));
     });
   });
 });

@@ -23,6 +23,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/recipes/recipe-detail').then((m) => m.RecipeDetail),
   },
   {
+    path: 'recipes/:id/cook',
+    title: 'Cooking · Meal Planner',
+    loadComponent: () => import('./features/recipes/cook-mode').then((m) => m.CookMode),
+  },
+  {
     path: 'recipes/:id/edit',
     title: 'Edit recipe · Meal Planner',
     loadComponent: () => import('./features/recipes/recipe-form').then((m) => m.RecipeForm),

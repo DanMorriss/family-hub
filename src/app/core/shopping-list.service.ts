@@ -1,4 +1,5 @@
 import { Service, computed, inject } from '@angular/core';
+import { AisleMemory } from './aisle-memory';
 import { buyAmount } from './buy-amount';
 import { Contribution, aggregateIngredients } from './ingredient-utils';
 import { LocalRecords } from './local-records';
@@ -20,6 +21,7 @@ export class ShoppingListService {
   private readonly plan = inject(MealPlanStore);
   private readonly recipes = inject(RecipeStore);
   private readonly local = inject(LocalRecords);
+  private readonly memory = inject(AisleMemory);
 
   private readonly ticks = this.local.collection<Tick>('tick');
   private readonly extras = this.local.collection<ManualItem>('extra');
@@ -68,7 +70,11 @@ export class ShoppingListService {
         checked: ticked.has(m.id),
         manual: true,
       }));
-    return [...fromRecipes, ...extras];
+    // Where someone in the household has put it, over what the recipe or the guess said
+    return [...fromRecipes, ...extras].map((item) => ({
+      ...item,
+      aisle: this.memory.aisleFor(item.name) ?? item.aisle,
+    }));
   });
 
   /** Items by aisle, with what's ticked off sunk to the bottom, so what's left keeps shrinking. */
@@ -102,7 +108,13 @@ export class ShoppingListService {
     );
   }
 
+  /** Puts an item in another aisle, this week and from now on. */
+  moveToAisle(item: ShoppingItem, aisle: Aisle): void {
+    this.memory.remember(item.name, aisle);
+  }
+
   addManual(name: string, aisle: Aisle): void {
+    if (aisle !== 'other') this.memory.remember(name, aisle);
     const item: ManualItem = {
       id: `manual|${crypto.randomUUID()}`,
       weekStart: this.plan.weekStart(),

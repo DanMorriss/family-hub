@@ -202,6 +202,25 @@ describe('Accessibility (axe)', { timeout: 30_000 }, () => {
     expect(page().querySelector<HTMLInputElement>('input[role="switch"]')!.checked).toBe(false);
     await expectNoViolations(page());
   });
+
+  it('shopping list, choosing the aisle for an item', async () => {
+    seedWeek();
+    await visit('/shopping-list');
+    page().querySelector<HTMLButtonElement>('[data-move]')!.click();
+    await fixture.whenStable();
+    expect(page().querySelector<HTMLDialogElement>('app-aisle-picker dialog')!.open).toBe(true);
+    await expectNoViolations(page());
+  });
+
+  it('cook mode, on the ingredients and on a step', async () => {
+    const id = seedWeek();
+    await visit(`/recipes/${id}/cook`);
+    await expectNoViolations(page());
+    page().querySelector<HTMLButtonElement>('.cook-controls .primary')!.click();
+    await fixture.whenStable();
+    expect(page().querySelector('.cook-progress')!.textContent).toContain('Step 1 of 2');
+    await expectNoViolations(page());
+  });
 });
 
 describe('Accessibility (axe), Sharing', { timeout: 30_000 }, () => {

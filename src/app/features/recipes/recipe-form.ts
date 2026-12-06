@@ -8,10 +8,12 @@ import {
   input,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { FormField, applyEach, form, min, required, schema, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
+import { AisleMemory } from '../../core/aisle-memory';
 import { AISLES, AISLE_LABELS, Aisle, Ingredient, Recipe, UNITS, Unit } from '../../core/models';
 import { ImportedRecipe } from '../../core/recipe-schema';
 import { RecipeStore } from '../../core/recipe-store';
@@ -24,6 +26,8 @@ interface IngredientDraft {
   unit: Unit | '';
   name: string;
   aisle: Aisle;
+  /** The aisle it came with, so saving can tell whether someone changed it here. No field. */
+  startingAisle: Aisle;
 }
 
 interface RecipeDraft {
@@ -39,6 +43,7 @@ const blankIngredient = (): IngredientDraft => ({
   unit: '',
   name: '',
   aisle: 'other',
+  startingAisle: 'other',
 });
 
 const recipeSchema = schema<RecipeDraft>((p) => {
@@ -52,18 +57,20 @@ const recipeSchema = schema<RecipeDraft>((p) => {
 });
 
 /** A new row object, never a spread of another row: see "Signal Forms" in CLAUDE.md. */
-function toRow(i: Ingredient): IngredientDraft {
-  return { quantity: i.quantity, unit: i.unit ?? '', name: i.name, aisle: i.aisle };
+/** In the aisle the household has put it in, if anyone has, over what the recipe says. */
+function toRow(i: Ingredient, memory: AisleMemory): IngredientDraft {
+  const aisle = memory.aisleFor(i.name) ?? i.aisle;
+  return { quantity: i.quantity, unit: i.unit ?? '', name: i.name, aisle, startingAisle: aisle };
 }
 
-function toDraft(recipe: Recipe | undefined): RecipeDraft {
+function toDraft(recipe: Recipe | undefined, memory: AisleMemory): RecipeDraft {
   if (!recipe) {
     return { name: '', servings: 2, ingredients: [blankIngredient()], method: '', source: '' };
   }
   return {
     name: recipe.name,
     servings: recipe.servings,
-    ingredients: recipe.ingredients.map(toRow),
+    ingredients: recipe.ingredients.map((i) => toRow(i, memory)),
     method: recipe.steps.join('\n'),
     source: recipe.source ?? '',
   };
@@ -99,6 +106,7 @@ export class RecipeForm {
   readonly id = input<string>();
 
   private readonly store = inject(RecipeStore);
+  private readonly memory = inject(AisleMemory);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly formEl = viewChild.required<ElementRef<HTMLFormElement>>('formEl');
@@ -113,8 +121,11 @@ export class RecipeForm {
   });
   protected readonly notFound = computed(() => !!this.id() && !this.existing());
 
-  /** Resets whenever a different recipe is opened. */
-  protected readonly model = linkedSignal(() => toDraft(this.existing()));
+  /** Resets whenever a different recipe is opened, but not when an aisle is remembered. */
+  protected readonly model = linkedSignal(() => {
+    const recipe = this.existing();
+    return untracked(() => toDraft(recipe, this.memory));
+  });
   protected readonly f = form(this.model, recipeSchema);
   protected readonly announcement = signal('');
 
@@ -126,7 +137,7 @@ export class RecipeForm {
 
   /** Adds pasted ingredients in place of any empty rows, and moves focus to the first. */
   protected addIngredients(items: Ingredient[]): void {
-    const rows = items.map(toRow);
+    const rows = items.map((i) => toRow(i, this.memory));
     const kept = this.model().ingredients.filter((i) => i.name.trim() || i.quantity !== null);
     this.model.update((m) => ({ ...m, ingredients: [...kept, ...rows] }));
     this.announcement.set(
@@ -140,7 +151,9 @@ export class RecipeForm {
     this.model.update((m) => ({
       name: recipe.name,
       servings: recipe.servings ?? m.servings,
-      ingredients: recipe.ingredients.length ? recipe.ingredients.map(toRow) : [blankIngredient()],
+      ingredients: recipe.ingredients.length
+        ? recipe.ingredients.map((i) => toRow(i, this.memory))
+        : [blankIngredient()],
       method: recipe.steps.join('\n'),
       source: recipe.source,
     }));
@@ -161,6 +174,13 @@ export class RecipeForm {
   protected async save(event: Event): Promise<void> {
     event.preventDefault();
     const ok = await submit(this.f, async () => {
+      // Remember an aisle someone changed here; not one that came with the recipe, the paste or
+      // Claude. "Other" says nothing about where something is.
+      for (const i of this.model().ingredients) {
+        if (i.name.trim() && i.aisle !== 'other' && i.aisle !== i.startingAisle) {
+          this.memory.remember(i.name, i.aisle);
+        }
+      }
       const draft = toRecipe(this.model());
       const existing = this.existing();
       const id = existing

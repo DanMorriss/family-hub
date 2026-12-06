@@ -166,7 +166,8 @@ create sequence if not exists public.records_seq;
 create table if not exists public.records (
     household_id uuid not null references public.households (id) on delete cascade,
     -- 'recipe', 'meal' (a planned meal, id date|meal), 'tick' (a ticked shopping list item,
-    -- id week|item) or 'extra' (an item added to the list by hand)
+    -- id week|item), 'extra' (an item added to the list by hand) or 'aisle' (the aisle an
+    -- ingredient is in, as someone set it; id the ingredient's normalised name)
     kind text not null,
     id text not null,
     -- When it last changed, and was deleted, in ms since the epoch
@@ -217,8 +218,9 @@ language sql volatile set search_path = '' as $$
 $$;
 
 -- Sync sends changes: a list of {kind, id, updated_at, deleted_at, data}, a deletion having
--- deleted_at. Each is kept only if it's newer than the copy here, a deletion winning a tie, as
--- the app merges. A date more than a minute ahead of the server's clock is taken as now.
+-- deleted_at. A kind of record not listed below is refused. Each is kept only if it's newer
+-- than the copy here, a deletion winning a tie, as the app merges. A date more than a minute
+-- ahead of the server's clock is taken as now.
 -- Gives the server's time, so the device can date its changes by it.
 --
 -- Limits, so one account can't fill the database (anyone can make one): at most 500 changes a
@@ -244,6 +246,15 @@ begin
     ) then
         raise exception 'Record too large';
     end if;
+    -- Refused rather than dropped, so a device keeps a newer kind of record to send again once
+    -- this list has it (the same list as RECORD_KINDS in the app)
+    if exists (
+        select from jsonb_array_elements(changes) as c
+        where c ->> 'kind' is null
+            or c ->> 'kind' not in ('recipe', 'meal', 'tick', 'extra', 'aisle')
+    ) then
+        raise exception 'Unknown kind of record';
+    end if;
     -- One write at a time for each household, so its rows' seq goes up in the order they're
     -- written, and a device that's fetched up to a seq can't miss one below it
     perform pg_advisory_xact_lock(hashtextextended(household::text, 0));
@@ -258,8 +269,7 @@ begin
     from jsonb_to_recordset(changes) as c(
         kind text, id text, updated_at bigint, deleted_at bigint, data jsonb
     )
-    where c.kind in ('recipe', 'meal', 'tick', 'extra')
-        and c.id <> ''
+    where c.id <> ''
         and c.updated_at > 0
         and (c.deleted_at is not null or c.data is not null)
     order by c.kind, c.id, c.updated_at desc

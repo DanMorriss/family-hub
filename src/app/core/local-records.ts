@@ -8,6 +8,8 @@ import {
   emptyCollection,
 } from './synced-collection';
 
+const KNOWN_KINDS = [...RECORD_KINDS].sort().join(',');
+
 /** Every kind of record this device keeps, one collection each, shared by the stores and sync. */
 @Service()
 export class LocalRecords {
@@ -42,13 +44,21 @@ export class LocalRecords {
 
   /** The last change fetched from each household: the next sync fetches only what's newer. */
   private readonly syncSeqs = this.storage.persisted<Record<string, number>>('sync-seq', {});
+  /**
+   * The kinds of record this device knew when it fetched up to each household's seq. A version
+   * of the app that didn't know a kind skipped its records, so once it does, fetch everything
+   * again (merging is safe to repeat) rather than only what's newer.
+   */
+  private readonly syncKinds = this.storage.persisted<Record<string, string>>('sync-kinds', {});
 
   seqFor(householdId: string): number {
+    if (this.syncKinds.value()[householdId] !== KNOWN_KINDS) return 0;
     return this.syncSeqs.value()[householdId] ?? 0;
   }
 
   setSeq(householdId: string, seq: number): void {
     this.syncSeqs.update((all) => ({ ...all, [householdId]: seq }));
+    this.syncKinds.update((all) => ({ ...all, [householdId]: KNOWN_KINDS }));
   }
 
   setServerTime(serverNow: number): void {

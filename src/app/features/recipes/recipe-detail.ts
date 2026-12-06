@@ -27,6 +27,9 @@ import { QuantityPipe } from '../../shared/quantity.pipe';
           </p>
         </div>
         <div class="actions">
+          @if (r.steps.length) {
+            <a class="button primary" [routerLink]="['/recipes', r.id, 'cook']">Cook</a>
+          }
           <a class="button" [routerLink]="['/recipes', r.id, 'edit']">Edit</a>
           <button type="button" class="button danger" (click)="delete(r)">Delete</button>
         </div>

@@ -1,0 +1,80 @@
+.cook-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+}
+
+.cook-progress {
+  margin: 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cook-title {
+  margin: 0.75rem 0 0.25rem;
+}
+
+.cook-note {
+  margin: 0 0 1rem;
+}
+
+/* One page at a time, in a row that swipes (shared/page-swipe.ts) */
+.cook-window {
+  overflow-x: clip;
+  /* Room for focus outlines at the edges */
+  overflow-clip-margin: 4px;
+  /* Up and down still scroll the page; sideways is the swipe's */
+  touch-action: pan-y;
+}
+
+.cook-pages {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.cook-page {
+  flex: 0 0 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  /* Readable across a kitchen: large, with lines short enough to follow */
+  font-size: clamp(1.35rem, 1rem + 2vw, 2rem);
+  line-height: 1.4;
+}
+
+.cook-page h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.75em;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+.cook-step {
+  margin: 0;
+  max-width: 34ch;
+}
+
+.cook-ingredients {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.cook-ingredients li + li {
+  margin-top: 0.35em;
+}
+
+.cook-controls {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.cook-button {
+  min-height: 3.25rem;
+  font-size: 1.1rem;
+}
