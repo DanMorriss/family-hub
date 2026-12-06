@@ -202,6 +202,14 @@ create policy "Read my household's records" on public.records
     for select to authenticated
     using (household_id = (select public.my_household_id()));
 
+-- Newer Supabase projects don't grant table access to signed-in users by default. Reading is
+-- granted here (the policies above limit it to the household's rows): pull_records() runs as the
+-- caller and Realtime checks it. Writing stays with the functions, which run as the owner.
+grant select on public.households, public.household_members, public.records to authenticated;
+revoke insert, update, delete, truncate
+    on public.households, public.household_members, public.records from anon, authenticated;
+revoke all on public.households, public.household_members, public.records from anon;
+
 -- Now by the server's clock, in ms since the epoch, as records are dated
 create or replace function public.now_ms() returns bigint
 language sql volatile set search_path = '' as $$
