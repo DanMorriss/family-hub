@@ -1,9 +1,10 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MealPlanStore } from '../../core/meal-plan-store';
-import { Recipe } from '../../core/models';
+import { PlannedMeal, Recipe } from '../../core/models';
 import { RecipeStore } from '../../core/recipe-store';
 import { QuantityPipe } from '../../shared/quantity.pipe';
+import { UndoService } from '../../shared/undo';
 
 @Component({
   selector: 'app-recipe-detail',
@@ -31,7 +32,6 @@ import { QuantityPipe } from '../../shared/quantity.pipe';
             <a class="button primary" [routerLink]="['/recipes', r.id, 'cook']">Cook</a>
           }
           <a class="button" [routerLink]="['/recipes', r.id, 'edit']">Edit</a>
-          <button type="button" class="button danger" (click)="delete(r)">Delete</button>
         </div>
       </div>
 
@@ -62,6 +62,10 @@ import { QuantityPipe } from '../../shared/quantity.pipe';
           }
         </section>
       </div>
+      <!-- Out of the way of Cook and Edit; it can be undone, so it doesn't ask first -->
+      <div class="recipe-footer">
+        <button type="button" class="button danger" (click)="delete(r)">Delete recipe</button>
+      </div>
     } @else {
       <h1>Recipe not found</h1>
       <p>It may have been deleted. <a routerLink="/recipes">Back to recipes</a></p>
@@ -74,6 +78,7 @@ export class RecipeDetail {
   private readonly store = inject(RecipeStore);
   private readonly plan = inject(MealPlanStore);
   private readonly router = inject(Router);
+  private readonly undo = inject(UndoService);
 
   protected readonly recipe = computed(() => this.store.byId(this.id()));
   /** The site a recipe was imported from, e.g. bbcgoodfood.com; only for web addresses. */
@@ -87,10 +92,27 @@ export class RecipeDetail {
     }
   });
 
-  protected delete(recipe: Recipe): void {
-    if (!confirm(`Delete "${recipe.name}"? It will also be removed from your meal plan.`)) return;
+  /**
+   * Deletes it, and its meals on the plan, with Undo on the list it goes back to. It stays on
+   * screen until the list has loaded, rather than this page saying it can't be found.
+   */
+  protected async delete(recipe: Recipe): Promise<void> {
+    let meals: PlannedMeal[] = [];
+    this.undo.show({
+      message: `Deleted ${recipe.name}.`,
+      undo: () => {
+        this.store.update(recipe);
+        this.plan.restore(meals);
+        void this.router.navigate(['/recipes', recipe.id]);
+      },
+    });
+    const left = await this.router.navigate(['/recipes']).catch(() => false);
+    if (!left) {
+      // Offline, say, with the list not downloaded yet: nothing has been deleted
+      this.undo.dismiss();
+      return;
+    }
     this.store.remove(recipe.id);
-    this.plan.removeRecipe(recipe.id);
-    this.router.navigate(['/recipes']);
+    meals = this.plan.removeRecipe(recipe.id);
   }
 }

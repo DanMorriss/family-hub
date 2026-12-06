@@ -12,7 +12,38 @@
   --focus: #1d4ed8;
   --radius: 10px;
   --scrim: rgba(0, 0, 0, 0.45);
-  color-scheme: light;
+  /* Text and icons on a --primary fill */
+  --on-primary: #fff;
+  --header-bg: #2a6b3c;
+  /* The phone tab bar: translucent, so the page shows faintly through it */
+  --bar-bg: rgba(255, 255, 255, 0.93);
+  --bar-border: rgba(0, 0, 0, 0.12);
+  /* Buttons on the undo bar, which is dark on a light page and light on a dark one (8.5:1) */
+  --inverse-accent: #7fcf95;
+  color-scheme: light dark;
+}
+
+/* Dark mode, following the phone or computer. Every pairing meets WCAG AA: text 4.5:1 or more
+   on --bg, --surface and --primary-soft; --on-primary on --primary 9.6:1. */
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121614;
+    --surface: #1b211e;
+    --text: #e7ece9;
+    --muted: #a4b0a9; /* 7.3:1 on --surface */
+    --border: #34413a;
+    --border-strong: #74847b;
+    --primary: #7fcf95; /* 8.8:1 on --surface */
+    --primary-hover: #9edcae;
+    --primary-soft: #1e3326;
+    --danger: #ff8f86;
+    --focus: #8ab4ff;
+    --on-primary: #0b1a10;
+    --header-bg: #1d3a27;
+    --bar-bg: rgba(27, 33, 30, 0.93);
+    --bar-border: rgba(255, 255, 255, 0.12);
+    --inverse-accent: #2a6b3c; /* 5.4:1 */
+  }
 }
 
 *,
@@ -45,14 +76,20 @@ body::before {
   position: fixed;
   inset: 0 0 auto;
   height: env(safe-area-inset-top);
-  background: var(--primary);
+  background: var(--header-bg);
   z-index: 30;
 }
 
+/* Large type sits a little tighter, as it reads too loose at the default spacing */
 h1 {
   font-size: 1.75rem;
   line-height: 1.2;
+  letter-spacing: -0.02em;
   margin: 0;
+}
+
+h2 {
+  letter-spacing: -0.01em;
 }
 
 h1:focus {
@@ -88,6 +125,12 @@ main:focus {
   outline: none;
 }
 
+/* While the Undo bar shows, room for it below the end of the page (on a phone, added to the
+   tab bar's room) */
+body:has(.undo-bar) main.container {
+  padding-bottom: 6rem;
+}
+
 .visually-hidden {
   position: absolute !important;
   width: 1px;
@@ -116,7 +159,7 @@ main:focus {
 
 /* Header */
 .site-header {
-  background: var(--primary);
+  background: var(--header-bg);
   color: #fff;
   padding-top: env(safe-area-inset-top);
 }
@@ -268,7 +311,7 @@ main:focus {
 .button.primary {
   background: var(--primary);
   border-color: var(--primary);
-  color: #fff;
+  color: var(--on-primary);
 }
 
 @media (hover: hover) {
@@ -409,10 +452,14 @@ textarea {
 }
 
 .card {
+  position: relative;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 1rem;
+  transition:
+    transform 0.1s ease-out,
+    border-color 0.15s ease-out;
 }
 
 .card-title {
@@ -420,8 +467,48 @@ textarea {
   margin: 0 0 0.25rem;
 }
 
+/* The card's link covers the whole card, so a tap anywhere on it opens the recipe. It stays the
+   only thing to tab to or for a screen reader to read as a link. Anything clickable added to a
+   card later needs position: relative and z-index: 1 to sit above it. */
+.card-title a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.card:has(.card-title a:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.card-title a:focus-visible {
+  outline: none;
+}
+
+.card:has(.card-title a):active {
+  transform: scale(0.98);
+  background: var(--primary-soft);
+}
+
+@media (hover: hover) {
+  .card:has(.card-title a):hover {
+    border-color: var(--border-strong);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card:has(.card-title a):active {
+    transform: none;
+  }
+}
+
 .card p {
   margin: 0;
+}
+
+.recipe-footer {
+  margin-top: 2rem;
 }
 
 .recipe-layout {
@@ -583,6 +670,7 @@ textarea {
 
   html {
     background: #fff;
+    color-scheme: light;
   }
 }
 
@@ -664,10 +752,10 @@ textarea {
     position: fixed;
     inset: auto 0 0;
     z-index: 20;
-    background: rgba(255, 255, 255, 0.93);
+    background: var(--bar-bg);
     backdrop-filter: blur(20px) saturate(180%);
     -webkit-backdrop-filter: blur(20px) saturate(180%);
-    border-top: 1px solid rgba(0, 0, 0, 0.12);
+    border-top: 1px solid var(--bar-border);
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 
@@ -697,7 +785,7 @@ textarea {
 
   .site-header nav a.active {
     background: none;
-    /* Darker than --primary, so the small label stays readable over whatever is behind */
+    /* Stronger than --primary, so the small label stays readable over whatever is behind */
     color: var(--primary-hover);
     font-weight: 700;
   }
@@ -740,6 +828,10 @@ textarea {
   /* Room for the tab bar at the end of every page */
   main.container {
     padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+
+  body:has(.undo-bar) main.container {
+    padding-bottom: calc(9.5rem + env(safe-area-inset-bottom));
   }
 }
 

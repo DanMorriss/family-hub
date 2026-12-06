@@ -50,13 +50,19 @@ export class MealPlanStore {
     this.records.remove(slotKey(date, meal));
   }
 
-  /** Called when a recipe is deleted, so the plan never points at a missing recipe. */
-  removeRecipe(recipeId: string): void {
+  /** Takes a deleted recipe off the plan, giving back the meals it was in, for an undo. */
+  removeRecipe(recipeId: string): PlannedMeal[] {
+    const meals = this.records.items().filter((m) => m.recipeId === recipeId);
+    this.records.apply(meals.map((m) => ({ id: slotKey(m.date, m.meal), data: null })));
+    return meals;
+  }
+
+  /** Puts meals back where they were, unless something else has been planned there since. */
+  restore(meals: PlannedMeal[]): void {
     this.records.apply(
-      this.records
-        .items()
-        .filter((m) => m.recipeId === recipeId)
-        .map((m) => ({ id: slotKey(m.date, m.meal), data: null })),
+      meals
+        .filter((m) => !this.slot(m.date, m.meal))
+        .map((m) => ({ id: slotKey(m.date, m.meal), data: m })),
     );
   }
 

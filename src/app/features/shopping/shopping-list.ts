@@ -16,6 +16,7 @@ import { AISLES, AISLE_LABELS, Aisle, ShoppingItem } from '../../core/models';
 import { ShoppingListService } from '../../core/shopping-list.service';
 import { StorageService } from '../../core/storage.service';
 import { Flip } from '../../shared/flip';
+import { focusPageHeading } from '../../shared/focus-heading';
 import { QuantityPipe } from '../../shared/quantity.pipe';
 import { keepScreenOn } from '../../shared/wake-lock';
 import { WeekNav } from '../../shared/week-nav';
@@ -80,9 +81,8 @@ export class ShoppingList {
       () => {
         // Gone meanwhile (its meal taken off the plan on another phone): the page heading
         const button = document.querySelector<HTMLElement>(`[data-move="${CSS.escape(item.id)}"]`);
-        const target = button ?? document.querySelector<HTMLElement>('main h1');
-        if (target && !button) target.tabIndex = -1;
-        target?.focus();
+        if (button) button.focus();
+        else focusPageHeading(document);
       },
       { injector: this.injector },
     );

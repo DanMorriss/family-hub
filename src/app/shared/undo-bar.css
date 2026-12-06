@@ -1,0 +1,90 @@
+:host {
+  position: fixed;
+  inset: auto 0 1.25rem;
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  padding: 0 1rem;
+  pointer-events: none;
+}
+
+/* On a phone, just above the tab bar */
+@media (max-width: 639.98px) {
+  :host {
+    bottom: calc(3.1rem + 1px + env(safe-area-inset-bottom) + 0.75rem);
+  }
+}
+
+.undo-bar {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 32rem;
+  width: 100%;
+  padding: 0.35rem 0.35rem 0.35rem 1rem;
+  border-radius: 14px;
+  /* The page's colours swapped, so it stands apart in light and dark */
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
+  animation: undo-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.05);
+}
+
+@keyframes undo-in {
+  from {
+    opacity: 0;
+    transform: translateY(1rem) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .undo-bar {
+    animation-name: undo-fade;
+    animation-timing-function: ease-out;
+  }
+
+  @keyframes undo-fade {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+.undo-message {
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.undo-bar button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.undo-bar .undo-button {
+  color: var(--inverse-accent);
+  font-weight: 700;
+  padding: 0 0.75rem;
+}
+
+.undo-bar .undo-close {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.undo-bar button:active {
+  background: rgb(127 127 127 / 25%);
+}
+
+.undo-bar button:focus-visible {
+  outline: 3px solid var(--inverse-accent);
+  outline-offset: -3px;
+}
