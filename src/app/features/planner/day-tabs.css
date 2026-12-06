@@ -1,0 +1,86 @@
+:host {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.15rem;
+  margin: 0 0 0.75rem;
+}
+
+.day-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  min-height: 3.6rem;
+  padding: 0.3rem 0 0.25rem;
+  border: none;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.day-tab-name {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.day-tab-date {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  font-size: 1.05rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color 0.2s ease-out,
+    color 0.2s ease-out,
+    transform 0.1s ease-out;
+}
+
+/* Today: a ring as well as the colour, so it doesn't rest on colour alone */
+.today .day-tab-date {
+  color: var(--primary);
+  box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+[aria-selected='true'] .day-tab-date {
+  background: var(--primary);
+  color: #fff;
+}
+
+.day-tab:active .day-tab-date {
+  transform: scale(0.9);
+}
+
+/* Days with meals: a dot, as the Calendar app marks days with events */
+.day-tab-dot {
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 50%;
+}
+
+.day-tab-dot.planned {
+  background: var(--muted);
+}
+
+[aria-selected='true'] .day-tab-dot.planned {
+  background: var(--primary);
+}
+
+.day-tab:focus-visible {
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day-tab:active .day-tab-date {
+    transform: none;
+  }
+}

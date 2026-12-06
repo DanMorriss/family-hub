@@ -1,13 +1,13 @@
 import { DatePipe } from '@angular/common';
 import {
   Component,
-  ElementRef,
   computed,
   effect,
   inject,
   input,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -25,7 +25,13 @@ export interface SlotTarget {
   selector: 'app-recipe-picker',
   imports: [DatePipe, RouterLink, Sheet],
   template: `
-    <dialog #dialog appSheet class="picker" aria-labelledby="picker-title" (close)="closed.emit()">
+    <dialog
+      appSheet
+      [sheetOpen]="!!target()"
+      class="picker"
+      aria-labelledby="picker-title"
+      (close)="closed.emit()"
+    >
       <div class="sheet-grabber" aria-hidden="true"></div>
       <div class="picker-body">
         <h2 id="picker-title">
@@ -75,7 +81,6 @@ export class RecipePicker {
 
   protected readonly store = inject(RecipeStore);
   protected readonly query = signal('');
-  private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly sheet = viewChild.required(Sheet);
 
   protected readonly mealLabel = computed(() => {
@@ -89,14 +94,9 @@ export class RecipePicker {
   });
 
   constructor() {
+    // A fresh search each time it opens
     effect(() => {
-      const el = this.dialog().nativeElement;
-      if (this.target() && !el.open) {
-        this.query.set('');
-        this.sheet().open();
-      } else if (!this.target() && el.open) {
-        this.sheet().dismiss();
-      }
+      if (this.target()) untracked(() => this.query.set(''));
     });
   }
 

@@ -1,0 +1,62 @@
+.meal-sheet .picker-body {
+  gap: 0.75rem;
+}
+
+.meal-sheet-when {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.meal-sheet h2 {
+  margin: -0.5rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.meal-sheet-view {
+  align-self: flex-start;
+  font-weight: 600;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.stepper label {
+  flex: 1;
+  font-weight: 600;
+}
+
+.stepper .button {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.stepper .button[aria-disabled='true'] {
+  opacity: 0.45;
+}
+
+.stepper input {
+  width: 3.5rem;
+  height: 2.75rem;
+  text-align: center;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.meal-sheet-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.meal-sheet-actions .button,
+.meal-sheet-done {
+  min-height: 2.75rem;
+}

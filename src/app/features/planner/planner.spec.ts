@@ -1,51 +1,294 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { page } from 'vitest/browser';
 import { MealPlanStore } from '../../core/meal-plan-store';
 import { RecipeStore } from '../../core/recipe-store';
+import { REDUCED_MOTION } from '../../shared/media';
 import { Planner } from './planner';
 
-describe('Planner focus', () => {
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+describe('Planner', () => {
   let fixture: ComponentFixture<Planner>;
   let plan: MealPlanStore;
-  let monday: string;
+  let size: [number, number];
 
-  beforeEach(async () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
-    TestBed.inject(RecipeStore).add({
-      name: 'Porridge',
-      servings: 2,
-      steps: [],
-      ingredients: [{ name: 'oats', quantity: 100, unit: 'g', aisle: 'pantry' }],
-    });
-    plan = TestBed.inject(MealPlanStore);
-    monday = plan.days()[0];
+  async function render(width: number): Promise<void> {
+    await page.viewport(width, 812);
     fixture = TestBed.createComponent(Planner);
     await fixture.whenStable();
+  }
+
+  beforeEach(() => {
+    size = [innerWidth, innerHeight];
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const recipes = TestBed.inject(RecipeStore);
+    for (const name of ['Porridge', 'Pancakes']) {
+      recipes.add({ name, servings: 2, steps: [], ingredients: [] });
+    }
+    plan = TestBed.inject(MealPlanStore);
+  });
+
+  afterEach(async () => {
+    await page.viewport(...size);
   });
 
   const el = (selector: string) =>
     (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(selector);
+  const all = (selector: string) => [
+    ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(selector),
+  ];
+  const button = (within: string, text: string) =>
+    all(`${within} button`).find((b) => b.textContent?.trim().startsWith(text))!;
+  const selectedTab = () => el('[role=tab][aria-selected=true]')?.id;
+  const tab = (day: string) => `day-tab-${day}`;
 
-  it('moves focus to the planned recipe after picking it, as the Add button is gone', async () => {
-    el(`#slot-add-${monday}-breakfast`)!.click();
+  async function settle(): Promise<void> {
     await fixture.whenStable();
-    el('.picker-list button')!.click();
+    await wait(0);
     await fixture.whenStable();
+  }
 
-    expect(plan.slot(monday, 'breakfast')?.servings).toBe(2);
-    expect(document.activeElement?.id).toBe(`slot-link-${monday}-breakfast`);
+  /** Plans the first recipe for today's breakfast through the picker, as a person would. */
+  async function planBreakfast(): Promise<string> {
+    el(`#slot-add-${plan.today}-breakfast`)!.click();
+    await settle();
+    button('.picker-list', 'Porridge').click();
+    await settle();
+    return `slot-meal-${plan.today}-breakfast`;
+  }
+
+  describe('on a phone', () => {
+    beforeEach(() => render(375));
+
+    it('shows today, with the other days out of reach until chosen', () => {
+      expect(selectedTab()).toBe(tab(plan.today));
+      const shown = all('.day:not([inert])');
+      expect(shown.map((d) => d.id)).toEqual([`day-${plan.today}-panel`]);
+      expect(el(`#day-${plan.today}-panel`)!.getAttribute('role')).toBe('tabpanel');
+    });
+
+    it('shows Monday for any other week', async () => {
+      plan.nextWeek();
+      await settle();
+      expect(selectedTab()).toBe(tab(plan.days()[0]));
+    });
+
+    it('moves between days with the arrow keys, Home and End', async () => {
+      const days = plan.days();
+      const press = async (key: string) => {
+        document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+        await settle();
+      };
+      el(`#${tab(plan.today)}`)!.focus();
+      await press('Home');
+      expect(selectedTab()).toBe(tab(days[0]));
+      expect(document.activeElement?.id).toBe(tab(days[0]));
+      await press('ArrowRight');
+      expect(selectedTab()).toBe(tab(days[1]));
+      await press('End');
+      await press('ArrowRight');
+      expect(selectedTab()).toBe(tab(days[0]));
+      expect(document.activeElement?.id).toBe(tab(days[0]));
+      // One tab stop for the row
+      expect(all('[role=tab][tabindex="0"]').length).toBe(1);
+    });
+
+    it('says which days have meals', async () => {
+      await planBreakfast();
+      expect(el(`#${tab(plan.today)}`)!.textContent).toContain('1 meal');
+      const other = plan.days().find((d) => d !== plan.today)!;
+      expect(el(`#${tab(other)}`)!.textContent).toContain('nothing planned');
+    });
+
+    /** Sends a finger's pointer event at (dx, dy) px from a point near the top of the day. */
+    function finger(type: string, dx = 0, dy = 0): void {
+      const target = el('.week-window')!;
+      const box = target.getBoundingClientRect();
+      target.dispatchEvent(
+        new PointerEvent(type, {
+          pointerId: 4,
+          pointerType: 'touch',
+          isPrimary: true,
+          bubbles: true,
+          clientX: box.left + box.width / 2 + dx,
+          clientY: box.top + 60 + dy,
+        }),
+      );
+    }
+
+    /** Swipes the day by `dx` px, sideways or not, like a finger flicking in `ms`. */
+    async function swipe(dx: number, dy = 0, ms = 80): Promise<void> {
+      finger('pointerdown');
+      for (let i = 1; i <= 5; i++) {
+        await wait(ms / 5);
+        finger('pointermove', (dx * i) / 5, (dy * i) / 5);
+      }
+      finger('pointerup', dx, dy);
+      await settle();
+    }
+
+    /** Where the row of days is on screen, in px. */
+    const rowX = () => new DOMMatrix(getComputedStyle(el('.week-grid')!).transform).m41;
+    const step = () =>
+      el(`#day-${plan.days()[1]}-panel`)!.offsetLeft -
+      el(`#day-${plan.days()[0]}-panel`)!.offsetLeft;
+
+    async function goTo(index: number): Promise<void> {
+      el(`#${tab(plan.days()[index])}`)!.click();
+      await settle();
+      await vi.waitFor(() => expect(rowX()).toBeCloseTo(-index * step(), 0));
+    }
+
+    it('swipes to the next or previous day, and no further than the week', async () => {
+      const days = plan.days();
+      await goTo(0);
+      await swipe(-120);
+      expect(selectedTab()).toBe(tab(days[1]));
+      await swipe(120);
+      expect(selectedTab()).toBe(tab(days[0]));
+      await swipe(150);
+      expect(selectedTab()).toBe(tab(days[0]));
+    });
+
+    it('leaves a slow, short drag or an up-and-down swipe alone', async () => {
+      const days = plan.days();
+      await goTo(3);
+      await swipe(-60, 0, 600);
+      expect(selectedTab()).toBe(tab(days[3]));
+      await swipe(-30, 200);
+      expect(selectedTab()).toBe(tab(days[3]));
+    });
+
+    it('moves focus to the new day when a swipe leaves the focused one behind', async () => {
+      await planBreakfast();
+      const days = plan.days();
+      const from = days.indexOf(plan.today);
+      const to = from > 0 ? from - 1 : from + 1;
+      await swipe(from > 0 ? 120 : -120);
+      expect(selectedTab()).toBe(tab(days[to]));
+      expect(document.activeElement?.id).toBe(tab(days[to]));
+    });
+
+    it('stops a slide where it is caught, without tapping what is under the finger', async () => {
+      el(`#${tab(plan.days()[0])}`)!.click();
+      await settle();
+      finger('pointerdown');
+      finger('pointerup');
+      el(`#slot-add-${plan.days()[1]}-breakfast`)!.click();
+      await settle();
+      expect(el('dialog.picker:not(.meal-sheet)')!.hasAttribute('open')).toBe(false);
+    });
+
+    it('shows another week in place, rather than sliding across it', async () => {
+      await goTo(3);
+      plan.nextWeek();
+      await settle();
+      expect(selectedTab()).toBe(tab(plan.days()[0]));
+      expect(rowX()).toBe(0);
+    });
+
+    it('lets go of a swipe if the screen becomes wide in the middle of it', async () => {
+      await goTo(3);
+      finger('pointerdown');
+      finger('pointermove', -40);
+      await page.viewport(1024, 812);
+      await vi.waitFor(() => expect(el('[role=tablist]')).toBeNull());
+      finger('pointermove', -80);
+      finger('pointerup', -80);
+      await settle();
+      expect(el('.week-grid')!.style.transform).toBe('');
+    });
+
+    it('changes day without sliding when motion is reduced', async () => {
+      const real = matchMedia.bind(window);
+      vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+        query === REDUCED_MOTION ? ({ matches: true } as MediaQueryList) : real(query),
+      );
+      const days = plan.days();
+      el(`#${tab(days[2])}`)!.click();
+      await settle();
+      expect(rowX()).toBeCloseTo(-2 * step(), 0);
+      await swipe(-80, 0, 400);
+      expect(selectedTab()).toBe(tab(days[3]));
+    });
   });
 
-  it('moves focus back to the Add button after removing a meal', async () => {
-    el(`#slot-add-${monday}-breakfast`)!.click();
-    await fixture.whenStable();
-    el('.picker-list button')!.click();
-    await fixture.whenStable();
+  describe('meal sheet', () => {
+    beforeEach(() => render(375));
 
-    el(`#slot-link-${monday}-breakfast ~ .slot-actions .link-button`)!.click();
-    await fixture.whenStable();
+    const dialog = () => el('dialog.meal-sheet') as HTMLDialogElement;
 
-    expect(plan.slot(monday, 'breakfast')).toBeUndefined();
-    expect(document.activeElement?.id).toBe(`slot-add-${monday}-breakfast`);
+    it('opens from a planned meal and changes its servings', async () => {
+      const meal = await planBreakfast();
+      expect(document.activeElement?.id).toBe(meal);
+
+      el(`#${meal}`)!.click();
+      await settle();
+      expect(dialog().open).toBe(true);
+      expect(dialog().textContent).toContain('Porridge');
+
+      el('[aria-label="More servings"]')!.click();
+      await settle();
+      expect(plan.slot(plan.today, 'breakfast')?.servings).toBe(3);
+      expect((el('#meal-servings') as HTMLInputElement).value).toBe('3');
+
+      const field = el('#meal-servings') as HTMLInputElement;
+      field.value = '0';
+      field.dispatchEvent(new Event('change'));
+      await settle();
+      expect(plan.slot(plan.today, 'breakfast')?.servings).toBe(3);
+      expect(field.value).toBe('3');
+
+      el('.meal-sheet-done')!.click();
+      await settle();
+      expect(dialog().open).toBe(false);
+      expect(document.activeElement?.id).toBe(meal);
+    });
+
+    it('changes the recipe through the picker, keeping the servings and the focus', async () => {
+      const meal = await planBreakfast();
+      plan.setServings(plan.today, 'breakfast', 5);
+      el(`#${meal}`)!.click();
+      await settle();
+
+      button('.meal-sheet', 'Change recipe').click();
+      await settle();
+      await wait(50);
+      await settle();
+      expect(dialog().open).toBe(false);
+      expect(el('dialog.picker:not(.meal-sheet)')).not.toBeNull();
+      expect((el('dialog.picker:not(.meal-sheet)') as HTMLDialogElement).open).toBe(true);
+
+      button('.picker-list', 'Pancakes').click();
+      await settle();
+      const planned = plan.slot(plan.today, 'breakfast');
+      expect(TestBed.inject(RecipeStore).byId(planned!.recipeId)?.name).toBe('Pancakes');
+      expect(planned?.servings).toBe(5);
+      expect(document.activeElement?.id).toBe(meal);
+    });
+
+    it('removes the meal and moves focus to the Add button that replaces it', async () => {
+      const meal = await planBreakfast();
+      el(`#${meal}`)!.click();
+      await settle();
+
+      button('.meal-sheet', 'Remove').click();
+      await settle();
+
+      expect(plan.slot(plan.today, 'breakfast')).toBeUndefined();
+      expect(dialog().open).toBe(false);
+      expect(document.activeElement?.id).toBe(`slot-add-${plan.today}-breakfast`);
+    });
+  });
+
+  describe('on a wider screen', () => {
+    beforeEach(() => render(1024));
+
+    it('shows the whole week, with no day tabs', () => {
+      expect(el('[role=tablist]')).toBeNull();
+      expect(all('.day:not([inert])').length).toBe(7);
+      expect(el('.week-grid')!.style.transform).toBe('');
+    });
   });
 });

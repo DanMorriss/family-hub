@@ -22,12 +22,12 @@ Rules for coding agents are in `CLAUDE.md`. `.claude/hooks/guard-git.mjs` stops 
 
 ## How it works
 
-| Page                                 | What it does                                                                                                                                                                           |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Planner** (`/planner`)             | 7-day grid. Click **+ Add** on a slot to choose a recipe; change **Serves** to scale it. Copy last week's meals onto an empty week.                                                    |
-| **Recipes** (`/recipes`)             | Add, view, edit and delete recipes. Each ingredient has a quantity, unit, name and supermarket aisle. Start a new one from a recipe website's link, or paste a whole ingredients list. |
-| **Shopping list** (`/shopping-list`) | Everything the week's meals need, combined and grouped by aisle. Tick items off, add extras (bin bags…), copy or print.                                                                |
-| **Sharing** (`/sharing`)             | Sign in with an emailed code or link, then start a household or join one with its code. Recipes, the plan, ticks and extras then sync between everyone's devices.                      |
+| Page                                 | What it does                                                                                                                                                                                                                                 |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Planner** (`/planner`)             | 7-day grid; on a phone, one day at a time with Mon–Sun tabs, opening on today. Click **+ Add** on a slot to choose a recipe; click a planned meal for its servings, to change it or to remove it. Copy last week's meals onto an empty week. |
+| **Recipes** (`/recipes`)             | Add, view, edit and delete recipes. Each ingredient has a quantity, unit, name and supermarket aisle. Start a new one from a recipe website's link, or paste a whole ingredients list.                                                       |
+| **Shopping list** (`/shopping-list`) | Everything the week's meals need, combined and grouped by aisle. Tick items off, add extras (bin bags…), copy or print.                                                                                                                      |
+| **Sharing** (`/sharing`)             | Sign in with an emailed code or link, then start a household or join one with its code. Recipes, the plan, ticks and extras then sync between everyone's devices.                                                                            |
 
 ### How ingredients are combined (`src/app/core/ingredient-utils.ts`)
 
@@ -71,6 +71,8 @@ Only people you add can sign in. In Supabase, **Authentication → Users → Add
 - **Tab bar:** under 640 px wide, the main navigation becomes a translucent bar along the bottom, in thumb reach. It turns solid if the phone asks for less transparency or more contrast.
 - **Press feedback:** buttons dim or shrink slightly the moment they're pressed. Hover styles apply only with a mouse, so they don't stick after a tap.
 - **Sheets:** dialogs (choosing a recipe, pasting a list) rise from the bottom on a phone, and can be dragged down or flicked away by the handle or heading (`shared/sheet.ts`). The motion uses springs in Apple's terms, damping and response (`shared/spring.ts`): it starts from wherever the sheet is, carries on at the finger's speed, and judges a flick by where it's heading. With Reduce Motion on, sheets just fade.
+- **One day at a time:** on a phone the planner shows a single day, opening on today (or Monday for another week), with a row of day tabs; a dot marks days with meals. Swipe sideways to move a day: the day follows the finger, resists past Monday and Sunday, and a flick is judged by where it's heading (`shared/page-swipe.ts`). Up and down still scroll. With Reduce Motion on, days change without sliding.
+- **Calm meal cards:** a planned meal shows just its name, two lines at most. Tapping it opens a sheet to view the recipe, change the servings, change the recipe or remove it.
 - **Full screen from the Home Screen:** the page runs under the status bar and home bar, keeping clear of them, with a green strip behind the status bar.
 
 ## Project layout
@@ -91,13 +93,13 @@ src/app/
     shopping-list.service.ts  builds the list from plan + recipes
     ingredient-utils.ts merging / unit conversion (well tested)
   features/
-    planner/            week grid + recipe picker dialog
+    planner/            week grid, day tabs, meal sheet, recipe picker
     recipes/            list, detail, form (Signal Forms)
     shopping/           shopping list
     sharing/            sign in, start or join a household
   sync/                 the Supabase backend, sync rounds, account state
   testing/              fake backend and server for tests
-  shared/               week navigation, quantity pipe
+  shared/               week navigation, quantity pipe, sheets, springs, page swipe
 ```
 
 ## Roadmap

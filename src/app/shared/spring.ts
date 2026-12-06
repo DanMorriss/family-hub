@@ -79,3 +79,26 @@ export function rubberband(overshoot: number, dimension: number, constant = 0.55
 export function unrubberband(moved: number, dimension: number, constant = 0.55): number {
   return (moved * dimension) / (constant * (dimension - Math.abs(moved)));
 }
+
+/** Follows a pointer's recent positions on one axis, to know how fast it was going on release. */
+export class VelocityTracker {
+  private samples: { value: number; time: number }[];
+
+  constructor(value: number, time: number) {
+    this.samples = [{ value, time }];
+  }
+
+  add(value: number, time: number): void {
+    this.samples.push({ value, time });
+    // Only about the last tenth of a second counts, so a pause before letting go means no
+    // flick. The newest sample older than that stays, so there's always a span to measure.
+    while (this.samples.length > 2 && time - this.samples[1].time >= 100) this.samples.shift();
+  }
+
+  /** Units per second, from the oldest sample kept to this final position. */
+  velocity(value: number, time: number): number {
+    const [first] = this.samples;
+    const elapsed = (time - first.time) / 1000;
+    return elapsed > 0 ? (value - first.value) / elapsed : 0;
+  }
+}
