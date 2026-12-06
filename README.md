@@ -56,14 +56,18 @@ Rules for coding agents are in `CLAUDE.md`. `.claude/hooks/guard-git.mjs` stops 
 
 - **Paste a list** (on the recipe form): each line becomes a row. `core/ingredient-parser.ts` reads amounts (`1½`, `1 1/2`, `3-4` takes the larger), units (turning oz, lb and pints into g and ml), "2 x 400g tins" and "garlic cloves"; `core/aisle-guess.ts` guesses the aisle from the name. Headings like "For the sauce:" are skipped.
 - **Start from a link** (new recipe, signed in): `api/import-recipe.ts` is a Vercel Function that fetches the page and returns its schema.org Recipe data, which most recipe sites publish. `core/recipe-schema.ts` reads the name, servings, ingredients and steps from it, and the form fills in for checking before saving. The recipe keeps a link to its page.
-- The function answers only signed-in household members (it checks the token with Supabase), fetches only public `http(s)` addresses on the usual ports (checked again after each redirect), and gives up after 8 seconds or 3 MB. Sites that block automated fetches, or pages without recipe data, get a message suggesting Paste a list. It only runs on Vercel: on `npm start`, importing says it works on the live site.
-- `npm run test:api` type-checks the function and runs its tests (`api-tests/`) in Node, against a fake internet.
+- The function answers only signed-in members of a household (it asks Supabase, with their token, which household they're in; anyone can sign up, so a sign-in alone isn't enough), fetches only public `http(s)` addresses on the usual ports (checked again after each redirect), and gives up after 8 seconds or 3 MB. Sites that block automated fetches, or pages without recipe data, get a message suggesting Paste a list. It only runs on Vercel: on `npm start`, importing says it works on the live site.
+- **Paste the whole recipe, or use a photo** (new recipe, signed in): `api/tidy-recipe.ts` asks Claude (Opus 5.5, through the Anthropic API) to read messy text, or a photo of a cookbook page or handwritten card, into the recipe format: name, servings, ingredients with amounts, units and aisles, and the method. The form fills in for checking before saving. Photos are shrunk on the device to 1600 px first (`recipe-photo.ts`). It's for pages without recipe data, recipes in messages, and books.
+- The tidy-up function also answers only signed-in household members, and accepts up to 20,000 characters or one photo. `core/tidied-recipe.ts` reads Claude's answer, dropping anything that doesn't fit and guessing aisles Claude left as Other. It needs `ANTHROPIC_API_KEY` set in the Vercel project's environment variables (Production and Preview); without it the panel says it isn't set up. Each recipe costs a few pence of API use: set a monthly spend limit in the Claude Console as a backstop.
+- `npm run test:api` type-checks the functions and runs their tests (`api-tests/`) in Node, against a fake internet.
 
 ## Project layout
 
 ```
 api/
   import-recipe.ts      Vercel Function: fetches a recipe page's data
+  tidy-recipe.ts        Vercel Function: Claude reads pasted text or a photo
+  _lib/server.ts        what the functions share (sign-in check, JSON replies)
 src/app/
   core/                 data + logic, no UI
     models.ts           Recipe, PlannedMeal, ShoppingItem, units, aisles
@@ -86,6 +90,5 @@ src/app/
 
 ## Roadmap
 
-1. **Tidy up messy recipes with AI**, for pages without recipe data and text from messages or photos. Like the import function, this needs to run on the server so the API key stays secret.
-2. **Share to the app** from a phone's browser: Android can list a web app in its Share menu; an iPhone would need a Shortcut.
-3. **Nice-to-haves:** remember which aisle each ingredient belongs in, multiple recipes per meal, notes per day, and a "cook mode" with a large font and a screen that stays awake.
+1. **Share to the app** from a phone's browser: Android can list a web app in its Share menu; an iPhone would need a Shortcut.
+2. **Nice-to-haves:** remember which aisle each ingredient belongs in, multiple recipes per meal, notes per day, and a "cook mode" with a large font and a screen that stays awake.

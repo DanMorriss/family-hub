@@ -3,12 +3,28 @@ import { FormField, form, pattern, required, submit } from '@angular/forms/signa
 import { RouterLink } from '@angular/router';
 import { ImportedRecipe } from '../../core/recipe-schema';
 import { AccountService } from '../../sync/account.service';
-import { ImportFailed, ImportProblem, RecipeImporter } from './recipe-importer';
+import { RecipeImporter } from './recipe-importer';
+import { messageFor } from './server-functions';
 
 const PASTE_INSTEAD = 'Copy the ingredients from the page and use Paste a list below instead.';
 
+type ImportProblem =
+  | 'sign-in'
+  | 'no-household'
+  | 'bad-url'
+  | 'not-found'
+  | 'no-recipe'
+  | 'not-a-page'
+  | 'site-refused'
+  | 'too-many-redirects'
+  | 'timeout'
+  | 'busy'
+  | 'offline'
+  | 'unavailable';
+
 const MESSAGES: Record<ImportProblem, string> = {
   'sign-in': 'Sign in on the Sharing page to import from a link.',
+  'no-household': 'Start or join a household on the Sharing page to import from a link.',
   'bad-url': "That doesn't look like a web page address.",
   'not-found': "Couldn't find that website. Check the address.",
   'no-recipe': `Couldn't find a recipe on that page. ${PASTE_INSTEAD}`,
@@ -16,6 +32,7 @@ const MESSAGES: Record<ImportProblem, string> = {
   'site-refused': `That site wouldn't let us read the page. ${PASTE_INSTEAD}`,
   'too-many-redirects': `That link kept redirecting. ${PASTE_INSTEAD}`,
   timeout: 'That site took too long to answer. Try again, or paste the ingredients instead.',
+  busy: 'Too busy just now. Try again in a minute.',
   offline: "Couldn't connect. Check your connection and try again.",
   unavailable: "Importing isn't available here. It works on the live site.",
 };
@@ -88,7 +105,7 @@ export class RecipeImportPanel {
           await this.importer.import(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`),
         );
       } catch (error) {
-        this.problem.set(MESSAGES[error instanceof ImportFailed ? error.problem : 'unavailable']);
+        this.problem.set(messageFor(MESSAGES, error));
       }
       return undefined;
     });

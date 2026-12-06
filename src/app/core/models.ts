@@ -15,6 +15,9 @@ export const UNITS = [
 ] as const;
 export type Unit = (typeof UNITS)[number];
 
+/** The most pasted recipe text the AI tidy-up reads (api/tidy-recipe.ts). */
+export const MAX_RECIPE_TEXT = 20_000;
+
 export const AISLES = [
   'produce',
   'meat-fish',
