@@ -60,3 +60,7 @@
 .meal-sheet-done {
   min-height: 2.75rem;
 }
+
+.meal-sheet-add {
+  grid-column: 1 / -1;
+}

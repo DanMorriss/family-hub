@@ -1,7 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MealPlanStore } from '../../core/meal-plan-store';
-import { PlannedMeal, Recipe } from '../../core/models';
+import { Dish, Recipe } from '../../core/models';
 import { RecipeStore } from '../../core/recipe-store';
 import { QuantityPipe } from '../../shared/quantity.pipe';
 import { UndoService } from '../../shared/undo';
@@ -97,7 +97,7 @@ export class RecipeDetail {
    * screen until the list has loaded, rather than this page saying it can't be found.
    */
   protected async delete(recipe: Recipe): Promise<void> {
-    let meals: PlannedMeal[] = [];
+    let meals: Dish[] = [];
     this.undo.show({
       message: `Deleted ${recipe.name}.`,
       undo: () => {

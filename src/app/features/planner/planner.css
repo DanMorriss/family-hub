@@ -170,3 +170,83 @@
     background: var(--surface);
   }
 }
+
+/* Several recipes in one meal (a curry and its rice): each opens its own sheet, so the slot
+   isn't one big button; they're stacked with a line between */
+.slot.several .slot-meal {
+  position: relative;
+  flex: none;
+  padding: 0.3rem 0.25rem;
+  margin-inline: -0.25rem;
+  border-radius: 4px;
+}
+
+.slot.several .slot-meal + .slot-meal {
+  border-top: 1px solid color-mix(in srgb, var(--primary) 25%, transparent);
+}
+
+.slot.several:has(.slot-meal:focus-visible) {
+  outline: none;
+}
+
+.slot.several .slot-meal:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.slot.several:has(.slot-meal:active) {
+  background: var(--primary-soft);
+}
+
+.slot.several .slot-meal:active {
+  background: color-mix(in srgb, var(--primary-soft), var(--primary) 12%);
+}
+
+@media (hover: hover) {
+  .slot.several:has(.slot-meal:hover) {
+    background: var(--primary-soft);
+  }
+
+  .slot.several .slot-meal:hover {
+    background: color-mix(in srgb, var(--primary-soft), var(--primary) 8%);
+  }
+}
+
+/* A day's note, under its heading; a quiet "+ Note" until there is one */
+.day-note {
+  align-self: stretch;
+  padding: 0.35rem 0.5rem;
+  border: none;
+  border-left: 3px solid var(--primary);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-style: italic;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.day-note.empty {
+  align-self: flex-start;
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
+  border-left: none;
+  background: none;
+  color: var(--muted);
+  font-style: normal;
+}
+
+.day-note:active {
+  color: var(--primary);
+}
+
+@media (hover: hover) {
+  .day-note:hover {
+    color: var(--primary);
+  }
+}

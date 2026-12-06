@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { addDays } from '../../core/date-utils';
+import { DayNotes } from '../../core/day-notes';
 import { MealPlanStore } from '../../core/meal-plan-store';
 import { MEAL_LABELS, MEAL_TYPES, MealType } from '../../core/models';
 import { RecipeStore } from '../../core/recipe-store';
@@ -18,17 +19,19 @@ import { PageSwipe } from '../../shared/page-swipe';
 import { WeekNav } from '../../shared/week-nav';
 import { DayTabs } from './day-tabs';
 import { MealSheet } from './meal-sheet';
-import { RecipePicker, SlotTarget } from './recipe-picker';
+import { NoteSheet } from './note-sheet';
+import { DishTarget, RecipePicker, SlotTarget } from './recipe-picker';
 
 @Component({
   selector: 'app-planner',
-  imports: [DatePipe, RouterLink, WeekNav, RecipePicker, MealSheet, DayTabs, PageSwipe],
+  imports: [DatePipe, RouterLink, WeekNav, RecipePicker, MealSheet, NoteSheet, DayTabs, PageSwipe],
   templateUrl: './planner.html',
   styleUrl: './planner.css',
 })
 export class Planner {
   protected readonly plan = inject(MealPlanStore);
   protected readonly recipes = inject(RecipeStore);
+  protected readonly notes = inject(DayNotes);
   protected readonly mealTypes = MEAL_TYPES;
   protected readonly mealLabels = MEAL_LABELS;
   private readonly injector = inject(Injector);
@@ -44,7 +47,10 @@ export class Planner {
   protected readonly selectedIndex = computed(() => this.plan.days().indexOf(this.selectedDay()));
   protected readonly plannedPerDay = computed(() => {
     const meals = this.plan.mealsForWeek();
-    return this.plan.days().map((day) => meals.filter((m) => m.date === day).length);
+    // Meals, not recipes: a curry and its rice are one dinner
+    return this.plan
+      .days()
+      .map((day) => new Set(meals.filter((m) => m.date === day).map((m) => m.meal)).size);
   });
 
   protected onSwiped(index: number): void {
@@ -55,10 +61,15 @@ export class Planner {
     if (leaving?.contains(document.activeElement)) this.focusAfterRender(`day-tab-${day}`);
   }
 
-  /** The empty slot being filled, or the planned meal being changed, in the recipe picker. */
+  /**
+   * In the recipe picker: the meal getting a recipe (its first, or one more), or with a dishId,
+   * the recipe being changed.
+   */
   protected readonly pickerTarget = signal<SlotTarget | null>(null);
-  /** The planned meal whose sheet is open. */
-  protected readonly mealTarget = signal<SlotTarget | null>(null);
+  /** The planned recipe whose sheet is open. */
+  protected readonly mealTarget = signal<DishTarget | null>(null);
+  /** The day whose note is being written. */
+  protected readonly noteDay = signal<string | null>(null);
 
   protected openPicker(date: string, meal: MealType): void {
     this.pickerTarget.set({ date, meal });
@@ -68,20 +79,28 @@ export class Planner {
     const target = this.pickerTarget();
     const recipe = this.recipes.byId(recipeId);
     if (target && recipe) {
-      // A changed meal keeps the servings it had; a new one starts with the recipe's own
-      const servings = this.plan.slot(target.date, target.meal)?.servings ?? recipe.servings;
-      this.plan.setMeal(target.date, target.meal, recipeId, servings);
-      // An "Add" button that opened the picker is gone, so focus the meal that replaced it.
-      this.focusAfterRender(`slot-meal-${target.date}-${target.meal}`);
+      // A changed recipe keeps the servings it had; a new one starts with the recipe's own
+      const id =
+        target.dishId ?? this.plan.addDish(target.date, target.meal, recipeId, recipe.servings);
+      if (target.dishId) this.plan.changeRecipe(id, recipeId);
+      // An "Add" button that opened the picker is gone, so focus the recipe that replaced it.
+      this.focusDish({ ...target, dishId: id });
     }
     this.pickerTarget.set(null);
   }
 
-  /** A meal to change once its sheet has closed, so only one dialog is open at a time. */
+  /** The picker to open once the meal sheet has closed, so only one dialog is open at a time. */
   private changing: SlotTarget | null = null;
 
   protected changeMeal(): void {
     this.changing = this.mealTarget();
+    this.mealTarget.set(null);
+  }
+
+  /** Another recipe for the same meal, such as rice with a curry. */
+  protected addAnother(): void {
+    const target = this.mealTarget();
+    this.changing = target && { date: target.date, meal: target.meal };
     this.mealTarget.set(null);
   }
 
@@ -92,13 +111,41 @@ export class Planner {
     this.changing = null;
   }
 
+  /** Focus goes back to the day's note (a tap on an iPhone doesn't focus it, so the sheet can't). */
+  protected onNoteClosed(): void {
+    const day = this.noteDay();
+    this.noteDay.set(null);
+    if (day) this.focusAfterRender(`note-${day}`);
+  }
+
   protected removeMeal(): void {
     const target = this.mealTarget();
     if (!target) return;
     this.mealTarget.set(null);
-    this.plan.removeMeal(target.date, target.meal);
-    // The meal is gone; its slot's Add button takes its place
-    this.focusAfterRender(`slot-add-${target.date}-${target.meal}`);
+    const index = this.plan
+      .dishes(target.date, target.meal)
+      .findIndex((d) => d.id === target.dishId);
+    this.plan.removeDish(target.dishId);
+    // The recipe that took its place in the meal, or else the Add button that takes the meal's
+    const left = this.plan.dishes(target.date, target.meal).length;
+    if (left) this.focusAfterRender(this.dishButton(target, Math.min(index, left - 1)));
+    else this.focusAfterRender(`slot-add-${target.date}-${target.meal}`);
+  }
+
+  /** The id of a meal's nth recipe button. */
+  private dishButton({ date, meal }: SlotTarget, index: number): string {
+    return `slot-meal-${date}-${meal}${index > 0 ? `-${index}` : ''}`;
+  }
+
+  /** Focuses a recipe's button in its meal, once it's there. */
+  private focusDish({ date, meal, dishId }: DishTarget): void {
+    afterNextRender(
+      () => {
+        const index = this.plan.dishes(date, meal).findIndex((d) => d.id === dishId);
+        document.getElementById(this.dishButton({ date, meal }, index))?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   private focusAfterRender(id: string): void {

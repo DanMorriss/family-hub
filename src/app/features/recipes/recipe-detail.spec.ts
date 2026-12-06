@@ -27,8 +27,8 @@ describe('Deleting a recipe, with Undo', () => {
       ingredients: [{ name: 'leeks', quantity: 2, unit: null, aisle: 'produce' }],
     });
     monday = plan.days()[0];
-    plan.setMeal(monday, 'lunch', soup.id, 2);
-    plan.setMeal(monday, 'dinner', soup.id, 4);
+    plan.addDish(monday, 'lunch', soup.id, 2);
+    plan.addDish(monday, 'dinner', soup.id, 4);
     await visit(`/recipes/${soup.id}`);
   });
 
@@ -59,7 +59,7 @@ describe('Deleting a recipe, with Undo', () => {
     await deleteIt();
     expect(path()).toBe('/recipes');
     expect(recipes.byId(soup.id)).toBeUndefined();
-    expect(plan.slot(monday, 'lunch')).toBeUndefined();
+    expect(plan.dishes(monday, 'lunch')[0]).toBeUndefined();
     expect(page().querySelector('.undo-message')?.textContent).toBe('Deleted Leek soup.');
     expect(document.activeElement).toBe(button('Undo'));
   });
@@ -69,7 +69,7 @@ describe('Deleting a recipe, with Undo', () => {
     await deleteIt();
     expect(path()).toBe(`/recipes/${soup.id}`);
     expect(recipes.byId(soup.id)).toBeDefined();
-    expect(plan.slot(monday, 'lunch')?.recipeId).toBe(soup.id);
+    expect(plan.dishes(monday, 'lunch')[0]?.recipeId).toBe(soup.id);
     expect(page().querySelector('.undo-bar')).toBeNull();
   });
 
@@ -77,19 +77,20 @@ describe('Deleting a recipe, with Undo', () => {
     await deleteIt();
     // Someone planned something else for dinner meanwhile: that stays
     const other = recipes.add({ name: 'Toast', servings: 1, steps: [], ingredients: [] });
-    plan.setMeal(monday, 'dinner', other.id, 1);
+    plan.addDish(monday, 'dinner', other.id, 1);
 
     button('Undo').click();
     await settle();
 
     expect(recipes.byId(soup.id)?.name).toBe('Leek soup');
-    expect(plan.slot(monday, 'lunch')).toEqual({
+    expect(plan.dishes(monday, 'lunch')[0]).toEqual({
+      id: `${monday}|lunch`,
       date: monday,
       meal: 'lunch',
       recipeId: soup.id,
       servings: 2,
     });
-    expect(plan.slot(monday, 'dinner')?.recipeId).toBe(other.id);
+    expect(plan.dishes(monday, 'dinner')[0]?.recipeId).toBe(other.id);
     expect(path()).toBe(`/recipes/${soup.id}`);
     expect(page().querySelector('.undo-bar')).toBeNull();
     expect(document.activeElement?.textContent).toBe('Leek soup');

@@ -16,16 +16,19 @@ import { MealPlanStore } from '../../core/meal-plan-store';
 import { MEAL_LABELS, PlannedMeal, Recipe } from '../../core/models';
 import { RecipeStore } from '../../core/recipe-store';
 import { Sheet } from '../../shared/sheet';
-import { SlotTarget } from './recipe-picker';
+import { DishTarget } from './recipe-picker';
 
 const MAX_SERVINGS = 50;
 
-interface Shown extends SlotTarget {
+interface Shown extends DishTarget {
   planned: PlannedMeal;
   recipe: Recipe | undefined;
 }
 
-/** What can be done with a planned meal: see the recipe, change servings, swap or remove it. */
+/**
+ * What can be done with a planned recipe: see it, change its servings, swap or remove it, or add
+ * another to the same meal.
+ */
 @Component({
   selector: 'app-meal-sheet',
   imports: [DatePipe, RouterLink, Sheet],
@@ -85,6 +88,9 @@ interface Shown extends SlotTarget {
           <div class="meal-sheet-actions">
             <button type="button" class="button" (click)="change.emit()">Change recipe</button>
             <button type="button" class="button danger" (click)="remove.emit()">Remove</button>
+            <button type="button" class="button meal-sheet-add" (click)="addAnother.emit()">
+              <span aria-hidden="true">+</span> Add another recipe to this meal
+            </button>
           </div>
           <button type="button" class="button primary meal-sheet-done" (click)="close()">
             Done
@@ -96,8 +102,9 @@ interface Shown extends SlotTarget {
   styleUrl: './meal-sheet.css',
 })
 export class MealSheet {
-  readonly target = input<SlotTarget | null>(null);
+  readonly target = input<DishTarget | null>(null);
   readonly change = output<void>();
+  readonly addAnother = output<void>();
   readonly remove = output<void>();
   readonly closed = output<void>();
 
@@ -110,7 +117,7 @@ export class MealSheet {
   /** Gone if another device removes it while the sheet is open, which then closes. */
   protected readonly current = computed(() => {
     const t = this.target();
-    const planned = t && this.plan.slot(t.date, t.meal);
+    const planned = t && this.plan.dish(t.dishId);
     return t && planned ? { ...t, planned, recipe: this.recipes.byId(planned.recipeId) } : null;
   });
   /** The last meal shown stays put while the sheet moves away, even once it's removed. */
@@ -139,7 +146,7 @@ export class MealSheet {
     const t = this.target();
     if (!t) return;
     if (Number.isInteger(value) && value >= 1 && value <= MAX_SERVINGS) {
-      this.plan.setServings(t.date, t.meal, value);
+      this.plan.setServings(t.dishId, value);
     } else if (field) {
       // Out of range or not a number: the field goes back to what's saved
       field.value = String(this.servings());
