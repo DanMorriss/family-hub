@@ -11,6 +11,22 @@ import { FormField, email, form, pattern, required, submit } from '@angular/form
 import { AccountService } from '../../sync/account.service';
 import { BackendError } from '../../sync/backend';
 
+/** What Supabase says for an email it doesn't know: the app is invite-only. */
+const NOT_INVITED = new Set(['otp_disabled', 'signup_disabled', 'user_not_found']);
+
+/** Why the sign-in email wasn't sent, from Supabase's error code (none: it wasn't reached). */
+function sendErrorMessage(code: string | undefined): string {
+  if (!code) return "The email couldn't be sent. Check your connection and try again.";
+  if (code === 'over_email_send_rate_limit') {
+    return 'Too many sign-in emails for now. Wait a while, then try again.';
+  }
+  if (NOT_INVITED.has(code)) {
+    return "That email hasn't been invited. This app is invite-only: ask whoever set it up to add you, or check the address.";
+  }
+  // The server answered but couldn't send it, e.g. its email settings are wrong
+  return "The sign-in email couldn't be sent. Try again in a few minutes.";
+}
+
 /** Sign in by email: a link to tap, or a code to type (for an app added to the Home Screen). */
 @Component({
   selector: 'app-sign-in-form',
@@ -110,14 +126,7 @@ export class SignInForm {
         this.focus('#code-sent');
       } catch (error) {
         const code = error instanceof BackendError ? error.code : undefined;
-        this.sendError.set(
-          code === 'over_email_send_rate_limit'
-            ? 'Too many sign-in emails for now. Wait a while, then try again.'
-            : code
-              ? // The server answered but couldn't send it, e.g. its email settings are wrong
-                "The sign-in email couldn't be sent. Try again in a few minutes."
-              : "The email couldn't be sent. Check your connection and try again.",
-        );
+        this.sendError.set(sendErrorMessage(code));
         this.focus('#sign-in-email');
       }
       return undefined;
