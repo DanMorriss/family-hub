@@ -22,67 +22,86 @@
   </p>
 }
 
-<div class="week-grid">
-  @for (day of plan.days(); track day) {
-    <section class="day" [class.today]="day === plan.today" [attr.aria-labelledby]="'day-' + day">
-      <h2 class="day-heading" [id]="'day-' + day">
-        <span>{{ day | date: 'EEEE' }}</span>&ngsp;<span class="day-date">{{
-          day | date: 'd MMM'
-        }}</span>
-        @if (day === plan.today) {
-          <span class="today-badge">Today</span>
-        }
-      </h2>
+@if (phone()) {
+  <app-day-tabs
+    [days]="plan.days()"
+    [today]="plan.today"
+    [planned]="plannedPerDay()"
+    [(selected)]="selectedDay"
+  />
+}
 
-      @for (meal of mealTypes; track meal) {
-        @let planned = plan.slot(day, meal);
-        <div class="slot" [class.filled]="planned">
-          <h3 class="slot-label">{{ mealLabels[meal] }}</h3>
-          @if (planned) {
-            @let recipe = recipes.byId(planned.recipeId);
-            <a
-              class="slot-recipe"
-              [id]="'slot-link-' + day + '-' + meal"
-              [routerLink]="['/recipes', planned.recipeId]"
-            >
-              {{ recipe?.name ?? 'Deleted recipe' }}
-            </a>
-            <div class="slot-actions">
-              <label class="servings">
-                Serves
-                <input
-                  type="number"
-                  min="1"
-                  max="50"
-                  inputmode="numeric"
-                  [value]="planned.servings"
-                  (change)="onServingsChange(day, meal, servingsInput.value)"
-                  #servingsInput
-                />
-              </label>
-              <button type="button" class="link-button" (click)="removeMeal(day, meal)">
-                Remove<span class="visually-hidden">
-                  {{ recipe?.name }} from {{ day | date: 'EEEE' }} {{ meal }}</span
+<div
+  class="week-window"
+  appPageSwipe
+  [index]="selectedIndex()"
+  [count]="plan.days().length"
+  [enabled]="phone()"
+  [pages]="plan.weekStart()"
+  (swiped)="onSwiped($event)"
+>
+  <div class="week-grid">
+    @for (day of plan.days(); track day) {
+      @let hidden = phone() && day !== selectedDay();
+      <section
+        class="day"
+        [class.today]="day === plan.today"
+        [id]="'day-' + day + '-panel'"
+        [attr.role]="phone() ? 'tabpanel' : null"
+        [attr.aria-labelledby]="'day-' + day"
+        [inert]="hidden"
+      >
+        <h2 class="day-heading" [id]="'day-' + day">
+          <span>{{ day | date: 'EEEE' }}</span>&ngsp;<span class="day-date">{{
+            day | date: 'd MMM'
+          }}</span>
+          @if (day === plan.today) {
+            <span class="today-badge">Today</span>
+          }
+        </h2>
+
+        @for (meal of mealTypes; track meal) {
+          @let planned = plan.slot(day, meal);
+          <div class="slot" [class.filled]="planned">
+            <h3 class="slot-label">{{ mealLabels[meal] }}</h3>
+            @if (planned) {
+              <button
+                type="button"
+                class="slot-meal"
+                [id]="'slot-meal-' + day + '-' + meal"
+                aria-haspopup="dialog"
+                (click)="mealTarget.set({ date: day, meal })"
+              >
+                {{ recipes.byId(planned.recipeId)?.name ?? 'Deleted recipe'
+                }}<span class="visually-hidden"
+                  >, {{ day | date: 'EEEE' }} {{ meal }}, serves {{ planned.servings }}</span
                 >
               </button>
-            </div>
-          } @else {
-            <button
-              type="button"
-              class="add-meal"
-              [id]="'slot-add-' + day + '-' + meal"
-              (click)="openPicker(day, meal)"
-            >
-              <span aria-hidden="true">+</span> Add<span class="visually-hidden">
-                {{ meal }} for {{ day | date: 'EEEE' }}</span
+            } @else {
+              <button
+                type="button"
+                class="add-meal"
+                [id]="'slot-add-' + day + '-' + meal"
+                (click)="openPicker(day, meal)"
               >
-            </button>
-          }
-        </div>
-      }
-    </section>
-  }
+                <span aria-hidden="true">+</span> Add<span class="visually-hidden">
+                  {{ meal }} for {{ day | date: 'EEEE' }}</span
+                >
+              </button>
+            }
+          </div>
+        }
+      </section>
+    }
+  </div>
 </div>
+
+<app-meal-sheet
+  [target]="mealTarget()"
+  (change)="changeMeal()"
+  (remove)="removeMeal()"
+  (closed)="onMealSheetClosed()"
+/>
 
 <app-recipe-picker
   [target]="pickerTarget()"

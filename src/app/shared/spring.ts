@@ -1,3 +1,5 @@
+import { REDUCED_MOTION } from './media';
+
 /**
  * Springs in Apple's terms: `dampingRatio` 1 settles without overshoot, lower overshoots;
  * `response` is roughly how quickly it gets there, in seconds. Ratios over 1 are treated as 1. A spring has no fixed duration,
@@ -11,7 +13,7 @@ export interface SpringOptions {
 
 /** Whether the person has asked for less motion: move things by fading instead. */
 export function prefersReducedMotion(): boolean {
-  return matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return matchMedia(REDUCED_MOTION).matches;
 }
 
 /**
@@ -83,4 +85,27 @@ export function rubberband(overshoot: number, dimension: number, constant = 0.55
 /** The reverse of rubberband: how far you'd have pulled to see it moved by `moved`. */
 export function unrubberband(moved: number, dimension: number, constant = 0.55): number {
   return (moved * dimension) / (constant * (dimension - Math.abs(moved)));
+}
+
+/** Follows a pointer's recent positions on one axis, to know how fast it was going on release. */
+export class VelocityTracker {
+  private samples: { value: number; time: number }[];
+
+  constructor(value: number, time: number) {
+    this.samples = [{ value, time }];
+  }
+
+  add(value: number, time: number): void {
+    this.samples.push({ value, time });
+    // Only about the last tenth of a second counts, so a pause before letting go means no
+    // flick. The newest sample older than that stays, so there's always a span to measure.
+    while (this.samples.length > 2 && time - this.samples[1].time >= 100) this.samples.shift();
+  }
+
+  /** Units per second, from the oldest sample kept to this final position. */
+  velocity(value: number, time: number): number {
+    const [first] = this.samples;
+    const elapsed = (time - first.time) / 1000;
+    return elapsed > 0 ? (value - first.value) / elapsed : 0;
+  }
 }

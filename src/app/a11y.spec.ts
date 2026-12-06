@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import axe from 'axe-core';
+import { page as browser } from 'vitest/browser';
 import { App } from './app';
 import { routes } from './app.routes';
 import { MealPlanStore } from './core/meal-plan-store';
@@ -87,8 +88,50 @@ describe('Accessibility (axe)', { timeout: 30_000 }, () => {
     await visit('/planner');
     page().querySelector<HTMLButtonElement>('.add-meal')!.click();
     await fixture.whenStable();
-    expect(page().querySelector('dialog')!.open).toBe(true);
+    expect(page().querySelector<HTMLDialogElement>('dialog.picker:not(.meal-sheet)')!.open).toBe(
+      true,
+    );
     await expectNoViolations(page());
+  });
+
+  describe('planner at a set width', () => {
+    let size: [number, number];
+
+    beforeEach(() => {
+      size = [innerWidth, innerHeight];
+    });
+
+    afterEach(async () => {
+      await browser.viewport(...size);
+    });
+
+    it('phone, with day tabs, on a day with meals and its meal sheet open', async () => {
+      await browser.viewport(375, 812);
+      const id = seedWeek();
+      const plan = TestBed.inject(MealPlanStore);
+      plan.setMeal(plan.today, 'breakfast', id, 2);
+      await visit('/planner');
+      expect(page().querySelector('[role=tablist]')).not.toBeNull();
+      await expectNoViolations(page());
+
+      page().querySelector<HTMLButtonElement>(`#slot-meal-${plan.today}-breakfast`)!.click();
+      await fixture.whenStable();
+      expect(page().querySelector<HTMLDialogElement>('dialog.meal-sheet')!.open).toBe(true);
+      await expectNoViolations(page());
+    });
+
+    it('wider screen, with a meal sheet open', async () => {
+      await browser.viewport(1280, 800);
+      seedWeek();
+      await visit('/planner');
+      page().querySelector<HTMLButtonElement>('.slot-meal')!.click();
+      await fixture.whenStable();
+      const dialog = page().querySelector<HTMLDialogElement>('dialog.meal-sheet')!;
+      expect(dialog.open).toBe(true);
+      // Checked once faded in, as contrast is measured on what's showing
+      await Promise.all(dialog.getAnimations().map((a) => a.finished));
+      await expectNoViolations(page());
+    });
   });
 
   it('recipes, empty and filled', async () => {

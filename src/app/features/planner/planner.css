@@ -1,11 +1,28 @@
-.week-grid {
-  display: grid;
-  gap: 0.75rem;
-  grid-template-columns: 1fr;
+/* Phones: one day at a time, in a row that swipes (shared/page-swipe.ts) */
+@media (max-width: 639.98px) {
+  .week-window {
+    overflow-x: clip;
+    /* Room for the today ring and focus outlines at the edges */
+    overflow-clip-margin: 4px;
+    /* Up and down still scroll the page; sideways is the swipe's */
+    touch-action: pan-y;
+  }
+
+  .week-grid {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .day {
+    flex: 0 0 100%;
+  }
 }
 
 @media (min-width: 640px) {
   .week-grid {
+    display: grid;
+    gap: 0.75rem;
     grid-template-columns: repeat(2, 1fr);
   }
 }
@@ -78,31 +95,55 @@
   color: var(--muted);
 }
 
-.slot-recipe {
+/* The whole of a planned slot opens its sheet */
+.slot.filled {
+  position: relative;
+}
+
+.slot-meal {
+  flex: 1;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
   font-weight: 600;
   color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
   overflow-wrap: anywhere;
+  /* Two lines at most; the sheet has the full name */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
-.slot-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  font-size: 0.875rem;
+.slot-meal::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
 }
 
-.servings {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  color: var(--muted);
+.slot-meal:focus-visible {
+  outline: none;
 }
 
-.servings input {
-  width: 3.5rem;
-  padding: 0.15rem 0.35rem;
+.slot:has(.slot-meal:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.slot:has(.slot-meal:active) {
+  background: color-mix(in srgb, var(--primary-soft), var(--primary) 12%);
+}
+
+@media (hover: hover) {
+  .slot:has(.slot-meal:hover) {
+    background: color-mix(in srgb, var(--primary-soft), var(--primary) 8%);
+  }
 }
 
 .add-meal {

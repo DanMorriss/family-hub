@@ -1,6 +1,8 @@
-import { DestroyRef, Directive, ElementRef, inject } from '@angular/core';
+import { DestroyRef, Directive, ElementRef, effect, inject, input, untracked } from '@angular/core';
+import { PHONE } from './media';
 import {
   SpringOptions,
+  VelocityTracker,
   prefersReducedMotion,
   project,
   rubberband,
@@ -11,14 +13,11 @@ import {
 /** How far the sheet can be pulled up past its resting place, roughly. */
 const STRETCH = 120;
 
-/** Narrow screens show dialogs as sheets from the bottom (styles.css uses the same width). */
-const PHONE = '(max-width: 639.98px)';
-
 interface Drag {
   pointerId: number;
   startY: number;
   startOffset: number;
-  samples: { y: number; t: number }[];
+  velocity: VelocityTracker;
 }
 
 /**
@@ -27,7 +26,8 @@ interface Drag {
  * in. Closing is immediate as far as the page is concerned (focus returns at once); a copy
  * that can't be used or read stays on screen while it moves away.
  *
- * Use `open()` and `dismiss()` instead of showModal() and close(). A click on the dimmed
+ * Use `open()` and `dismiss()` instead of showModal() and close(), or bind `[sheetOpen]` to
+ * open and dismiss it as a value changes. A click on the dimmed
  * background dismisses it too. The template marks the drag area with `.sheet-grabber`; the
  * dialog's heading can be dragged too.
  */
@@ -43,6 +43,8 @@ interface Drag {
   },
 })
 export class Sheet {
+  /** Opens or dismisses it to match; leave it unbound to call open() and dismiss() instead. */
+  readonly sheetOpen = input<boolean>();
   private readonly el = inject<ElementRef<HTMLDialogElement>>(ElementRef).nativeElement;
   private stopSpring: (() => void) | null = null;
   private fade: Animation | null = null;
@@ -57,6 +59,11 @@ export class Sheet {
   private ignoreClicksUntil = 0;
 
   constructor() {
+    effect(() => {
+      const wanted = this.sheetOpen();
+      if (wanted === undefined) return;
+      untracked(() => (wanted ? this.open() : this.dismiss()));
+    });
     // Leaving the page mid-motion stops it
     inject(DestroyRef).onDestroy(() => this.stopMotion());
   }
@@ -138,7 +145,7 @@ export class Sheet {
       startY: event.clientY,
       // Where the finger would be without the resistance, if it's being pulled up
       startOffset: this.y >= 0 ? this.y : -unrubberband(-this.y, STRETCH),
-      samples: [{ y: event.clientY, t: event.timeStamp }],
+      velocity: new VelocityTracker(event.clientY, event.timeStamp),
     };
   }
 
@@ -148,8 +155,7 @@ export class Sheet {
     const wanted = drag.startOffset + event.clientY - drag.startY;
     // Down follows the finger; up resists, as there's nowhere further to go
     this.setY(wanted >= 0 ? wanted : -rubberband(-wanted, STRETCH));
-    drag.samples.push({ y: event.clientY, t: event.timeStamp });
-    drag.samples = drag.samples.filter((s) => event.timeStamp - s.t <= 100);
+    drag.velocity.add(event.clientY, event.timeStamp);
   }
 
   protected release(event: PointerEvent): void {
@@ -158,9 +164,9 @@ export class Sheet {
     this.drag = null;
     this.ignoreClicksUntil = performance.now() + 400;
     if (this.el.hasPointerCapture(event.pointerId)) this.el.releasePointerCapture(event.pointerId);
-    const [first] = drag.samples;
-    const elapsed = (event.timeStamp - first.t) / 1000;
-    const velocity = elapsed > 0 ? (event.clientY - first.y) / elapsed : 0;
+    // A cancelled pointer's last position can't be trusted
+    const velocity =
+      event.type === 'pointerup' ? drag.velocity.velocity(event.clientY, event.timeStamp) : 0;
     // Decide by where the gesture is heading, so a quick flick dismisses
     if (event.type === 'pointerup' && this.y + project(velocity) > this.height / 2) {
       this.dismiss(velocity);
