@@ -1,12 +1,18 @@
 import { DestroyRef, Directive, ElementRef, inject } from '@angular/core';
-import { SpringOptions, project, rubberband, spring, unrubberband } from './spring';
+import {
+  SpringOptions,
+  prefersReducedMotion,
+  project,
+  rubberband,
+  spring,
+  unrubberband,
+} from './spring';
 
 /** How far the sheet can be pulled up past its resting place, roughly. */
 const STRETCH = 120;
 
 /** Narrow screens show dialogs as sheets from the bottom (styles.css uses the same width). */
 const PHONE = '(max-width: 639.98px)';
-const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
 interface Drag {
   pointerId: number;
@@ -63,7 +69,7 @@ export class Sheet {
     this.el.classList.remove('sheet-closing');
     this.el.inert = false;
     this.el.showModal();
-    if (matchMedia(REDUCED_MOTION).matches) {
+    if (prefersReducedMotion()) {
       this.fadeIn([{ opacity: 0 }, { opacity: 1 }]);
     } else if (matchMedia(PHONE).matches) {
       this.height = this.el.offsetHeight;
@@ -83,7 +89,7 @@ export class Sheet {
     this.drag = null;
     this.stopMotion();
     this.height = this.el.offsetHeight;
-    const sliding = matchMedia(PHONE).matches && !matchMedia(REDUCED_MOTION).matches;
+    const sliding = matchMedia(PHONE).matches && !prefersReducedMotion();
     this.el.close();
     this.el.classList.add('sheet-closing');
     this.el.inert = true;
