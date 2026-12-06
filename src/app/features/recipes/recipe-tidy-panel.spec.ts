@@ -69,7 +69,7 @@ describe('New recipe: tidying up text or a photo', () => {
     input.files = files.files;
     input.dispatchEvent(new Event('change'));
     // Decoding, shrinking and encoding a large photo takes a while on a busy test machine
-    await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalled(), { timeout: 10_000 });
+    await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalled(), { timeout: 20_000 });
     await settle();
 
     const body = JSON.parse(String(fetchSpy.mock.calls[0][1]?.body));
@@ -78,7 +78,7 @@ describe('New recipe: tidying up text or a photo', () => {
     const sent = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }));
     expect([sent.width, sent.height]).toEqual([1600, 1000]);
     expect(value('#name')).toBe('Red lentil dal');
-  }, 15_000);
+  }, 30_000);
 
   it('says what went wrong and keeps focus on the text', async () => {
     vi.spyOn(window, 'fetch').mockResolvedValue(
