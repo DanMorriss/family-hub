@@ -8,10 +8,7 @@
  */
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
-
-// The same public project details as src/app/sync/backend.ts
-const SUPABASE_URL = 'https://ubpublkmnbojitxxipls.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_ohIq5d7bnhpTvI7_3-Dm0g_JxXb0cwW';
+import { json, refuseNonMembers } from './_lib/server.ts';
 
 const TIMEOUT_MS = 8000;
 const MAX_BYTES = 3_000_000;
@@ -124,16 +121,6 @@ function mentionsRecipe(value: unknown, depth: number): boolean {
   return Object.values(record).some((v) => mentionsRecipe(v, depth + 1));
 }
 
-async function isSignedIn(request: Request, deps: ImportDeps): Promise<boolean> {
-  const auth = request.headers.get('authorization');
-  if (!auth?.startsWith('Bearer ')) return false;
-  const response = await deps.fetch(`${SUPABASE_URL}/auth/v1/user`, {
-    headers: { apikey: SUPABASE_PUBLISHABLE_KEY, authorization: auth },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  return response.ok;
-}
-
 async function readCapped(response: Response): Promise<string> {
   const reader = response.body?.getReader();
   if (!reader) return '';
@@ -179,16 +166,10 @@ async function fetchPage(start: URL, deps: ImportDeps): Promise<{ url: URL; html
   }
 }
 
-function json(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
-  });
-}
-
 export async function handleImport(request: Request, deps: ImportDeps): Promise<Response> {
   try {
-    if (!(await isSignedIn(request, deps))) return json(401, { error: 'sign-in' });
+    const refused = await refuseNonMembers(request, deps.fetch);
+    if (refused) return refused;
     let raw: unknown;
     try {
       raw = ((await request.json()) as { url?: unknown }).url;

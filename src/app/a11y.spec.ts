@@ -242,6 +242,20 @@ describe('Accessibility (axe), adding recipes', { timeout: 30_000 }, () => {
     await expectNoViolations(page());
   });
 
+  it('tidy-up panel, open with an error', async () => {
+    vi.spyOn(window, 'fetch').mockResolvedValue(
+      Response.json({ error: 'not-set-up' }, { status: 503 }),
+    );
+    page().querySelector<HTMLDetailsElement>('.tidy-panel')!.open = true;
+    const area = page().querySelector<HTMLTextAreaElement>('#tidy-text')!;
+    area.value = 'Toast. Bread, butter.';
+    area.dispatchEvent(new Event('input'));
+    area.form!.requestSubmit();
+    await settle();
+    expect(page().querySelector('#tidy-error')?.textContent).toContain("isn't set up");
+    await expectNoViolations(page());
+  });
+
   it('paste dialog, with its preview', async () => {
     page().querySelector<HTMLButtonElement>('#paste-ingredients')!.click();
     await settle();

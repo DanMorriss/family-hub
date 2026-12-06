@@ -6,6 +6,7 @@
 
   @if (!existing()) {
     <app-recipe-import-panel (imported)="fillFrom($event)" />
+    <app-recipe-tidy-panel (tidied)="fillFrom($event)" />
   }
 
   <form #formEl class="recipe-form" novalidate (submit)="save($event)">

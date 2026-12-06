@@ -12,14 +12,14 @@ const RECIPE = { '@context': 'https://schema.org', '@type': 'Recipe', name: 'Dal
 const page = (body: string) =>
   `<html><head><script type="application/ld+json">${body}</script></head></html>`;
 
-/** A pretend internet: Supabase says whether the token is good, and sites answer by URL. */
+/** A pretend internet: Supabase says which household the caller is in, and sites answer by URL. */
 function fakeDeps(sites: Record<string, () => Response>, addresses = ['93.184.216.34']) {
   const fetched: string[] = [];
   const deps: ImportDeps = {
     lookup: async () => addresses,
     fetch: async (input) => {
       const url = String(input);
-      if (url.endsWith('/auth/v1/user')) return new Response('{}', { status: 200 });
+      if (url.endsWith('/rpc/my_household_id')) return Response.json('household-1');
       fetched.push(url);
       const site = sites[url];
       return site ? site() : new Response('', { status: 404 });

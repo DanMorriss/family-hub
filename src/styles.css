@@ -550,3 +550,30 @@ textarea {
     background: #fff;
   }
 }
+
+.tidy-panel summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.tidy-panel[open] summary {
+  margin-bottom: 0.75rem;
+}
+
+.tidy-actions {
+  margin-bottom: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* The photo picker is a hidden file input shown as its label */
+.tidy-actions input[type='file']:focus-visible + label {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.tidy-actions label.disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}

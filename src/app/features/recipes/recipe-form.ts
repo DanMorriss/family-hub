@@ -17,6 +17,7 @@ import { ImportedRecipe } from '../../core/recipe-schema';
 import { RecipeStore } from '../../core/recipe-store';
 import { IngredientPaste } from './ingredient-paste';
 import { RecipeImportPanel } from './recipe-import-panel';
+import { RecipeTidyPanel } from './recipe-tidy-panel';
 
 interface IngredientDraft {
   quantity: number | null;
@@ -90,7 +91,7 @@ function toRecipe(draft: RecipeDraft): Omit<Recipe, 'id'> {
 
 @Component({
   selector: 'app-recipe-form',
-  imports: [FormField, RouterLink, IngredientPaste, RecipeImportPanel],
+  imports: [FormField, RouterLink, IngredientPaste, RecipeImportPanel, RecipeTidyPanel],
   templateUrl: './recipe-form.html',
 })
 export class RecipeForm {
