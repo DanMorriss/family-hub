@@ -6,6 +6,9 @@ import { routes } from './app.routes';
 import { MealPlanStore } from './core/meal-plan-store';
 import { RecipeStore } from './core/recipe-store';
 import { ShoppingListService } from './core/shopping-list.service';
+import { AccountService } from './sync/account.service';
+import { SHARING_AVAILABLE } from './sync/backend';
+import { FakeBackend, provideFakeBackend } from './testing/fake-backend';
 
 /**
  * Runs axe (WCAG 2.2 A/AA plus best practices) over every page and state of the app, rendered
@@ -127,6 +130,78 @@ describe('Accessibility (axe)', { timeout: 30_000 }, () => {
     list.addManual('Bin bags', 'household');
     list.toggle(list.items()[0].id);
     await visit('/shopping-list');
+    await expectNoViolations(page());
+  });
+});
+
+describe('Accessibility (axe), Sharing', { timeout: 30_000 }, () => {
+  let fixture: ComponentFixture<App>;
+  let backend: FakeBackend;
+
+  beforeEach(async () => {
+    backend = new FakeBackend();
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes, withComponentInputBinding()), provideFakeBackend(backend)],
+    });
+    fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/sharing');
+    await fixture.whenStable();
+  });
+
+  const page = () => fixture.nativeElement as HTMLElement;
+  const account = () => TestBed.inject(AccountService);
+
+  async function submitForm(inputId: string, value: string): Promise<void> {
+    const input = page().querySelector<HTMLInputElement>(`#${inputId}`)!;
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+    input.form!.requestSubmit();
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+  }
+
+  it('not set up', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes), { provide: SHARING_AVAILABLE, useValue: false }],
+    });
+    const plain = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl('/sharing');
+    await plain.whenStable();
+    expect(plain.nativeElement.textContent).toContain("isn't set up yet");
+    await expectNoViolations(plain.nativeElement);
+  });
+
+  it('signed out, with an email error', async () => {
+    await submitForm('sign-in-email', 'not-an-email');
+    expect(page().querySelector('#email-error')).not.toBeNull();
+    await expectNoViolations(page());
+  });
+
+  it('code sent, with a wrong code', async () => {
+    await submitForm('sign-in-email', 'me@example.com');
+    expect(backend.sentTo).toEqual(['me@example.com']);
+    expect(document.activeElement?.id).toBe('code-sent');
+    await submitForm('sign-in-code', '999999');
+    expect(page().querySelector('#code-error')?.textContent).toContain("didn't work");
+    await expectNoViolations(page());
+  });
+
+  it('signed in, choosing a household, with a wrong code', async () => {
+    await account().verifyCode('me@example.com', backend.code);
+    await fixture.whenStable();
+    await submitForm('join-code', 'NOPE-NOPE');
+    expect(page().querySelector('#join-code-error')?.textContent).toContain('No household');
+    await expectNoViolations(page());
+  });
+
+  it('in a household', async () => {
+    await account().verifyCode('me@example.com', backend.code);
+    await fixture.whenStable();
+    await submitForm('join-code', 'k7pm-3qxr');
+    expect(page().textContent).toContain('K7PM-3QXR');
+    expect(page().textContent).toContain('partner@example.com');
     await expectNoViolations(page());
   });
 });

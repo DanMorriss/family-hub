@@ -1,13 +1,15 @@
 import { Service, computed, inject, signal } from '@angular/core';
 import { addDays, startOfWeek, toIsoDate, weekDates } from './date-utils';
+import { LocalRecords } from './local-records';
 import { MealType, PlannedMeal } from './models';
 import { StorageService } from './storage.service';
 
+/** A meal's record id: one recipe per slot. */
 const slotKey = (date: string, meal: MealType) => `${date}|${meal}`;
 
 @Service()
 export class MealPlanStore {
-  private readonly state = inject(StorageService).persisted<PlannedMeal[]>('plan', []);
+  private readonly records = inject(LocalRecords).collection<PlannedMeal>('meal');
 
   readonly today = toIsoDate(new Date());
   private readonly thisWeek = startOfWeek(new Date());
@@ -22,43 +24,50 @@ export class MealPlanStore {
     this.mealsIn(weekDates(addDays(this.weekStart(), -7))),
   );
 
-  private readonly slots = computed(
-    () => new Map(this.state.value().map((m) => [slotKey(m.date, m.meal), m])),
-  );
+  constructor() {
+    // The plan saved before sync, as one list
+    const legacy = inject(StorageService).takeLegacy<PlannedMeal[]>('plan');
+    if (legacy?.length) {
+      this.records.apply(legacy.map((m) => ({ id: slotKey(m.date, m.meal), data: m })));
+    }
+  }
 
   slot(date: string, meal: MealType): PlannedMeal | undefined {
-    return this.slots().get(slotKey(date, meal));
+    return this.records.get(slotKey(date, meal));
   }
 
   setMeal(date: string, meal: MealType, recipeId: string, servings: number): void {
-    this.state.update((all) => [
-      ...all.filter((m) => !(m.date === date && m.meal === meal)),
-      { date, meal, recipeId, servings },
-    ]);
+    this.records.put(slotKey(date, meal), { date, meal, recipeId, servings });
   }
 
   setServings(date: string, meal: MealType, servings: number): void {
-    if (!Number.isFinite(servings) || servings < 1) return;
-    this.state.update((all) =>
-      all.map((m) => (m.date === date && m.meal === meal ? { ...m, servings } : m)),
-    );
+    const planned = this.slot(date, meal);
+    if (!planned || !Number.isFinite(servings) || servings < 1) return;
+    this.records.put(slotKey(date, meal), { ...planned, servings });
   }
 
   removeMeal(date: string, meal: MealType): void {
-    this.state.update((all) => all.filter((m) => !(m.date === date && m.meal === meal)));
+    this.records.remove(slotKey(date, meal));
   }
 
   /** Called when a recipe is deleted, so the plan never points at a missing recipe. */
   removeRecipe(recipeId: string): void {
-    this.state.update((all) => all.filter((m) => m.recipeId !== recipeId));
+    this.records.apply(
+      this.records
+        .items()
+        .filter((m) => m.recipeId === recipeId)
+        .map((m) => ({ id: slotKey(m.date, m.meal), data: null })),
+    );
   }
 
   /** Copies last week's meals into this week's empty slots. */
   copyPreviousWeek(): void {
-    const copies = this.previousWeekMeals()
-      .map((m) => ({ ...m, date: addDays(m.date, 7) }))
-      .filter((m) => !this.slot(m.date, m.meal));
-    this.state.update((all) => [...all, ...copies]);
+    this.records.apply(
+      this.previousWeekMeals()
+        .map((m) => ({ ...m, date: addDays(m.date, 7) }))
+        .filter((m) => !this.slot(m.date, m.meal))
+        .map((m) => ({ id: slotKey(m.date, m.meal), data: m })),
+    );
   }
 
   previousWeek(): void {
@@ -75,6 +84,6 @@ export class MealPlanStore {
 
   private mealsIn(days: string[]): PlannedMeal[] {
     const set = new Set(days);
-    return this.state.value().filter((m) => set.has(m.date));
+    return this.records.items().filter((m) => set.has(m.date));
   }
 }

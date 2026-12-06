@@ -1,0 +1,137 @@
+import { DOCUMENT, Service, inject, signal } from '@angular/core';
+import { LocalRecords } from '../core/local-records';
+import {
+  AUTH_STORAGE_KEY,
+  BACKEND,
+  Backend,
+  HouseholdRow,
+  SIGN_IN_PATH,
+  SHARING_AVAILABLE,
+  SignedInUser,
+} from './backend';
+
+export type SignInState = 'checking' | 'signed-out' | 'signed-in';
+
+export interface Household {
+  id: string;
+  name: string;
+  /** e.g. K7PM3QXR */
+  joinCode: string;
+  /** Members' email addresses, in the order they joined. */
+  members: string[];
+}
+
+const toHousehold = (row: HouseholdRow): Household => ({
+  id: row.id,
+  name: row.name,
+  joinCode: row.join_code,
+  members: row.members,
+});
+
+/** Who's signed in on this device, and their household. */
+@Service()
+export class AccountService {
+  private readonly getBackend = inject(BACKEND);
+  private readonly document = inject(DOCUMENT);
+  private readonly local = inject(LocalRecords);
+  private listening = false;
+
+  readonly configured = inject(SHARING_AVAILABLE);
+  readonly state = signal<SignInState>('signed-out');
+  readonly user = signal<SignedInUser | null>(null);
+  /** undefined while it's being looked up (or couldn't be), null when not in one. */
+  readonly household = signal<Household | null | undefined>(undefined);
+  readonly householdFailed = signal(false);
+
+  /**
+   * At start-up. Loads Supabase only on a device that has signed in before, or that's coming
+   * back from an email's sign-in link; anyone else stays signed out without loading it.
+   */
+  start(): void {
+    if (!this.configured) return;
+    const hash = this.document.location.hash;
+    const returning = hash.includes('access_token=') || hash.includes('error_description=');
+    if (localStorage.getItem(AUTH_STORAGE_KEY) === null && !returning) return;
+    this.state.set('checking');
+    this.connect()
+      .then((backend) => backend.currentUser())
+      .then((user) => this.setUser(user))
+      .catch(() => this.state.set('signed-out'));
+  }
+
+  async sendCode(email: string): Promise<void> {
+    const backend = await this.connect();
+    await backend.sendCode(email, this.document.location.origin + SIGN_IN_PATH);
+  }
+
+  async verifyCode(email: string, code: string): Promise<void> {
+    const backend = await this.connect();
+    this.setUser(await backend.verifyCode(email, code));
+  }
+
+  async refreshHousehold(): Promise<void> {
+    this.householdFailed.set(false);
+    try {
+      const row = await (await this.connect()).myHousehold();
+      this.household.set(row ? toHousehold(row) : null);
+    } catch {
+      this.householdFailed.set(true);
+    }
+  }
+
+  async createHousehold(name: string): Promise<void> {
+    const row = await (await this.connect()).createHousehold(name);
+    this.joined(row);
+  }
+
+  async joinHousehold(code: string): Promise<void> {
+    const row = await (await this.connect()).joinHousehold(code);
+    this.joined(row);
+  }
+
+  /** Leaves, and the household's data leaves this device. Sync first (SyncService.syncNow). */
+  async leaveHousehold(): Promise<void> {
+    await (await this.connect()).leaveHousehold();
+    this.household.set(null);
+    this.local.clearAll();
+  }
+
+  /** Signs this device out, and the household's data leaves it. Sync first. */
+  async signOut(): Promise<void> {
+    await (await this.connect()).signOut();
+    this.setUser(null);
+    this.local.clearAll();
+  }
+
+  /** What was on this device is merged into the household at the next sync. */
+  private joined(row: HouseholdRow): void {
+    this.local.markAllPending();
+    this.household.set(toHousehold(row));
+  }
+
+  private async connect(): Promise<Backend> {
+    const backend = await this.getBackend();
+    if (!this.listening) {
+      this.listening = true;
+      // Signing in by the email's link, or the sign-in ending (e.g. it couldn't be renewed)
+      backend.onUserChange((user) => this.setUser(user));
+    }
+    return backend;
+  }
+
+  private setUser(user: SignedInUser | null): void {
+    if (!user) {
+      this.user.set(null);
+      this.state.set('signed-out');
+      this.household.set(undefined);
+      return;
+    }
+    const isNew = this.user()?.userId !== user.userId;
+    this.user.set(user);
+    this.state.set('signed-in');
+    if (isNew) {
+      this.household.set(undefined);
+      void this.refreshHousehold();
+    }
+  }
+}
