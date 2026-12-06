@@ -89,7 +89,10 @@ export interface ManualItem {
 export interface ShoppingItem {
   id: string;
   name: string;
+  /** How many to buy: things sold whole are rounded up (core/buy-amount.ts). */
   quantity: number | null;
+  /** What the recipes need, when it's less than `quantity`. */
+  needed: number | null;
   unit: Unit | null;
   aisle: Aisle;
   sources: string[];

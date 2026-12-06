@@ -9,6 +9,11 @@ export interface SpringOptions {
   response?: number;
 }
 
+/** Whether the person has asked for less motion: move things by fading instead. */
+export function prefersReducedMotion(): boolean {
+  return matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 /**
  * Moves a value from `from` to `to`, starting at `velocity` (units per second), calling
  * `update` every frame and `done` once it has settled. Returns a function that stops it where

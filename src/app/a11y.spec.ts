@@ -132,6 +132,33 @@ describe('Accessibility (axe)', { timeout: 30_000 }, () => {
     await visit('/shopping-list');
     await expectNoViolations(page());
   });
+
+  it('shopping list, with amounts rounded up to buy', async () => {
+    const recipe = TestBed.inject(RecipeStore).add({
+      name: 'Banana bread',
+      servings: 4,
+      steps: [],
+      ingredients: [
+        { name: 'ripe bananas', quantity: 3, unit: null, aisle: 'produce' },
+        { name: 'walnuts', quantity: 1, unit: 'pack', aisle: 'pantry' },
+      ],
+    });
+    const plan = TestBed.inject(MealPlanStore);
+    plan.setMeal(plan.days()[0], 'breakfast', recipe.id, 2);
+    await visit('/shopping-list');
+    expect(page().querySelector('.item-needed')?.textContent).toContain('1.5 needed');
+    await expectNoViolations(page());
+  });
+
+  it('shopping list, with a row moving and the screen switch off', async () => {
+    seedWeek();
+    await visit('/shopping-list');
+    page().querySelector<HTMLInputElement>('.checklist input')!.click();
+    page().querySelector<HTMLInputElement>('input[role="switch"]')!.click();
+    await fixture.whenStable();
+    expect(page().querySelector<HTMLInputElement>('input[role="switch"]')!.checked).toBe(false);
+    await expectNoViolations(page());
+  });
 });
 
 describe('Accessibility (axe), Sharing', { timeout: 30_000 }, () => {

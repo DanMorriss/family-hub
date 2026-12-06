@@ -26,7 +26,7 @@ Rules for coding agents are in `CLAUDE.md`. `.claude/hooks/guard-git.mjs` stops 
 | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Planner** (`/planner`)             | 7-day grid. Click **+ Add** on a slot to choose a recipe; change **Serves** to scale it. Copy last week's meals onto an empty week.                                                    |
 | **Recipes** (`/recipes`)             | Add, view, edit and delete recipes. Each ingredient has a quantity, unit, name and supermarket aisle. Start a new one from a recipe website's link, or paste a whole ingredients list. |
-| **Shopping list** (`/shopping-list`) | Everything the week's meals need, combined and grouped by aisle. Tick items off, add extras (bin bags…), copy or print.                                                                |
+| **Shopping list** (`/shopping-list`) | Everything the week's meals need, combined and grouped by aisle. Tick items off as you shop, add extras (bin bags…), copy or print.                                                    |
 | **Sharing** (`/sharing`)             | Sign in with an emailed code or link, then start a household or join one with its code. Recipes, the plan, ticks and extras then sync between everyone's devices.                      |
 
 ### How ingredients are combined (`src/app/core/ingredient-utils.ts`)
@@ -36,6 +36,12 @@ Rules for coding agents are in `CLAUDE.md`. `.claude/hooks/guard-git.mjs` stops 
 - Compatible units are added together: g + kg, ml + l + tsp + tbsp + cup (metric cup = 250 ml).
 - Weight and volume of the same thing stay as separate lines, because converting between them needs to know the food's density.
 - A "to taste" line (no quantity) is dropped when another recipe already needs a measured amount.
+- Things the shop sells whole (plain counts, cloves, tins, packs, bunches, slices) are rounded up to buy, with what's needed alongside: "onions 2 (1.5 needed)". Weights, volumes, spoons, cups and pinches stay exact (`core/buy-amount.ts`). Recipes keep their exact amounts.
+
+### In the shop
+
+- **Ticked items sink** to the bottom of their aisle, so what's left keeps shrinking; unticking brings them back up. Rows glide to their new place on a spring (`shared/flip.ts`), or fade there with Reduce Motion on. Focus stays on the checkbox you ticked, and a screen reader is told where it went.
+- **Keep screen on:** while the list is open the phone won't dim and lock (Screen Wake Lock API, `shared/wake-lock.ts`), taken again whenever the page comes back into view. The switch is remembered per device, on by default, and left out where the browser can't do it.
 
 ### How sharing works (`src/app/sync/`, `supabase/schema.sql`)
 
@@ -90,6 +96,7 @@ src/app/
     meal-plan-store.ts  the plan + which week is showing
     shopping-list.service.ts  builds the list from plan + recipes
     ingredient-utils.ts merging / unit conversion (well tested)
+    buy-amount.ts       rounding up what's sold whole
   features/
     planner/            week grid + recipe picker dialog
     recipes/            list, detail, form (Signal Forms)
@@ -97,10 +104,10 @@ src/app/
     sharing/            sign in, start or join a household
   sync/                 the Supabase backend, sync rounds, account state
   testing/              fake backend and server for tests
-  shared/               week navigation, quantity pipe
+  shared/               week navigation, quantity pipe, sheets, springs, list motion, wake lock
 ```
 
 ## Roadmap
 
 1. **Share to the app** from a phone's browser: Android can list a web app in its Share menu; an iPhone would need a Shortcut.
-2. **Nice-to-haves:** remember which aisle each ingredient belongs in, multiple recipes per meal, notes per day, and a "cook mode" with a large font and a screen that stays awake.
+2. **Nice-to-haves:** remember which aisle each ingredient belongs in, multiple recipes per meal, notes per day, and a "cook mode" with a large font and a screen that stays awake (`shared/wake-lock.ts` is ready for it).

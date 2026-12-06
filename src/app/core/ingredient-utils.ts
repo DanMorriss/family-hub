@@ -190,7 +190,8 @@ function pickDisplayName(names: string[], quantity: number | null): string {
   return preferred ?? names[0];
 }
 
-function round(value: number): number {
+/** To 2 decimal places, as amounts are shown. */
+export function round(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
