@@ -1,6 +1,8 @@
 import { Component, DestroyRef, Injector, afterNextRender, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, skip } from 'rxjs';
+import { AccountService } from './sync/account.service';
+import { SyncService } from './sync/sync.service';
 
 @Component({
   selector: 'app-root',
@@ -27,6 +29,11 @@ import { filter, skip } from 'rxjs';
                 Shopping list
               </a>
             </li>
+            <li>
+              <a routerLink="/sharing" routerLinkActive="active" ariaCurrentWhenActive="page"
+                >Sharing</a
+              >
+            </li>
           </ul>
         </nav>
       </div>
@@ -38,6 +45,11 @@ import { filter, skip } from 'rxjs';
 })
 export class App {
   constructor() {
+    // Signs back in (and so syncs) on a device that has signed in before; sync then follows
+    // the household
+    inject(SyncService);
+    inject(AccountService).start();
+
     const injector = inject(Injector);
     // After each in-app navigation, move focus to the new page's heading so
     // screen reader and keyboard users know the page changed.

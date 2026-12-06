@@ -9,9 +9,8 @@ export interface PersistedState<T> {
 const PREFIX = 'meal-planner:v1:';
 
 /**
- * The only place that knows where data lives. Today that's localStorage;
- * to share between devices later, swap this for a synced backend
- * (e.g. Firebase or Supabase) without touching the stores' callers.
+ * The only thing that touches localStorage. The app works from this device's copy; sync
+ * (src/app/sync/) merges in what the rest of the household changed and sends what changed here.
  */
 @Service()
 export class StorageService {
@@ -26,6 +25,17 @@ export class StorageService {
       set,
       update: (fn) => set(fn(state())),
     };
+  }
+
+  /** Reads a value saved before sync, and removes it, so it's only migrated once. */
+  takeLegacy<T>(key: string): T | undefined {
+    const value = this.read<T | undefined>(key, undefined);
+    try {
+      localStorage.removeItem(PREFIX + key);
+    } catch {
+      // Nothing to remove
+    }
+    return value;
   }
 
   private read<T>(key: string, fallback: T): T {

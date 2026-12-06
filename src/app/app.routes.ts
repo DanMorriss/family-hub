@@ -32,5 +32,10 @@ export const routes: Routes = [
     title: 'Shopping list · Meal Planner',
     loadComponent: () => import('./features/shopping/shopping-list').then((m) => m.ShoppingList),
   },
+  {
+    path: 'sharing',
+    title: 'Sharing · Meal Planner',
+    loadComponent: () => import('./features/sharing/sharing').then((m) => m.Sharing),
+  },
   { path: '**', redirectTo: 'planner' },
 ];

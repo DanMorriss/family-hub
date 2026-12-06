@@ -1,0 +1,95 @@
+import { Provider } from '@angular/core';
+import {
+  BACKEND,
+  Backend,
+  BackendError,
+  HouseholdRow,
+  SHARING_AVAILABLE,
+  SignedInUser,
+} from '../sync/backend';
+import { FakeSyncServer } from './fake-sync-server';
+
+/** A stand-in for Supabase: sign-in by code, one household, and the sync server's rules. */
+export class FakeBackend extends FakeSyncServer implements Backend {
+  user: SignedInUser | null = null;
+  household: HouseholdRow | null = null;
+  /** The code the "email" would carry. */
+  readonly code = '123456';
+  sentTo: string[] = [];
+  failNextSend: string | null = null;
+  private listeners: ((user: SignedInUser | null) => void)[] = [];
+  private watchers: (() => void)[] = [];
+
+  async currentUser() {
+    return this.user;
+  }
+  onUserChange(listener: (user: SignedInUser | null) => void) {
+    this.listeners.push(listener);
+  }
+  async sendCode(email: string) {
+    if (this.failNextSend) {
+      const code = this.failNextSend;
+      this.failNextSend = null;
+      throw new BackendError('failed', code);
+    }
+    this.sentTo.push(email);
+  }
+  async verifyCode(email: string, code: string) {
+    if (code !== this.code)
+      throw new BackendError('Token has expired or is invalid', 'otp_expired');
+    this.user = { userId: `user-${email}`, email };
+    return this.user;
+  }
+  async signOut() {
+    this.user = null;
+  }
+  async myHousehold() {
+    return this.household;
+  }
+  async createHousehold(name: string) {
+    this.household = {
+      id: 'household-1',
+      name,
+      join_code: 'K7PM3QXR',
+      members: [this.user!.email],
+    };
+    return this.household;
+  }
+  async joinHousehold(code: string) {
+    if (code.replace(/[^A-Za-z0-9]/g, '').toUpperCase() !== 'K7PM3QXR') {
+      throw new BackendError('No household has that code');
+    }
+    this.household = {
+      id: 'household-1',
+      name: 'Our kitchen',
+      join_code: 'K7PM3QXR',
+      members: ['partner@example.com', this.user!.email],
+    };
+    return this.household;
+  }
+  async leaveHousehold() {
+    this.household = null;
+  }
+  watch(_householdId: string, onChange: () => void) {
+    this.watchers.push(onChange);
+    return () => (this.watchers = this.watchers.filter((w) => w !== onChange));
+  }
+
+  /** Another device changed something: tells the watchers, as Supabase Realtime would. */
+  notifyChange() {
+    this.watchers.forEach((w) => w());
+  }
+
+  /** Someone signing in elsewhere in the app, e.g. by the email's link. */
+  signInAs(email: string) {
+    this.user = { userId: `user-${email}`, email };
+    this.listeners.forEach((l) => l(this.user));
+  }
+}
+
+export function provideFakeBackend(backend: FakeBackend): Provider[] {
+  return [
+    { provide: BACKEND, useValue: () => Promise.resolve(backend) },
+    { provide: SHARING_AVAILABLE, useValue: true },
+  ];
+}

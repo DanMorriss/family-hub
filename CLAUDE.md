@@ -1,6 +1,6 @@
 # Meal Planner
 
-A household meal planner: recipes, a Monday–Sunday plan with breakfast, lunch and dinner, and one combined shopping list. Angular 22, zoneless, signals and Signal Forms, plain CSS. Data is in localStorage for now; sharing between devices (a synced backend) comes later. Tests run in a real browser (Vitest with Playwright).
+A household meal planner: recipes, a Monday–Sunday plan with breakfast, lunch and dinner, and one combined shopping list. Angular 22, zoneless, signals and Signal Forms, plain CSS. Data lives on the device (localStorage) and syncs between a household's devices through Supabase once someone signs in. Tests run in a real browser (Vitest with Playwright).
 
 These rules apply wherever Claude runs: on any machine, in the cloud or on a phone. Keep anything true of only one machine out of this file.
 
@@ -30,7 +30,8 @@ The compiler fails on unused locals and parameters and on template type errors, 
 ## Where things are
 
 - **Code:** `src/app/core/` is data and logic (models, stores, the ingredient merging in `ingredient-utils.ts`); `src/app/shared/` is what several features use and must not import from a feature; each folder in `src/app/features/` is a page.
-- **Storage:** `core/storage.service.ts` is the only thing that touches localStorage. Keep it that way, so swapping in a synced backend changes one file.
+- **Storage:** `core/storage.service.ts` is the only thing that touches localStorage. Stores keep their data in `SyncedCollection`s (`core/local-records.ts`): change data with `put` and `remove`, never by writing storage directly, or the change won't sync.
+- **Sync:** `src/app/sync/`. Only `supabase-backend.ts` imports `@supabase/supabase-js`, and only through the lazy `BACKEND` token, so it stays out of the first download. The server side is `supabase/schema.sql`; change it and the app together. Tests use `testing/fake-backend.ts`, never a real project.
 - **Roadmap:** the end of `README.md`.
 
 ## Reuse before you write

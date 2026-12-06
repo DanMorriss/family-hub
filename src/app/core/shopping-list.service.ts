@@ -1,23 +1,41 @@
 import { Service, computed, inject } from '@angular/core';
 import { Contribution, aggregateIngredients } from './ingredient-utils';
+import { LocalRecords } from './local-records';
 import { MealPlanStore } from './meal-plan-store';
 import { AISLES, AISLE_LABELS, Aisle, ManualItem, ShoppingItem } from './models';
 import { RecipeStore } from './recipe-store';
 import { StorageService } from './storage.service';
 
+/** A ticked item. Each tick is its own record, so two people ticking at once don't undo each other. */
+interface Tick {
+  week: string;
+  itemId: string;
+}
+
+const tickKey = (week: string, itemId: string) => `${week}|${itemId}`;
+
 @Service()
 export class ShoppingListService {
   private readonly plan = inject(MealPlanStore);
   private readonly recipes = inject(RecipeStore);
-  private readonly storage = inject(StorageService);
+  private readonly local = inject(LocalRecords);
 
-  /** Ticked item ids, per week. */
-  private readonly checked = this.storage.persisted<Record<string, string[]>>('checked', {});
-  private readonly manual = this.storage.persisted<ManualItem[]>('manual-items', []);
+  private readonly ticks = this.local.collection<Tick>('tick');
+  private readonly extras = this.local.collection<ManualItem>('extra');
+
+  private readonly tickedThisWeek = computed(() => {
+    const week = this.plan.weekStart();
+    return new Set(
+      this.ticks
+        .items()
+        .filter((t) => t.week === week)
+        .map((t) => t.itemId),
+    );
+  });
 
   readonly items = computed<ShoppingItem[]>(() => {
     const week = this.plan.weekStart();
-    const ticked = new Set(this.checked.value()[week] ?? []);
+    const ticked = this.tickedThisWeek();
 
     const contributions: Contribution[] = this.plan.mealsForWeek().flatMap((meal) => {
       const recipe = this.recipes.byId(meal.recipeId);
@@ -34,8 +52,8 @@ export class ShoppingListService {
       checked: ticked.has(item.id),
       manual: false,
     }));
-    const extras = this.manual
-      .value()
+    const extras = this.extras
+      .items()
       .filter((m) => m.weekStart === week)
       .map((m) => ({
         id: m.id,
@@ -60,19 +78,21 @@ export class ShoppingListService {
 
   readonly checkedCount = computed(() => this.items().filter((i) => i.checked).length);
 
-  toggle(id: string): void {
+  constructor() {
+    this.migrateLegacy(inject(StorageService));
+  }
+
+  toggle(itemId: string): void {
     const week = this.plan.weekStart();
-    this.checked.update((all) => {
-      const current = new Set(all[week] ?? []);
-      if (current.has(id)) current.delete(id);
-      else current.add(id);
-      return { ...all, [week]: [...current] };
-    });
+    if (this.tickedThisWeek().has(itemId)) this.ticks.remove(tickKey(week, itemId));
+    else this.ticks.put(tickKey(week, itemId), { week, itemId });
   }
 
   uncheckAll(): void {
     const week = this.plan.weekStart();
-    this.checked.update((all) => ({ ...all, [week]: [] }));
+    this.ticks.apply(
+      [...this.tickedThisWeek()].map((itemId) => ({ id: tickKey(week, itemId), data: null })),
+    );
   }
 
   addManual(name: string, aisle: Aisle): void {
@@ -82,10 +102,24 @@ export class ShoppingListService {
       name: name.trim(),
       aisle,
     };
-    this.manual.update((all) => [...all, item]);
+    this.extras.put(item.id, item);
   }
 
   removeManual(id: string): void {
-    this.manual.update((all) => all.filter((m) => m.id !== id));
+    this.extras.remove(id);
+  }
+
+  /** Ticks and extras saved before sync, as a list per week and one list. */
+  private migrateLegacy(storage: StorageService): void {
+    const checked = storage.takeLegacy<Record<string, string[]>>('checked');
+    if (checked) {
+      this.ticks.apply(
+        Object.entries(checked).flatMap(([week, ids]) =>
+          ids.map((itemId) => ({ id: tickKey(week, itemId), data: { week, itemId } })),
+        ),
+      );
+    }
+    const manual = storage.takeLegacy<ManualItem[]>('manual-items');
+    if (manual?.length) this.extras.apply(manual.map((m) => ({ id: m.id, data: m })));
   }
 }

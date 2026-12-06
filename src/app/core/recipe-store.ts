@@ -1,32 +1,37 @@
 import { Service, computed, inject } from '@angular/core';
+import { LocalRecords } from './local-records';
 import { Recipe } from './models';
 import { StorageService } from './storage.service';
 
 @Service()
 export class RecipeStore {
-  private readonly state = inject(StorageService).persisted<Recipe[]>('recipes', []);
+  private readonly records = inject(LocalRecords).collection<Recipe>('recipe');
 
   readonly recipes = computed(() =>
-    [...this.state.value()].sort((a, b) => a.name.localeCompare(b.name)),
+    [...this.records.items()].sort((a, b) => a.name.localeCompare(b.name)),
   );
 
-  private readonly byIdMap = computed(() => new Map(this.state.value().map((r) => [r.id, r])));
+  constructor() {
+    // Recipes saved before sync, as one list
+    const legacy = inject(StorageService).takeLegacy<Recipe[]>('recipes');
+    if (legacy?.length) this.records.apply(legacy.map((r) => ({ id: r.id, data: r })));
+  }
 
   byId(id: string): Recipe | undefined {
-    return this.byIdMap().get(id);
+    return this.records.get(id);
   }
 
   add(draft: Omit<Recipe, 'id'>): Recipe {
     const recipe: Recipe = { ...draft, id: crypto.randomUUID() };
-    this.state.update((all) => [...all, recipe]);
+    this.records.put(recipe.id, recipe);
     return recipe;
   }
 
   update(recipe: Recipe): void {
-    this.state.update((all) => all.map((r) => (r.id === recipe.id ? recipe : r)));
+    this.records.put(recipe.id, recipe);
   }
 
   remove(id: string): void {
-    this.state.update((all) => all.filter((r) => r.id !== id));
+    this.records.remove(id);
   }
 }
