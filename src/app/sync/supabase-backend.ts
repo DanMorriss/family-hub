@@ -63,6 +63,11 @@ export function createSupabaseBackend(): Backend {
     async signOut() {
       await client.auth.signOut({ scope: 'local' });
     },
+    async accessToken() {
+      // Renews it first if it has run out
+      const { data } = await client.auth.getSession();
+      return data.session?.access_token ?? null;
+    },
     myHousehold: () => rpc<HouseholdRow | null>('my_household'),
     createHousehold: (name) => rpc<HouseholdRow>('create_household', { household_name: name }),
     joinHousehold: (code) => rpc<HouseholdRow>('join_household', { code }),

@@ -14,6 +14,7 @@ npx playwright install chromium               # for the tests
 npm run format:check                          # npm run format to fix
 npm run lint                                  # component size
 npm run unused                                # exports and dependencies nothing uses
+npm run test:api                              # the Vercel Function in api/: types and tests in Node
 npx ng test --watch=false --no-progress       # unit, focus and axe tests in Chromium
 npm run build
 npm run check                                 # all of the above, in that order
@@ -32,6 +33,7 @@ The compiler fails on unused locals and parameters and on template type errors, 
 - **Code:** `src/app/core/` is data and logic (models, stores, the ingredient merging in `ingredient-utils.ts`); `src/app/shared/` is what several features use and must not import from a feature; each folder in `src/app/features/` is a page.
 - **Storage:** `core/storage.service.ts` is the only thing that touches localStorage. Stores keep their data in `SyncedCollection`s (`core/local-records.ts`): change data with `put` and `remove`, never by writing storage directly, or the change won't sync.
 - **Sync:** `src/app/sync/`. Only `supabase-backend.ts` imports `@supabase/supabase-js`, and only through the lazy `BACKEND` token, so it stays out of the first download. The server side is `supabase/schema.sql`; change it and the app together. Tests use `testing/fake-backend.ts`, never a real project.
+- **Server functions:** `api/` holds Vercel Functions (only `api/import-recipe.ts` so far), tested in `api-tests/` with Node's test runner. Keep them to syntax Node can run directly (no enums or parameter properties), and to fetching: parsing belongs in `src/app/core/`, where the browser tests cover it. A function that fetches a URL someone gives it must keep refusing private addresses, other ports and unsigned-in callers.
 - **Roadmap:** the end of `README.md`.
 
 ## Reuse before you write

@@ -4,6 +4,10 @@
 } @else {
   <h1>{{ existing() ? 'Edit ' + existing()!.name : 'New recipe' }}</h1>
 
+  @if (!existing()) {
+    <app-recipe-import-panel (imported)="fillFrom($event)" />
+  }
+
   <form #formEl class="recipe-form" novalidate (submit)="save($event)">
     <div class="form-row">
       <div class="field grow">
@@ -107,9 +111,12 @@
         <p class="muted">No ingredients yet.</p>
       }
 
-      <button type="button" id="add-ingredient" class="button" (click)="addIngredient()">
-        <span aria-hidden="true">+</span> Add ingredient
-      </button>
+      <div class="ingredient-actions">
+        <button type="button" id="add-ingredient" class="button" (click)="addIngredient()">
+          <span aria-hidden="true">+</span> Add ingredient
+        </button>
+        <app-ingredient-paste (added)="addIngredients($event)" />
+      </div>
     </fieldset>
 
     <div class="field">
@@ -122,6 +129,16 @@
         [formField]="f.method"
       ></textarea>
     </div>
+
+    @if (model().source; as source) {
+      <p class="hint">
+        Imported from
+        <a [href]="source" target="_blank" rel="noopener noreferrer"
+          >{{ source }}<span class="visually-hidden"> (opens in a new tab)</span></a
+        >. Check the quantities, units and aisles before saving.
+      </p>
+    }
+    <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
 
     <div class="form-actions">
       <button type="submit" class="button primary">Save recipe</button>

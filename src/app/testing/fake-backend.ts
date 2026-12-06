@@ -43,6 +43,9 @@ export class FakeBackend extends FakeSyncServer implements Backend {
   async signOut() {
     this.user = null;
   }
+  async accessToken() {
+    return this.user ? `token-for-${this.user.email}` : null;
+  }
   async myHousehold() {
     return this.household;
   }

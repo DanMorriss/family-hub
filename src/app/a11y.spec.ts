@@ -107,7 +107,7 @@ describe('Accessibility (axe)', { timeout: 30_000 }, () => {
 
   it('new recipe form, with its errors showing', async () => {
     await visit('/recipes/new');
-    page().querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    page().querySelector<HTMLButtonElement>('.form-actions button[type=submit]')!.click();
     await fixture.whenStable();
     expect(page().querySelectorAll('.error').length).toBeGreaterThan(0);
     await expectNoViolations(page());
@@ -202,6 +202,68 @@ describe('Accessibility (axe), Sharing', { timeout: 30_000 }, () => {
     await submitForm('join-code', 'k7pm-3qxr');
     expect(page().textContent).toContain('K7PM-3QXR');
     expect(page().textContent).toContain('partner@example.com');
+    await expectNoViolations(page());
+  });
+});
+
+describe('Accessibility (axe), adding recipes', { timeout: 30_000 }, () => {
+  let fixture: ComponentFixture<App>;
+  let backend: FakeBackend;
+
+  beforeEach(async () => {
+    backend = new FakeBackend();
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes, withComponentInputBinding()), provideFakeBackend(backend)],
+    });
+    fixture = TestBed.createComponent(App);
+    await TestBed.inject(AccountService).verifyCode('me@example.com', backend.code);
+    await TestBed.inject(Router).navigateByUrl('/recipes/new');
+    await fixture.whenStable();
+  });
+
+  const page = () => fixture.nativeElement as HTMLElement;
+
+  async function settle(): Promise<void> {
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+  }
+
+  it('new recipe, with an import error', async () => {
+    vi.spyOn(window, 'fetch').mockResolvedValue(
+      Response.json({ error: 'no-recipe' }, { status: 422 }),
+    );
+    const input = page().querySelector<HTMLInputElement>('#import-url')!;
+    input.value = 'https://food.example/blog';
+    input.dispatchEvent(new Event('input'));
+    input.form!.requestSubmit();
+    await settle();
+    expect(page().querySelector('#import-error')?.textContent).toContain("Couldn't find a recipe");
+    await expectNoViolations(page());
+  });
+
+  it('paste dialog, with its preview', async () => {
+    page().querySelector<HTMLButtonElement>('#paste-ingredients')!.click();
+    await settle();
+    const area = page().querySelector<HTMLTextAreaElement>('#paste-text')!;
+    area.value = '200g plain flour\n1 tsp salt';
+    area.dispatchEvent(new Event('input'));
+    await settle();
+    expect(page().querySelectorAll('.paste-preview li').length).toBe(2);
+    await expectNoViolations(page());
+  });
+
+  it('recipe page, imported from a website', async () => {
+    const recipe = TestBed.inject(RecipeStore).add({
+      name: 'Red lentil dal',
+      servings: 4,
+      steps: ['Simmer.'],
+      ingredients: [{ name: 'red lentils', quantity: 250, unit: 'g', aisle: 'pantry' }],
+      source: 'https://www.food.example/dal',
+    });
+    await TestBed.inject(Router).navigateByUrl(`/recipes/${recipe.id}`);
+    await settle();
+    expect(page().textContent).toContain('food.example');
     await expectNoViolations(page());
   });
 });

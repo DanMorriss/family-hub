@@ -69,6 +69,12 @@ export class AccountService {
     this.setUser(await backend.verifyCode(email, code));
   }
 
+  /** For this app's own server functions; null when not signed in. */
+  async accessToken(): Promise<string | null> {
+    if (this.state() !== 'signed-in') return null;
+    return (await this.connect()).accessToken();
+  }
+
   async refreshHousehold(): Promise<void> {
     this.householdFailed.set(false);
     try {
