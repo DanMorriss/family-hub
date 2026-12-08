@@ -4,6 +4,7 @@ import {
   DestroyRef,
   Injector,
   afterNextRender,
+  computed,
   inject,
   viewChild,
 } from '@angular/core';
@@ -48,6 +49,13 @@ const TABS = [
     label: 'Todos',
     icon: ['M4 5.5l1.5 1.5 3-3M4 12.5l1.5 1.5 3-3M4 19.5l1.5 1.5 3-3', 'M12 6h8M12 13h8M12 20h8'],
   },
+  {
+    path: '/bills',
+    label: 'Bills',
+    adultsOnly: true,
+    // A receipt with a torn bottom edge
+    icon: ['M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5z', 'M9 8h6M9 12h6M9 16h3'],
+  },
 ];
 
 /** A cog, for Settings: eight teeth round a ring (24 × 24, drawn as a stroke). */
@@ -67,7 +75,7 @@ const COG =
           <!-- At the top on wide screens; a tab bar at the bottom on phones (styles.css) -->
           <nav aria-label="Main">
             <ul>
-              @for (tab of tabs; track tab.path) {
+              @for (tab of tabs(); track tab.path) {
                 <li>
                   <a [routerLink]="tab.path" routerLinkActive="active" ariaCurrentWhenActive="page">
                     <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -105,7 +113,11 @@ const COG =
   `,
 })
 export class App {
-  protected readonly tabs = TABS;
+  private readonly account = inject(AccountService);
+  /** Bills only for the household's adults. */
+  protected readonly tabs = computed(() =>
+    TABS.filter((tab) => !('adultsOnly' in tab) || this.account.adult()),
+  );
   private readonly router = inject(Router);
   /** On Settings, or /sharing (where sign-in emails link back to), which shows it too. */
   protected readonly onSettings = toSignal(
@@ -128,7 +140,7 @@ export class App {
     // Signs back in (and so syncs) on a device that has signed in before; sync then follows
     // the household
     inject(SyncService);
-    inject(AccountService).start();
+    this.account.start();
 
     const injector = inject(Injector);
     const undo = inject(UndoService);

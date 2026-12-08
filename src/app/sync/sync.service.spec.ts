@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { BillStore } from '../core/bill-store';
 import { RecipeStore } from '../core/recipe-store';
+import { testBill } from '../testing/bills';
 import { FakeBackend, provideFakeBackend } from '../testing/fake-backend';
 import { AccountService } from './account.service';
 import { SyncService } from './sync.service';
@@ -81,5 +83,36 @@ describe('SyncService with a household', () => {
     expect(recipes.recipes()).toEqual([]);
     expect(account.state()).toBe('signed-out');
     expect(sync.status()).toBe('off');
+  });
+
+  it("keeps the household's bills from someone who isn't an adult", async () => {
+    // An adult's bill, already on the server
+    const { id: _id, createdAt: _c, updatedAt: _u, ...draft } = testBill();
+    await backend.push([
+      {
+        kind: 'bill',
+        id: 'adults',
+        updated_at: Date.now(),
+        deleted_at: null,
+        data: testBill({ id: 'adults' }),
+      },
+    ]);
+    const bills = TestBed.inject(BillStore);
+    bills.add({ ...draft, name: 'My own' });
+
+    // Joining makes them a child: this device's bills go, and the household's don't come
+    await account.joinHousehold('k7pm-3qxr');
+    TestBed.tick();
+    await vi.waitFor(() => expect(sync.status()).toBe('synced'));
+    expect(bills.bills()).toEqual([]);
+
+    // Made an adult, they're all fetched again, and now include the bills
+    backend.household = {
+      ...backend.household!,
+      adults: ['partner@example.com', 'me@example.com'],
+    };
+    await account.refreshHousehold();
+    await sync.syncNow();
+    expect(bills.bills().map((b) => b.id)).toEqual(['adults']);
   });
 });

@@ -100,9 +100,10 @@ export class SyncService {
     this.status.set('syncing');
     try {
       const backend = await this.getBackend();
-      const result = await syncOnce(backend, this.local.all(), this.local.seqFor(id));
+      const adult = this.account.adult();
+      const result = await syncOnce(backend, this.local.all(), this.local.seqFor(id, adult));
       if (this.householdId !== id) return;
-      this.local.setSeq(id, result.seq);
+      this.local.setSeq(id, result.seq, adult);
       this.local.setServerTime(result.serverNow);
       this.lastSyncedAt.set(Date.now());
       this.status.set('synced');

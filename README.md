@@ -1,6 +1,6 @@
 # Family Hub
 
-A helper for the whole household: plan a week of meals (Monday–Sunday, breakfast/lunch/dinner) from your own recipes, get one combined shopping list, and keep the family's todos in one place. It began as Meal Planner; what's saved on each device still uses that name (`meal-planner:` in localStorage), so nothing is lost.
+A helper for the whole household: plan a week of meals (Monday–Sunday, breakfast/lunch/dinner) from your own recipes, get one combined shopping list, keep the family's todos in one place, and see what the household's bills cost and what needs paying. It began as Meal Planner; what's saved on each device still uses that name (`meal-planner:` in localStorage), so nothing is lost.
 
 ## Run it
 
@@ -28,6 +28,7 @@ Rules for coding agents are in `CLAUDE.md`. `.claude/hooks/guard-git.mjs` stops 
 | **Recipes** (`/recipes`)                      | Add, view, edit and delete recipes; tap anywhere on a card to open one. Each ingredient has a quantity, unit, name and supermarket aisle. Start a new one from a recipe website's link, or paste a whole ingredients list. **Cook** shows it a step at a time, in large type.                                                                  |
 | **Shopping list** (`/shopping-list`)          | Everything the week's meals need, combined and grouped by aisle. Tick items off as you shop, move an item to the aisle it's really in, add extras (bin bags…), copy or print.                                                                                                                                                                  |
 | **Todos** (`/todos`)                          | The household's todos, in categories. Anyone can add one, give it to someone in the family or no one, mark it important, and tick it off. Filter by who, category, important or a search; drag todos and categories into order.                                                                                                                |
+| **Bills** (`/bills`, adults only)             | The household's bills, subscriptions and renewals, by category. What needs paying, renewing or notice given soon; what it all costs a month and a year, and how that's changed; what goes out before payday.                                                                                                                                   |
 | **Settings** (cog in the header, `/settings`) | The family (who todos can be given to), todo categories, and **Sharing**: sign in with an emailed code or link, then start a household or join one with its code. Recipes, the plan, ticks, extras and todos then sync between everyone's devices.                                                                                             |
 
 ### How ingredients are combined (`src/app/core/ingredient-utils.ts`)
@@ -61,6 +62,16 @@ Rules for coding agents are in `CLAUDE.md`. `.claude/hooks/guard-git.mjs` stops 
 - **How they're stored:** todos, categories and family members are records of their own kinds (`todo`, `category`, `person`) and sync like everything else. Order is a number per record (`core/rank.ts`): moving one gives it a number between its new neighbours', so only that record changes and two phones reordering at once both keep their move. Removing a category moves its todos to Uncategorised, and removing a person leaves their todos for anyone; Undo puts both back.
 - **Family** members are names, not accounts: children or anyone else can be given a todo without signing in.
 
+### Bills
+
+- **A bill** (`core/bill-models.ts`) has what it's for, the provider, a category (from suggestions or the household's own), the amount, how often (weekly, monthly, every 3 months or yearly), when it's next due, and how it's paid: direct debit, standing order, card taken automatically, or by hand. Optionally: the account's web page, phone and reference number; the contract's start and end, minimum term, notice period and exit fee; whose it is, and which account or card pays it; notes. Amounts are kept in pence.
+- **Due dates** (`core/bill-schedule.ts`) are counted from the next due day both ways: a bill on the 31st falls on the 30th or 28th in shorter months. A bill with a contract start isn't due before it.
+- **Paid or not:** a bill taken automatically counts as paid on its due day. One paid by hand shows **Needs paying** from 3 days before it's due until someone ticks it off, for up to 90 days back, though not for days before it was added.
+- **Linked todos:** **Add as a todo** makes one such as "Pay Water £42.00 by 9 Dec", for the bill's person. Ticking off the todo, or the payment, ticks off the other. A done todo can be deleted and the payment stays paid.
+- **Prices:** changing a bill's amount asks from when, and keeps the old price, so the sheet shows each price with its change. A bill whose amount varies (energy) records what each payment actually was.
+- **The page:** bills by category, A to Z, with each category's monthly cost; categories can be renamed. Beside them (above them on a phone): **Needs attention** (bills to pay by hand, renewals within 4 weeks and notice deadlines within a week, `core/bill-summary.ts`), **What goes out** (a month and a year, the change since a year ago, the biggest rises, and a bar for each category), and **Until payday**, from the last payday to the next. Payday is the household's: a day of the month, or the last working day, moved back to the Friday when it falls on a weekend.
+- **Adults only:** each member of a household is an adult or a child (`household_members.adult`). Whoever starts a household is an adult; whoever joins is a child until an adult changes that under Sharing in Settings. There's always at least one adult: when the last one leaves, whoever has been in the household longest becomes one. The server sends bill records (`bill`, `bill-payment`, `bill-setting`) only to adults and drops any a child sends, and a child's device clears any it has (`ADULT_KINDS` in `core/synced-collection.ts`). Without signing in, the bills are just this device's.
+
 ### Cooking
 
 **Cook** on a recipe (`/recipes/:id/cook`, `features/recipes/cook-mode.ts`) shows the ingredients, then one step at a time in large type. Move with Previous and Next, the arrow keys, or a swipe (`shared/page-swipe.ts`, as the planner's days). The screen stays on while it's open, and each step is read out as it shows.
@@ -71,7 +82,7 @@ Rules for coding agents are in `CLAUDE.md`. `.claude/hooks/guard-git.mjs` stops 
 - Each recipe, planned recipe, tick, extra, remembered aisle and day note is a record with `updatedAt` and, once deleted, `deletedAt` (deletions are kept so other devices learn of them). The newest change to a record wins.
 - A sync fetches what the household changed since the last one, then sends what changed here. It runs a moment after each change, when the app comes back online or into view, and when Supabase Realtime says another device changed something.
 - The server refuses a kind of record its schema doesn't list, so the device keeps it to send later. A version of the app that knows a new kind fetches everything once more, as an older version skipped those records.
-- Supabase holds one `records` table, with row-level security so each person sees only their household. `supabase-js` loads only on a device that has signed in.
+- Supabase holds one `records` table, with row-level security so each person sees only their household, and only its adults see its bills. `supabase-js` loads only on a device that has signed in.
 
 ### Setting up Supabase
 
@@ -123,6 +134,9 @@ src/app/
     meal-plan-store.ts  the plan (recipes per meal) + which week is showing
     day-notes.ts        a note per day
     todo-store.ts       todos; todo-categories.ts, family.ts; todo-groups.ts (sections and filters)
+    bill-store.ts       bills, their payments and payday; bill-models.ts
+    bill-schedule.ts    due dates, prices on a day, renewals, payday; bill-summary.ts (totals, attention)
+    money.ts            pence as pounds, and back
     rank.ts             order by a number per record, for drag and drop
     shopping-list.service.ts  builds the list from plan + recipes
     aisle-memory.ts     the aisle the household put each ingredient in
@@ -133,8 +147,9 @@ src/app/
     recipes/            list, detail, form (Signal Forms), cook mode, ingredient list
     shopping/           shopping list, aisle picker
     todos/              todos page, filters, todo row, todo sheet
+    bills/              bills page, bill row and sheet, attention, overview, payday
     settings/           settings: family, todo categories, sharing
-    sharing/            sign in, start or join a household (a section of Settings)
+    sharing/            sign in, start or join a household, who's an adult (a section of Settings)
   sync/                 the Supabase backend and project (supabase-project.ts), sync rounds, account state
   testing/              fake backend, server and wake lock for tests
   shared/               week navigation, quantity pipe, sheets, springs, page swipe, list motion, drag to reorder, name lists, todo categories, wake lock, undo
@@ -149,22 +164,7 @@ Everything above is built. Planned next:
 
 ### Bills
 
-A page for the household's outgoings: what goes out and when, when things renew, and how prices have changed. It covers regular bills (energy, water, council tax, broadband, phones), subscriptions and annual renewals (insurance, MOT, TV licence, breakdown cover), but not one-off payments. UK only, in pounds. To be built in three stages.
-
-**Stage 1: bills**
-
-- **A bill** records the provider, a category, the amount, how often it's paid, the due day and how it's paid (direct debit, standing order, card or by hand). It also keeps links to the provider's account page, their phone number, the account or reference number, and notes. Contract details: start and end dates, minimum term, notice period and exit fees. And who it belongs to and which account or card pays it.
-- **Categories:** suggestions such as Home, Utilities, Insurance, Subscriptions and Car, which the household can rename and add to.
-- **History:** a new price entry each time the price changes, with the old and new amounts and the % change. A log of each payment for bills that vary, such as energy.
-- **Needs paying:** direct debits and standing orders count as paid on their due date. Anything paid by hand shows "Needs paying" until someone ticks it off.
-- **Linked todos:** one tap makes a todo such as "Pay Thames Water £84 by 12 Dec", which can be given to someone in the family. Ticking off the todo or the bill ticks off the other.
-- **Main page:** bills grouped by category, with the monthly and yearly cost of each group. Above them:
-  - the household's total per month and per year, with annual bills spread across the months;
-  - the total against a year ago, and the bills that rose the most;
-  - a simple chart of the split by category;
-  - a payday view of what goes out between one payday and the next. The payday is one date a month, or the last working day, set for the household.
-- **Attention list,** in the app only (no push or email): payments due within 3 days, renewals within 4 weeks, and notice periods ending within a week.
-- **Adults only:** each signed-in member is marked adult or child. Whoever created the household is an adult and decides who else is. Bills sync only to adults, enforced in `supabase/schema.sql`, so a child's device never receives them. This is the app's first per-member permission, so the schema changes too, and the owner must run it in Supabase before the app deploys.
+The first stage (bills, totals, needs paying, linked todos and adults only) is built: see **Bills** above. Still to come:
 
 **Stage 2: renewals**
 

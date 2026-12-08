@@ -143,6 +143,8 @@ export interface Todo {
   createdAt: number;
   updatedAt: number;
   completedAt: number | null;
+  /** The bill payment (`BillPayment`) it's for: ticking one off ticks off the other. */
+  billPaymentId?: string;
 }
 
 export interface TodoCategory {

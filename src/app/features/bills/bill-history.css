@@ -1,0 +1,68 @@
+:host {
+  display: contents;
+}
+
+h3 {
+  font-size: 1rem;
+  margin: 0 0 0.25rem;
+}
+
+.payments,
+.prices {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.payments li,
+.prices li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  min-height: 2.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.payments li:last-child,
+.prices li:last-child {
+  border-bottom: none;
+}
+
+.payment-date {
+  min-width: 7rem;
+}
+
+.payment-amount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.money {
+  width: 6.5rem;
+}
+
+.paid-check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  font-weight: 400;
+}
+
+.paid-check input {
+  width: 1.25rem;
+  height: 1.25rem;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+.rise {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.link-button {
+  min-height: 2.75rem;
+}

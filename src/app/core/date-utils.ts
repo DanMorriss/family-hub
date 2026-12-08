@@ -27,3 +27,17 @@ export function startOfWeek(date: Date): string {
 export function weekDates(weekStart: string): string[] {
   return Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 }
+
+/** The same day `months` months on, or the month's last day if it's shorter (31 Jan + 1: 28 Feb). */
+export function addMonths(iso: string, months: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const target = new Date(y, m - 1 + months, 1);
+  const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  target.setDate(Math.min(d, lastDay));
+  return toIsoDate(target);
+}
+
+/** Whole days from `a` to `b`: negative when `b` is earlier. */
+export function daysBetween(a: string, b: string): number {
+  return Math.round((parseIsoDate(b).getTime() - parseIsoDate(a).getTime()) / 86_400_000);
+}

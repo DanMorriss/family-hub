@@ -1,0 +1,118 @@
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  output,
+  viewChild,
+} from '@angular/core';
+import { FormField, form, submit } from '@angular/forms/signals';
+import {
+  BILL_FREQUENCIES,
+  Bill,
+  FREQUENCY_LABELS,
+  METHOD_LABELS,
+  PAYMENT_METHODS,
+  SUGGESTED_BILL_CATEGORIES,
+} from '../../core/bill-models';
+import { priceOn } from '../../core/bill-schedule';
+import { BillStore } from '../../core/bill-store';
+import { Family } from '../../core/family';
+import { parsePounds } from '../../core/money';
+import { Sheet } from '../../shared/sheet';
+import { BillHistory } from './bill-history';
+import { Draft, billSchema, toBill, toDraft } from './bill-draft';
+
+/** What the sheet is for: a bill to change, a new one (in a category, or none), or nothing. */
+export type BillSheetTarget = Bill | { newIn: string } | null;
+
+/** Adds a bill, or shows one to change or delete, with its prices and payments. */
+@Component({
+  selector: 'app-bill-sheet',
+  imports: [BillHistory, FormField, Sheet],
+  templateUrl: './bill-sheet.html',
+  styleUrl: './bill-sheet.css',
+})
+export class BillSheet {
+  readonly target = input<BillSheetTarget>(null);
+  readonly closed = output<void>();
+  readonly added = output<Bill>();
+  readonly deleted = output<Bill>();
+
+  protected readonly store = inject(BillStore);
+  protected readonly people = inject(Family).people;
+  private readonly sheet = viewChild.required(Sheet);
+  private readonly formEl = viewChild.required<ElementRef<HTMLElement>>('formEl');
+  private readonly injector = inject(Injector);
+
+  protected readonly frequencies = BILL_FREQUENCIES;
+  protected readonly frequencyLabels = FREQUENCY_LABELS;
+  protected readonly methods = PAYMENT_METHODS;
+  protected readonly methodLabels = METHOD_LABELS;
+  /** The suggestions and every category in use, for the category field to offer. */
+  protected readonly categoryChoices = computed(() => [
+    ...new Set([...SUGGESTED_BILL_CATEGORIES, ...this.store.categoriesInUse()]),
+  ]);
+
+  /** The last target shown stays while the sheet moves away. */
+  private readonly shown = linkedSignal<BillSheetTarget, BillSheetTarget>({
+    source: this.target,
+    computation: (target, previous) => target ?? previous?.value ?? null,
+  });
+  /** The bill being changed, as it is now (another phone may change it meanwhile). */
+  protected readonly existing = computed(() => {
+    const shown = this.shown();
+    return shown && 'id' in shown ? (this.store.byId(shown.id) ?? shown) : null;
+  });
+  /** Starts afresh on each opening; kept as it was while the sheet closes. */
+  protected readonly model = linkedSignal<BillSheetTarget, Draft>({
+    source: this.target,
+    computation: (target, previous) => {
+      if (!target) return previous?.value ?? toDraft(null, this.store.today);
+      if ('id' in target) return toDraft(target, this.store.today);
+      return { ...toDraft(null, this.store.today), category: target.newIn };
+    },
+  });
+  protected readonly f = form(this.model, billSchema);
+
+  /** The amount is being changed, so ask from when. */
+  protected readonly priceChanged = computed(() => {
+    const bill = this.existing();
+    const amount = parsePounds(this.model().amount);
+    return !!bill && amount !== null && amount !== priceOn(bill, this.store.today);
+  });
+
+  protected async save(event: Event): Promise<void> {
+    event.preventDefault();
+    const existing = this.existing();
+    const saved = await submit(this.f, async () => {
+      const draft = toBill(this.model(), existing, this.store.today);
+      if (existing) this.store.update(existing.id, draft, existing);
+      else this.added.emit(this.store.add(draft));
+      return undefined;
+    });
+    if (saved) this.close();
+    else this.focus('[aria-invalid="true"]');
+  }
+
+  protected remove(): void {
+    const existing = this.existing();
+    this.close();
+    if (existing) this.deleted.emit(existing);
+  }
+
+  protected close(): void {
+    this.sheet().dismiss();
+  }
+
+  private focus(selector: string): void {
+    afterNextRender(
+      () => this.formEl().nativeElement.querySelector<HTMLElement>(selector)?.focus(),
+      { injector: this.injector },
+    );
+  }
+}

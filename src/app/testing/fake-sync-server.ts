@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { PersistedState } from '../core/storage.service';
 import {
+  ADULT_KINDS,
   CollectionState,
   RECORD_KINDS,
   SyncedCollection,
@@ -18,9 +19,18 @@ export class FakeSyncServer implements SyncServer {
   /** The kinds push_records() accepts: fewer stands in for a server whose schema is older. */
   kinds: readonly string[] = RECORD_KINDS;
 
+  /** Whether whoever is calling is an adult, who sees bills; FakeBackend asks its household. */
+  protected isAdult(): boolean {
+    return true;
+  }
+
+  private visible(kind: string): boolean {
+    return this.isAdult() || !(ADULT_KINDS as readonly string[]).includes(kind);
+  }
+
   async pull(after: number, pageSize: number): Promise<PullPage> {
     const records = [...this.rows.values()]
-      .filter((r) => r.seq > after)
+      .filter((r) => r.seq > after && this.visible(r.kind))
       .sort((a, b) => a.seq - b.seq)
       .slice(0, pageSize);
     return { now: this.now, records: structuredClone(records) };
@@ -32,6 +42,8 @@ export class FakeSyncServer implements SyncServer {
       throw new Error('Unknown kind of record');
     }
     for (const change of changes) {
+      // Bills from anyone but an adult are dropped
+      if (!this.visible(change.kind)) continue;
       const key = `${change.kind}|${change.id}`;
       const current = this.rows.get(key);
       const incoming = {

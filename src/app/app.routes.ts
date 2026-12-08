@@ -43,6 +43,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/todos/todos').then((m) => m.Todos),
   },
   {
+    path: 'bills',
+    title: 'Bills · Family Hub',
+    loadComponent: () => import('./features/bills/bills').then((m) => m.Bills),
+  },
+  {
     path: 'settings',
     title: 'Settings · Family Hub',
     loadComponent: () => import('./features/settings/settings').then((m) => m.Settings),

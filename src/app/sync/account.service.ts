@@ -1,4 +1,4 @@
-import { DOCUMENT, Service, inject, signal } from '@angular/core';
+import { DOCUMENT, Service, computed, effect, inject, signal, untracked } from '@angular/core';
 import { LocalRecords } from '../core/local-records';
 import { StorageService } from '../core/storage.service';
 import {
@@ -20,6 +20,8 @@ export interface Household {
   joinCode: string;
   /** Members' email addresses, in the order they joined. */
   members: string[];
+  /** The members who are adults, and see the bills. */
+  adults: string[];
 }
 
 const toHousehold = (row: HouseholdRow): Household => ({
@@ -27,6 +29,8 @@ const toHousehold = (row: HouseholdRow): Household => ({
   name: row.name,
   joinCode: row.join_code,
   members: row.members,
+  // A server not yet updated has no adults: everyone sees everything, as before
+  adults: row.adults ?? row.members,
 });
 
 /** Who's signed in on this device, and their household. */
@@ -44,6 +48,22 @@ export class AccountService {
   /** undefined while it's being looked up (or couldn't be), null when not in one. */
   readonly household = signal<Household | null | undefined>(undefined);
   readonly householdFailed = signal(false);
+
+  /**
+   * Whether this device is an adult's, and so has the bills: yes, unless it's in a household
+   * that says otherwise. Not signed in, the bills are this device's own.
+   */
+  readonly adult = computed(() => {
+    const household = this.household();
+    return !household || household.adults.includes(this.user()?.email ?? '');
+  });
+
+  constructor() {
+    // Made a child, by another adult or by joining: the household's bills leave this device
+    effect(() => {
+      if (this.household() && !this.adult()) untracked(() => this.local.clearAdultKinds());
+    });
+  }
 
   /**
    * At start-up. Loads Supabase only on a device that has signed in before, or that's coming
@@ -95,6 +115,12 @@ export class AccountService {
   async joinHousehold(code: string): Promise<void> {
     const row = await (await this.connect()).joinHousehold(code);
     this.joined(row);
+  }
+
+  /** Makes someone in the household an adult, or not. */
+  async setMemberAdult(email: string, adult: boolean): Promise<void> {
+    const row = await (await this.connect()).setMemberAdult(email, adult);
+    this.household.set(toHousehold(row));
   }
 
   /** Leaves, and the household's data leaves this device. Sync first (SyncService.syncNow). */

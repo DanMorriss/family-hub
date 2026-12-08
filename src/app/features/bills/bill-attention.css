@@ -1,0 +1,53 @@
+h2 {
+  font-size: 1.2rem;
+  margin: 0 0 0.25rem;
+}
+
+h2:focus {
+  outline: none;
+}
+
+h2:focus-visible {
+  outline: 3px solid var(--focus);
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+li:last-child {
+  border-bottom: none;
+}
+
+.what {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
+}
+
+.bill-link {
+  min-height: 2.75rem;
+  font-weight: 600;
+}
+
+.when.late {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.actions .button {
+  min-height: 2.75rem;
+}

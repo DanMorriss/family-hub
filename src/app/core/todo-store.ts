@@ -1,4 +1,6 @@
 import { Service, computed, inject } from '@angular/core';
+import { BillPayment } from './bill-models';
+import { toIsoDate } from './date-utils';
 import { LocalRecords } from './local-records';
 import { Todo } from './models';
 import { byRank, moveTo, nextRank } from './rank';
@@ -20,6 +22,8 @@ export type TodoDraft = Pick<
 export class TodoStore {
   private readonly local = inject(LocalRecords);
   private readonly records = this.local.collection<Todo>('todo');
+  /** Bill payments, which a todo made for one ticks off (core/bill-store.ts). */
+  private readonly payments = this.local.collection<BillPayment>('bill-payment');
 
   readonly todos = computed(() => [...this.records.items()].sort(byRank));
 
@@ -28,7 +32,7 @@ export class TodoStore {
   }
 
   /** Adds it at the end of its category. */
-  add(draft: TodoDraft): Todo {
+  add(draft: TodoDraft & Pick<Todo, 'billPaymentId'>): Todo {
     const now = this.local.now();
     const todo: Todo = {
       ...draft,
@@ -65,6 +69,14 @@ export class TodoStore {
     if (!todo || todo.done === done) return;
     const now = this.local.now();
     this.records.put(id, { ...todo, done, completedAt: done ? now : null, updatedAt: now });
+    // Only an adult's device has the payment: anyone else's leaves it to the todo
+    const payment = todo.billPaymentId ? this.payments.get(todo.billPaymentId) : undefined;
+    if (payment && (payment.paidOn !== null) !== done) {
+      this.payments.put(todo.billPaymentId!, {
+        ...payment,
+        paidOn: done ? toIsoDate(new Date(now)) : null,
+      });
+    }
   }
 
   remove(id: string): Todo | undefined {

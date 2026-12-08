@@ -43,6 +43,26 @@
   gap: 0.5rem 1rem;
 }
 
+.tag {
+  background: var(--primary-soft);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 0.05rem 0.55rem;
+  font-weight: 600;
+}
+
+/* Something to act on, e.g. a bill that needs paying */
+.tag.alert {
+  background: none;
+  color: var(--danger);
+  box-shadow: inset 0 0 0 1px var(--danger);
+}
+
+.tag.plain {
+  background: var(--bg);
+  color: var(--muted);
+}
+
 .empty-state {
   background: var(--surface);
   border: 1px dashed var(--border-strong);
