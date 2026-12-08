@@ -109,6 +109,36 @@ describe('Bills page', () => {
     expect(page().querySelector('#bill-category-new')).toBeNull();
   });
 
+  it('offers the accounts bills are paid from, or a new one typed in', async () => {
+    store.add(
+      draft({ name: 'Gym', category: 'Home', paidFrom: 'Joint account', due: store.today }),
+    );
+    await settle();
+    el<HTMLButtonElement>(`#open-bill-${idOf('Broadband')}`).click();
+    await settle();
+    const select = el<HTMLSelectElement>('#bill-paid-from');
+    expect(select.value).toBe('');
+    expect([...select.options].map((o) => o.textContent?.trim())).toEqual([
+      'Not set',
+      'Joint account',
+      'New account or card…',
+    ]);
+
+    await p.choose('#bill-paid-from', 'New account or card…');
+    await type('#bill-paid-from-new', 'Dan’s credit card');
+    el<HTMLFormElement>('dialog.bill-sheet form').requestSubmit();
+    await settle();
+    expect(store.byId(idOf('Broadband'))?.paidFrom).toBe('Dan’s credit card');
+
+    el<HTMLButtonElement>(`#open-bill-${idOf('Broadband')}`).click();
+    await settle();
+    expect(el<HTMLSelectElement>('#bill-paid-from').value).toBe('Dan’s credit card');
+    await p.choose('#bill-paid-from', 'Joint account');
+    el<HTMLFormElement>('dialog.bill-sheet form').requestSubmit();
+    await settle();
+    expect(store.byId(idOf('Broadband'))?.paidFrom).toBe('Joint account');
+  });
+
   it('keeps the old price when the amount changes, from the day given', async () => {
     el<HTMLButtonElement>(`#open-bill-${idOf('Broadband')}`).click();
     await settle();

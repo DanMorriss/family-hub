@@ -46,7 +46,11 @@
       </div>
     }
 
-    <app-bill-category-field
+    <app-choice-field
+      fieldId="bill-category"
+      label="Category"
+      noneLabel="No category"
+      newLabel="New category"
       [field]="f.category"
       [choices]="categoryChoices()"
       [opening]="target()"
@@ -114,7 +118,7 @@
       <span class="muted">(like energy: record what’s paid each time)</span>
     </label>
 
-    <div class="form-row">
+    <div class="form-row paid-row">
       <div class="field grow">
         <label for="bill-method">How it’s paid</label>
         <select id="bill-method" [formField]="f.method">
@@ -123,21 +127,18 @@
           }
         </select>
       </div>
-      <div class="field grow">
-        <label for="bill-paid-from">Paid from <span class="muted">(optional)</span></label>
-        <input
-          id="bill-paid-from"
-          autocomplete="off"
-          list="bill-accounts"
-          placeholder="e.g. Joint account"
-          [formField]="f.paidFrom"
-        />
-        <datalist id="bill-accounts">
-          @for (account of store.accountsInUse(); track account) {
-            <option [value]="account"></option>
-          }
-        </datalist>
-      </div>
+      <app-choice-field
+        class="grow"
+        fieldId="bill-paid-from"
+        label="Paid from"
+        noneLabel="Not set"
+        newLabel="New account or card"
+        placeholder="e.g. Joint account"
+        [optional]="true"
+        [field]="f.paidFrom"
+        [choices]="store.accountsInUse()"
+        [opening]="target()"
+      />
     </div>
 
     <div class="field">
