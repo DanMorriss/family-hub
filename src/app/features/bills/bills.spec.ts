@@ -76,7 +76,7 @@ describe('Bills page', () => {
 
     await type('#bill-name', 'Netflix');
     await type('#bill-amount', '£10.99');
-    await type('#bill-category', 'Subscriptions');
+    await p.choose('#bill-category', 'Subscriptions');
     el<HTMLFormElement>('dialog.bill-sheet form').requestSubmit();
     await settle();
     expect(el<HTMLDialogElement>('dialog.bill-sheet').open).toBe(false);
@@ -86,6 +86,27 @@ describe('Bills page', () => {
       prices: [{ from: null, amount: 1099 }],
     });
     expect(all('.bill-section h2 ')).toContain('Subscriptions £10.99 a month');
+  });
+
+  it('offers the categories in use, or a new one typed in', async () => {
+    el<HTMLButtonElement>(`#open-bill-${idOf('Broadband')}`).click();
+    await settle();
+    const select = el<HTMLSelectElement>('#bill-category');
+    expect(select.value).toBe('Home');
+    expect([...select.options].map((o) => o.textContent?.trim())).toContain('Insurance');
+    expect(page().querySelector('#bill-category-new')).toBeNull();
+
+    await p.choose('#bill-category', 'New category…');
+    expect(el<HTMLInputElement>('#bill-category-new').value).toBe('');
+    await type('#bill-category-new', 'Internet');
+    el<HTMLFormElement>('dialog.bill-sheet form').requestSubmit();
+    await settle();
+    expect(store.byId(idOf('Broadband'))?.category).toBe('Internet');
+
+    el<HTMLButtonElement>(`#open-bill-${idOf('Broadband')}`).click();
+    await settle();
+    expect(el<HTMLSelectElement>('#bill-category').value).toBe('Internet');
+    expect(page().querySelector('#bill-category-new')).toBeNull();
   });
 
   it('keeps the old price when the amount changes, from the day given', async () => {

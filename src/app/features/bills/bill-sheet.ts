@@ -26,6 +26,7 @@ import { parsePounds } from '../../core/money';
 import { Sheet } from '../../shared/sheet';
 import { BillHistory } from './bill-history';
 import { BillRenewal } from './bill-renewal';
+import { BillCategoryField } from './bill-category-field';
 import { BillEmailList } from './bill-email-list';
 import { BillFromEmail, Draft, billSchema, switchesProvider, toBill, toDraft } from './bill-draft';
 
@@ -38,7 +39,7 @@ export type BillSheetTarget = Bill | { newIn: string; fromEmail?: BillFromEmail 
 /** Adds a bill, or shows one to change or delete, with its prices and payments. */
 @Component({
   selector: 'app-bill-sheet',
-  imports: [BillEmailList, BillHistory, BillRenewal, FormField, Sheet],
+  imports: [BillCategoryField, BillEmailList, BillHistory, BillRenewal, FormField, Sheet],
   templateUrl: './bill-sheet.html',
   styleUrl: './bill-sheet.css',
 })

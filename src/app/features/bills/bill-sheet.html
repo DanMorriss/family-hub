@@ -46,22 +46,11 @@
       </div>
     }
 
-    <div class="field">
-      <label for="bill-category">Category</label>
-      <input
-        id="bill-category"
-        autocomplete="off"
-        list="bill-categories"
-        aria-describedby="bill-category-hint"
-        [formField]="f.category"
-      />
-      <p id="bill-category-hint" class="hint">Choose one, or type your own.</p>
-      <datalist id="bill-categories">
-        @for (category of categoryChoices(); track category) {
-          <option [value]="category"></option>
-        }
-      </datalist>
-    </div>
+    <app-bill-category-field
+      [field]="f.category"
+      [choices]="categoryChoices()"
+      [opening]="target()"
+    />
 
     @let amountInvalid = f.amount().invalid() && f.amount().touched();
     @let dueInvalid = f.due().invalid() && f.due().touched();

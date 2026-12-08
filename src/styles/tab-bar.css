@@ -88,6 +88,12 @@
     scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom));
   }
 
+  /* Every page fills the screen with Safari's toolbar hidden, so a short one acts as a long one
+     does: on iOS 26, a page too short to scroll can leave a gap under the tab bar */
+  body {
+    min-height: 100lvh;
+  }
+
   /* Room for the tab bar at the end of every page */
   main.container {
     padding-bottom: calc(5rem + env(safe-area-inset-bottom));
