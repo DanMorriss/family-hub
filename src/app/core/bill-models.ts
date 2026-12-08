@@ -51,6 +51,11 @@ export interface Bill {
   frequency: BillFrequency;
   /** A day it's due (yyyy-mm-dd); the others follow from it, before and after. */
   due: string;
+  /**
+   * When its due day or frequency last changed: earlier times it was due, worked out on the new
+   * schedule, aren't asked about, as they never were due. Missing on a bill never changed.
+   */
+  scheduleFrom?: string | null;
   method: PaymentMethod;
   /** Oldest first, never empty. The last one in effect is the price. */
   prices: BillPrice[];

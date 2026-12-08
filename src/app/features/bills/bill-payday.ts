@@ -20,10 +20,14 @@ const SUFFIX: Record<string, string> = { one: 'st', two: 'nd', few: 'rd', other:
         <h2 id="payday-heading">Until payday</h2>
         <div class="field">
           <label for="payday-choice">Payday</label>
-          <select id="payday-choice" [value]="choice()" (change)="choose($event)">
-            <option [value]="lastWorkingDay">Last working day</option>
+          <select id="payday-choice" (change)="choose($event)">
+            <option [value]="lastWorkingDay" [selected]="choice() === lastWorkingDay">
+              Last working day
+            </option>
             @for (day of days; track day.value) {
-              <option [value]="day.value">The {{ day.label }}</option>
+              <option [value]="day.value" [selected]="choice() === day.value">
+                The {{ day.label }}
+              </option>
             }
           </select>
         </div>

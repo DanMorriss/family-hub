@@ -44,6 +44,7 @@ const COMING = 2;
                 [id]="'paid-amount-' + o.due"
                 [value]="amountText(o)"
                 [attr.aria-invalid]="badAmount() === o.due"
+                [attr.aria-describedby]="badAmount() === o.due ? 'paid-amount-error' : null"
                 (change)="setAmount(o, $event)"
               />
             } @else {
@@ -73,7 +74,9 @@ const COMING = 2;
         }
       </ul>
       @if (badAmount()) {
-        <p class="error" role="alert">Enter an amount in pounds, like 84.50.</p>
+        <p id="paid-amount-error" class="error" role="alert">
+          Enter an amount in pounds, like 84.50.
+        </p>
       }
     </section>
 

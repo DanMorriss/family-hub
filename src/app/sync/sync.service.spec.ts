@@ -115,4 +115,23 @@ describe('SyncService with a household', () => {
     await sync.syncNow();
     expect(bills.bills().map((b) => b.id)).toEqual(['adults']);
   });
+
+  it('notices at the next sync when another adult makes this device a child', async () => {
+    await account.createHousehold('Home');
+    TestBed.tick();
+    const { id: _id, createdAt: _c, updatedAt: _u, ...draft } = testBill();
+    const bills = TestBed.inject(BillStore);
+    bills.add(draft);
+    TestBed.tick();
+    await sync.syncNow();
+    expect(account.adult()).toBe(true);
+
+    // Changed on someone else's phone
+    backend.household = { ...backend.household!, adults: ['partner@example.com'] };
+    await sync.syncNow();
+    TestBed.tick();
+    expect(account.adult()).toBe(false);
+    expect(bills.bills()).toEqual([]);
+    await vi.waitFor(() => expect(sync.status()).toBe('synced'));
+  });
 });

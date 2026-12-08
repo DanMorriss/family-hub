@@ -1,7 +1,7 @@
 <dialog
   appSheet
   [sheetOpen]="!!target()"
-  class="picker bill-sheet"
+  class="picker form-sheet bill-sheet"
   aria-labelledby="bill-sheet-title"
   (close)="closed.emit()"
 >
@@ -98,7 +98,9 @@
           aria-describedby="bill-price-from-hint"
           [formField]="f.priceFrom"
         />
-        <p id="bill-price-from-hint" class="hint">The old price is kept, to compare.</p>
+        <p id="bill-price-from-hint" class="hint">
+          Earlier prices are kept, to compare; any set to start on or after this day are replaced.
+        </p>
       </div>
     }
 

@@ -130,6 +130,21 @@ export class BillStore {
     if (payment.todoId) this.todos.setDone(payment.todoId, paid);
   }
 
+  /**
+   * Marks paid each payment whose todo was ticked off where the payment couldn't be (a child's
+   * device), so it stays paid once that todo is deleted. Sync calls it after each round.
+   */
+  settleTodos(): void {
+    this.payments.apply(
+      this.payments.entries().flatMap(([id, payment]) => {
+        const todo = payment.todoId ? this.todos.byId(payment.todoId) : undefined;
+        if (payment.paidOn !== null || !todo?.done) return [];
+        const paidOn = toIsoDate(new Date(todo.completedAt ?? this.local.now()));
+        return [{ id, data: { ...payment, paidOn } }];
+      }),
+    );
+  }
+
   /** What was actually paid, for a bill whose amount varies; null for its usual price. */
   setAmount(bill: Bill, due: string, amount: number | null): void {
     this.payments.put(paymentId(bill.id, due), { ...this.paymentFor(bill, due), amount });
@@ -141,9 +156,8 @@ export class BillStore {
     const id = paymentId(bill.id, due);
     const todo = this.todos.add({
       title: `Pay ${bill.name} ${formatPounds(amount)} by ${DAY_MONTH.format(parseIsoDate(due))}`,
-      body: bill.provider
-        ? `To ${bill.provider}${bill.reference ? `, ref ${bill.reference}` : ''}`
-        : '',
+      // Not the account number: everyone in the household sees todos, children too
+      body: bill.provider ? `To ${bill.provider}` : '',
       notes: '',
       links: bill.accountUrl ? [{ url: bill.accountUrl, label: bill.provider }] : [],
       categoryId: null,

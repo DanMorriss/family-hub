@@ -179,6 +179,9 @@ declare
     household uuid := public.my_household_id();
     target uuid;
 begin
+    -- One change of who's an adult at a time per household (as leave_household() takes too), and
+    -- before checking, so two adults can't each make the other a child
+    perform pg_advisory_xact_lock(hashtextextended(household::text, 1));
     if not public.i_am_adult() then
         raise exception 'Only adults can change this';
     end if;
@@ -189,8 +192,6 @@ begin
     if target is null then
         raise exception 'They are not in this household';
     end if;
-    -- One change at a time per household, so two adults can't each make the other a child
-    perform pg_advisory_xact_lock(hashtextextended(household::text, 1));
     if not make_adult and not exists (
         select from public.household_members
         where household_id = household and adult and user_id <> target
@@ -206,13 +207,16 @@ revoke execute on function public.set_member_adult(text, boolean) from public, a
 grant execute on function public.set_member_adult(text, boolean) to authenticated;
 
 -- Leave. The last one out deletes the household and everything in it; the last adult out
--- makes whoever has been in it longest an adult.
+-- makes whoever has been in it longest an adult. (An account deleted in Supabase leaves without
+-- this: if it was the last adult, running this file again makes the first member one.)
 create or replace function public.leave_household() returns void
 language plpgsql security definer set search_path = '' as $$
 declare
     me uuid := auth.uid();
     left_household uuid;
 begin
+    -- Not at the same time as a change of who's an adult (set_member_adult())
+    perform pg_advisory_xact_lock(hashtextextended(public.my_household_id()::text, 1));
     delete from public.household_members where user_id = me
         returning household_id into left_household;
     if left_household is not null
@@ -387,12 +391,14 @@ revoke execute on function public.push_records(jsonb) from public, anon;
 grant execute on function public.push_records(jsonb) to authenticated;
 
 -- Sync fetches changes: the household's records written since seq `after`, oldest first, up
--- to `page_size` of them, with the server's time.
+-- to `page_size` of them, with the server's time and whether the caller is an adult (so a
+-- device learns when that changes, and fetches again).
 create or replace function public.pull_records(after bigint, page_size integer default 500)
 returns jsonb
 language sql stable set search_path = '' as $$
     select jsonb_build_object(
         'now', public.now_ms(),
+        'adult', public.i_am_adult(),
         'records', coalesce(jsonb_agg(to_jsonb(page) order by page.seq), '[]'::jsonb)
     )
     from (

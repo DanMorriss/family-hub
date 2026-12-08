@@ -12,6 +12,8 @@ export interface ServerRecord {
 
 export interface PullPage {
   now: number;
+  /** Whether the caller is one of the household's adults; missing from an older server. */
+  adult?: boolean;
   records: ServerRecord[];
 }
 
@@ -31,6 +33,11 @@ export interface SyncResult {
   serverNow: number;
   fetched: number;
   sent: number;
+  /**
+   * The server says this device is, or isn't, an adult's, unlike it thought: nothing was taken
+   * in or sent, as the household should be looked up again first.
+   */
+  roleChanged?: boolean;
 }
 
 const isKind = (kind: string): kind is RecordKind =>
@@ -52,6 +59,7 @@ export async function syncOnce(
   server: SyncServer,
   collections: SyncedCollection<unknown>[],
   seq: number,
+  adult = true,
 ): Promise<SyncResult> {
   const byKind = new Map(collections.map((c) => [c.kind, c]));
   let serverNow = 0;
@@ -60,6 +68,9 @@ export async function syncOnce(
   for (;;) {
     const page = await server.pull(seq, PULL_PAGE_SIZE);
     serverNow = page.now;
+    if (page.adult !== undefined && page.adult !== adult) {
+      return { seq, serverNow, fetched, sent: 0, roleChanged: true };
+    }
     const grouped = new Map<RecordKind, SyncRecord[]>();
     for (const record of page.records) {
       seq = Math.max(seq, record.seq ?? seq);

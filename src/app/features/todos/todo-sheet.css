@@ -1,15 +1,3 @@
-.todo-sheet {
-  width: min(40rem, calc(100vw - 2rem));
-}
-
-.todo-sheet .picker-body {
-  gap: 0.25rem;
-}
-
-.todo-sheet .field {
-  margin-bottom: 0.75rem;
-}
-
 .todo-sheet textarea,
 .todo-sheet input:not([type='checkbox']),
 .todo-sheet select {

@@ -1,4 +1,5 @@
 import { DOCUMENT, Service, effect, inject, signal, untracked } from '@angular/core';
+import { BillStore } from '../core/bill-store';
 import { LocalRecords } from '../core/local-records';
 import { AccountService } from './account.service';
 import { BACKEND } from './backend';
@@ -22,6 +23,7 @@ const RETRY_MS = 60_000;
 export class SyncService {
   private readonly account = inject(AccountService);
   private readonly local = inject(LocalRecords);
+  private readonly bills = inject(BillStore);
   private readonly getBackend = inject(BACKEND);
   private readonly document = inject(DOCUMENT);
 
@@ -101,9 +103,18 @@ export class SyncService {
     try {
       const backend = await this.getBackend();
       const adult = this.account.adult();
-      const result = await syncOnce(backend, this.local.all(), this.local.seqFor(id, adult));
+      const seq = this.local.seqFor(id, adult);
+      const result = await syncOnce(backend, this.local.all(), seq, adult);
       if (this.householdId !== id) return;
+      if (result.roleChanged) {
+        // Made an adult, or no longer one, on another device: look it up, then sync again
+        await this.account.refreshHousehold();
+        if (this.account.adult() === adult) throw new Error('Role not yet known');
+        this.schedule(0);
+        return;
+      }
       this.local.setSeq(id, result.seq, adult);
+      if (adult) this.bills.settleTodos();
       this.local.setServerTime(result.serverNow);
       this.lastSyncedAt.set(Date.now());
       this.status.set('synced');

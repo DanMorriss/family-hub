@@ -87,9 +87,11 @@ export function paydayIn(year: number, month: number, payday: Payday): string {
 /** From the last payday, on or before today, up to the next: the next one is not included. */
 export function paydayPeriod(payday: Payday, today: string): { start: string; end: string } {
   const date = parseIsoDate(today);
-  const [y, m] = [date.getFullYear(), date.getMonth()];
-  const thisMonth = paydayIn(y, m, payday);
-  return thisMonth <= today
-    ? { start: thisMonth, end: paydayIn(y, m + 1, payday) }
-    : { start: paydayIn(y, m - 1, payday), end: thisMonth };
+  // From last month's to the month after next's: a payday on the 1st falling on a weekend
+  // moves back into the month before
+  const paydays = [-1, 0, 1, 2].map((k) =>
+    paydayIn(date.getFullYear(), date.getMonth() + k, payday),
+  );
+  const last = paydays.filter((p) => p <= today).length - 1;
+  return { start: paydays[last], end: paydays[last + 1] };
 }

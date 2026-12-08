@@ -27,7 +27,8 @@ import { SyncService } from '../../sync/sync.service';
 
       <h4>In this household</h4>
       <p class="hint" id="adults-hint">
-        Only adults see the bills. Whoever joins is a child until an adult changes that.
+        Only adults see the bills. Whoever joins is a child until an adult changes that. You can't
+        stop being an adult yourself: another adult can do that.
       </p>
       <ul class="members" aria-describedby="adults-hint">
         @for (member of household().members; track member) {
@@ -39,12 +40,11 @@ import { SyncService } from '../../sync/sync.service';
                 <span class="muted">(you)</span>
               }
             </span>
-            @if (account.adult()) {
-              <label class="adult-toggle">
+            @if (account.adult() && member !== account.user()?.email) {
+              <label class="check-row adult-toggle">
                 <input
                   type="checkbox"
                   [checked]="adult"
-                  [disabled]="saving()"
                   (change)="setAdult(member, !adult, $event)"
                 />
                 Adult<span class="visually-hidden">: {{ member }}</span>
@@ -105,6 +105,11 @@ export class HouseholdDetails {
 
   protected async setAdult(email: string, adult: boolean, event: Event): Promise<void> {
     const box = event.target as HTMLInputElement;
+    // One change at a time; the box isn't disabled meanwhile, as that would lose focus
+    if (this.saving()) {
+      box.checked = !adult;
+      return;
+    }
     this.saving.set(true);
     this.adultError.set('');
     try {

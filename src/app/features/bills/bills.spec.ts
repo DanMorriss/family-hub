@@ -154,13 +154,22 @@ describe('Bills page', () => {
   });
 
   it('renames a category, keeping focus on its Rename button', async () => {
-    el<HTMLButtonElement>('#rename-home').click();
+    el<HTMLButtonElement>('#rename-0').click();
     await settle();
-    await type('#category-name', 'House');
+    await type('#category-name', '');
     el<HTMLInputElement>('#category-name').form!.requestSubmit();
     await settle();
-    expect(all('.bill-section h2')[0]).toBe('House £100.00 a month');
-    expect(document.activeElement?.id).toBe('rename-house');
+    expect(el('#category-name-error').textContent).toContain('Give the category a name.');
+
+    await type('#category-name', 'Very old house');
+    el<HTMLInputElement>('#category-name').form!.requestSubmit();
+    await settle();
+    // Now after Other, A to Z
+    expect(all('.bill-section h2')).toEqual([
+      'Other £50.00 a month',
+      'Very old house £100.00 a month',
+    ]);
+    expect(document.activeElement?.id).toBe('rename-1');
   });
 
   it('shows no bills to someone who is not an adult in the household', async () => {

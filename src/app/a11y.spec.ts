@@ -412,7 +412,7 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
     it('bills, renaming a category', async () => {
       seedBills();
       await visit('/bills');
-      page().querySelector<HTMLButtonElement>('#rename-home')!.click();
+      page().querySelector<HTMLButtonElement>('#rename-0')!.click();
       await fixture.whenStable();
       expect(page().querySelector('#category-name')).not.toBeNull();
       await expectNoViolations(page());
@@ -513,16 +513,24 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       await expectNoViolations(page());
     });
 
-    it('in a household, as an adult, after a change that could not be made', async () => {
+    it('in a household, as an adult, making someone else one', async () => {
       await account().verifyCode('me@example.com', backend.code);
       await account().createHousehold('Home');
+      backend.household = {
+        ...backend.household!,
+        members: ['me@example.com', 'partner@example.com'],
+      };
+      await account().refreshHousehold();
       await fixture.whenStable();
-      // The only adult can't stop being one
-      page().querySelector<HTMLInputElement>('.adult-toggle input')!.click();
-      await vi.waitFor(() =>
-        expect(page().querySelector('.household .error')?.textContent).toContain('at least one'),
-      );
-      expect(page().querySelector<HTMLInputElement>('.adult-toggle input')!.checked).toBe(true);
+      // Only the partner's row has a box: no one can stop being an adult themselves
+      const boxes = page().querySelectorAll<HTMLInputElement>('.adult-toggle input');
+      expect(boxes.length).toBe(1);
+      boxes[0].focus();
+      boxes[0].click();
+      await vi.waitFor(() => expect(backend.household!.adults).toContain('partner@example.com'));
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(boxes[0]);
+      expect(boxes[0].checked).toBe(true);
       await expectNoViolations(page());
     });
 

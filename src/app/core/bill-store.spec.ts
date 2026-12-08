@@ -56,6 +56,20 @@ describe('BillStore', () => {
     expect(todos.byId(secondTodo)?.done).toBe(false);
   });
 
+  it('marks a payment paid whose todo was ticked off on a device without bills', () => {
+    const bill = store.add(draft);
+    const due = store.today;
+    const todoId = store.addTodo(store.occurrence(bill, due));
+    // As a child's device syncs it: the todo done, the payment untouched
+    const todo = todos.byId(todoId)!;
+    todos.restore({ ...todo, done: true, completedAt: Date.now() });
+    expect(store.paymentsOf(bill.id)[0].paidOn).toBeNull();
+    store.settleTodos();
+    expect(store.paymentsOf(bill.id)[0].paidOn).toBe(store.today);
+    todos.removeDone();
+    expect(store.occurrence(bill, due).paid).toBe(true);
+  });
+
   it('records what a bill that varies actually cost', () => {
     const bill = store.add({ ...draft, varies: true });
     store.setAmount(bill, '2026-11-01', 6230);

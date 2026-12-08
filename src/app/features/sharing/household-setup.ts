@@ -1,5 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, form, required, submit } from '@angular/forms/signals';
+import { BillStore } from '../../core/bill-store';
 import { AccountService } from '../../sync/account.service';
 import { BackendError } from '../../sync/backend';
 
@@ -44,6 +45,13 @@ import { BackendError } from '../../sync/backend';
         <p class="hint">
           Type the code from whoever started it. What's on this device is added to theirs.
         </p>
+        @if (billCount()) {
+          <p class="notice" id="join-bills-warning">
+            You'll join as a child, and only adults see bills, so the {{ billCount() }}
+            {{ billCount() === 1 ? 'bill' : 'bills' }} on this device will be deleted. To keep them,
+            start a household instead, or note them down first.
+          </p>
+        }
         <form novalidate (submit)="join($event)">
           @let codeInvalid = joinForm.code().invalid() && joinForm.code().touched();
           <div class="field">
@@ -55,7 +63,7 @@ import { BackendError } from '../../sync/backend';
               spellcheck="false"
               [formField]="joinForm.code"
               [attr.aria-invalid]="codeInvalid || !!joinError()"
-              [attr.aria-describedby]="codeInvalid || joinError() ? 'join-code-error' : null"
+              [attr.aria-describedby]="describedBy(codeInvalid)"
             />
             @if (codeInvalid || joinError()) {
               <p id="join-code-error" class="error">
@@ -71,6 +79,9 @@ import { BackendError } from '../../sync/backend';
 })
 export class HouseholdSetup {
   private readonly account = inject(AccountService);
+  /** Bills on this device, which joining as a child deletes. */
+  private readonly bills = inject(BillStore);
+  protected readonly billCount = computed(() => this.bills.bills().length);
 
   protected readonly startError = signal<string | null>(null);
   protected readonly joinError = signal<string | null>(null);
@@ -84,6 +95,14 @@ export class HouseholdSetup {
   protected readonly joinForm = form(this.joinModel, (p) =>
     required(p.code, { message: 'Enter the household code.' }),
   );
+
+  protected describedBy(codeInvalid: boolean): string | null {
+    const ids = [
+      codeInvalid || this.joinError() ? 'join-code-error' : '',
+      this.billCount() ? 'join-bills-warning' : '',
+    ].filter(Boolean);
+    return ids.join(' ') || null;
+  }
 
   protected async create(event: Event): Promise<void> {
     event.preventDefault();

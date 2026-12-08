@@ -38,6 +38,17 @@ describe('bill form', () => {
     ]);
   });
 
+  it('keeps the day a bill is due on, unless its schedule changes', () => {
+    const bill = testBill({ due: '2026-01-31' });
+    const feb = '2026-02-10';
+    const notes = { ...toDraft(bill, feb), notes: 'Paperless' };
+    expect(notes.due).toBe('2026-02-28');
+    expect(toBill(notes, bill, feb)).toMatchObject({ due: '2026-01-31', scheduleFrom: null });
+
+    const moved = { ...toDraft(bill, feb), due: '2026-02-15' };
+    expect(toBill(moved, bill, feb)).toMatchObject({ due: '2026-02-15', scheduleFrom: feb });
+  });
+
   it('shows a bill as it is now, due next on its next day', () => {
     const bill = testBill({ due: '2026-01-15', exitFee: 2550 });
     expect(toDraft(bill, TODAY)).toMatchObject({

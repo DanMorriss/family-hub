@@ -33,7 +33,7 @@ export class FakeSyncServer implements SyncServer {
       .filter((r) => r.seq > after && this.visible(r.kind))
       .sort((a, b) => a.seq - b.seq)
       .slice(0, pageSize);
-    return { now: this.now, records: structuredClone(records) };
+    return { now: this.now, adult: this.isAdult(), records: structuredClone(records) };
   }
 
   async push(changes: ServerRecord[]): Promise<number> {

@@ -1,5 +1,17 @@
 /* Forms in sheets: the todo and bill sheets */
 
+.form-sheet {
+  width: min(40rem, calc(100vw - 2rem));
+}
+
+.form-sheet .picker-body {
+  gap: 0.25rem;
+}
+
+.form-sheet .field {
+  margin-bottom: 0.75rem;
+}
+
 /* A checkbox and its label on one line */
 .check-row {
   display: flex;

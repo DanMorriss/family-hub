@@ -94,5 +94,9 @@ describe('bill schedule', () => {
     expect(paydayPeriod(payday, '2026-12-08')).toEqual({ start: '2026-11-25', end: '2026-12-25' });
     // 25 Dec 2026 is a Friday
     expect(paydayPeriod(payday, '2026-12-25')).toEqual({ start: '2026-12-25', end: '2027-01-25' });
+    // 1 Aug 2026 is a Saturday, so August's payday is Friday 31 July
+    const first = { kind: 'day', day: 1 } as const;
+    expect(paydayPeriod(first, '2026-07-31')).toEqual({ start: '2026-07-31', end: '2026-09-01' });
+    expect(paydayPeriod(first, '2026-07-30')).toEqual({ start: '2026-07-01', end: '2026-07-31' });
   });
 });

@@ -5,9 +5,11 @@ import {
   afterNextRender,
   computed,
   inject,
+  linkedSignal,
   signal,
 } from '@angular/core';
-import { Bill } from '../../core/bill-models';
+import { FormField, form, maxLength, required, submit } from '@angular/forms/signals';
+import { BILL_NAME_MAX, Bill } from '../../core/bill-models';
 import { BillStore } from '../../core/bill-store';
 import { attentionItems, billCategories, billTotals } from '../../core/bill-summary';
 import { Family } from '../../core/family';
@@ -22,16 +24,22 @@ import { BillRow } from './bill-row';
 import { BillSheet, BillSheetTarget } from './bill-sheet';
 import { PoundsPipe } from './pounds.pipe';
 
-/** A category's name as an id, e.g. "Home & garden" as home-garden. */
-const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-
 /**
  * The household's bills, subscriptions and renewals: what needs doing soon, what it all costs,
  * and each bill in its category. Only adults see them.
  */
 @Component({
   selector: 'app-bills',
-  imports: [BillAttention, BillOverview, BillPayday, BillRow, BillSheet, PoundsPipe, Sheet],
+  imports: [
+    BillAttention,
+    BillOverview,
+    BillPayday,
+    BillRow,
+    BillSheet,
+    FormField,
+    PoundsPipe,
+    Sheet,
+  ],
   templateUrl: './bills.html',
   styleUrl: './bills.css',
 })
@@ -68,8 +76,13 @@ export class Bills {
   protected readonly sheetTarget = signal<BillSheetTarget>(null);
   /** The category being renamed. */
   protected readonly renaming = signal<string | null>(null);
+  /** Starts as the category's name each time the dialog opens. */
+  private readonly renameModel = linkedSignal(() => ({ name: this.renaming() ?? '' }));
+  protected readonly renameForm = form(this.renameModel, (p) => {
+    required(p.name, { message: 'Give the category a name.' });
+    maxLength(p.name, BILL_NAME_MAX);
+  });
   protected readonly spoken = signal('');
-  protected readonly slug = slug;
 
   protected person(bill: Bill): string | undefined {
     return this.family.name(bill.personId);
@@ -106,15 +119,25 @@ export class Bills {
     });
   }
 
-  protected rename(event: Event, from: string): void {
+  /** Focus stays on the category's Rename button, wherever the new name puts it. */
+  protected async rename(event: Event, from: string): Promise<void> {
     event.preventDefault();
-    const input = (event.target as HTMLFormElement).elements.namedItem('category-name');
-    const to = (input as HTMLInputElement).value.trim();
+    const to = this.renameModel().name.trim();
+    // Closed after submit(), or the form stays submitting (CLAUDE.md)
+    const saved = await submit(this.renameForm, async () => {
+      this.store.renameCategory(from, to);
+      return undefined;
+    });
+    if (!saved) {
+      this.afterRender(() => this.doc.getElementById('category-name')?.focus());
+      return;
+    }
     this.renaming.set(null);
-    if (!to || to === from) return;
-    this.store.renameCategory(from, to);
-    this.announce(`Renamed ${from} to ${to}.`);
-    this.afterRender(() => this.doc.getElementById(`rename-${slug(to)}`)?.focus());
+    if (to !== from) this.announce(`Renamed ${from} to ${to}.`);
+    this.afterRender(() => {
+      const index = this.categories().findIndex((c) => c.name === to);
+      this.doc.getElementById(`rename-${index}`)?.focus();
+    });
   }
 
   private announce(message: string): void {

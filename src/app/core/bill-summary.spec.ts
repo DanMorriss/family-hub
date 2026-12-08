@@ -57,6 +57,12 @@ describe('bill summaries', () => {
     ]);
   });
 
+  it("doesn't ask about times before a bill's schedule changed", () => {
+    const moved = testBill({ method: 'manual', due: '2026-12-01', scheduleFrom: '2026-11-20' });
+    const items = attentionItems([moved], unticked, TODAY);
+    expect(items.map((i) => i.date)).toEqual(['2026-12-01']);
+  });
+
   it('says an unpaid bill is overdue', () => {
     const late = testBill({
       method: 'manual',

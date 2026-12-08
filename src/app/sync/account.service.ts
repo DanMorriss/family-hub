@@ -49,19 +49,35 @@ export class AccountService {
   readonly household = signal<Household | null | undefined>(undefined);
   readonly householdFailed = signal(false);
 
+  /** Whether each account signed in here was an adult when last looked up, by user id. */
+  private readonly lastAdult = this.storage.persisted<Record<string, boolean>>('adult', {});
+
   /**
    * Whether this device is an adult's, and so has the bills: yes, unless it's in a household
-   * that says otherwise. Not signed in, the bills are this device's own.
+   * that says otherwise. While the household is being looked up (or can't be, offline), as it
+   * was last time. Not signed in, the bills are this device's own.
    */
   readonly adult = computed(() => {
     const household = this.household();
-    return !household || household.adults.includes(this.user()?.email ?? '');
+    const user = this.user();
+    if (household) return household.adults.includes(user?.email ?? '');
+    if (household === undefined && user) return this.lastAdult.value()[user.userId] ?? true;
+    return true;
   });
 
   constructor() {
-    // Made a child, by another adult or by joining: the household's bills leave this device
     effect(() => {
-      if (this.household() && !this.adult()) untracked(() => this.local.clearAdultKinds());
+      const household = this.household();
+      const user = this.user();
+      const adult = this.adult();
+      if (!household || !user) return;
+      untracked(() => {
+        if (this.lastAdult.value()[user.userId] !== adult) {
+          this.lastAdult.update((all) => ({ ...all, [user.userId]: adult }));
+        }
+        // Made a child, by another adult or by joining: the household's bills leave this device
+        if (!adult) this.local.clearAdultKinds();
+      });
     });
   }
 

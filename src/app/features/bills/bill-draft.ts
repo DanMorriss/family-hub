@@ -7,7 +7,7 @@ import {
   BillPrice,
   PaymentMethod,
 } from '../../core/bill-models';
-import { nextDue, priceOn } from '../../core/bill-schedule';
+import { dueDatesBetween, nextDue, priceOn } from '../../core/bill-schedule';
 import { BillDraft } from '../../core/bill-store';
 import { POUNDS_PATTERN, parsePounds, poundsForInput } from '../../core/money';
 
@@ -126,15 +126,27 @@ export function pricesAfter(bill: Bill | null, amount: number, from: string, tod
   return [...before, { from: start, amount }];
 }
 
+/**
+ * Whether the bill is still due on the same days: the form shows its next due day, and saving
+ * that back would move a bill due on the 31st to the 28th for good after February.
+ */
+function sameSchedule(draft: Draft, bill: Bill): boolean {
+  return (
+    draft.frequency === bill.frequency && dueDatesBetween(bill, draft.due, draft.due).length > 0
+  );
+}
+
 export function toBill(draft: Draft, bill: Bill | null, today: string): BillDraft {
   const amount = parsePounds(draft.amount) ?? 0;
   const url = draft.accountUrl.trim();
+  const unchanged = bill !== null && sameSchedule(draft, bill);
   return {
     name: draft.name.trim(),
     provider: draft.provider.trim(),
     category: draft.category.trim(),
     frequency: draft.frequency,
-    due: draft.due,
+    due: bill && unchanged ? bill.due : draft.due,
+    scheduleFrom: bill && !unchanged ? today : (bill?.scheduleFrom ?? null),
     method: draft.method,
     prices: pricesAfter(bill, amount, draft.priceFrom, today),
     varies: draft.varies,

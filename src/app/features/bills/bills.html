@@ -37,8 +37,7 @@
     </div>
 
     <div class="bill-sections">
-      @for (category of categories(); track category.name) {
-        @let id = slug(category.name);
+      @for (category of categories(); track category.name; let id = $index) {
         <section class="panel bill-section" [attr.aria-labelledby]="'bills-' + id">
           <div class="section-head">
             <h2 [id]="'bills-' + id">
@@ -94,11 +93,21 @@
 >
   <div class="sheet-grabber" aria-hidden="true"></div>
   @if (renaming(); as from) {
-    <form class="picker-body" (submit)="rename($event, from)">
+    <form class="picker-body" novalidate (submit)="rename($event, from)">
       <h2 id="rename-title">Rename {{ from }}</h2>
+      @let nameInvalid = renameForm.name().invalid() && renameForm.name().touched();
       <div class="field">
         <label for="category-name">Name</label>
-        <input id="category-name" name="category-name" autocomplete="off" [value]="from" />
+        <input
+          id="category-name"
+          autocomplete="off"
+          [formField]="renameForm.name"
+          [attr.aria-invalid]="nameInvalid"
+          [attr.aria-describedby]="nameInvalid ? 'category-name-error' : null"
+        />
+        @if (nameInvalid) {
+          <p id="category-name-error" class="error">{{ renameForm.name().errors()[0].message }}</p>
+        }
       </div>
       <div class="sheet-actions">
         <button type="button" class="button" (click)="renaming.set(null)">Cancel</button>

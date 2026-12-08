@@ -50,10 +50,12 @@ export function attentionItems(
   const items: AttentionItem[] = [];
   for (const bill of bills) {
     if (bill.method === 'manual') {
-      // Not the times it was due before it was added
-      const added = toIsoDate(new Date(bill.createdAt));
-      const earliest = addDays(today, -OVERDUE_DAYS);
-      const from = added > earliest ? added : earliest;
+      // Not the times it was due before it was added, or before its schedule changed
+      const from = [
+        toIsoDate(new Date(bill.createdAt)),
+        bill.scheduleFrom ?? '',
+        addDays(today, -OVERDUE_DAYS),
+      ].reduce((a, b) => (a > b ? a : b));
       for (const due of dueDatesBetween(bill, from, addDays(today, PAY_SOON_DAYS))) {
         const occurrence = occurrenceOf(bill, due);
         if (occurrence.needsPaying) {

@@ -1,15 +1,3 @@
-.bill-sheet {
-  width: min(42rem, calc(100vw - 2rem));
-}
-
-.bill-sheet .picker-body {
-  gap: 0.25rem;
-}
-
-.bill-sheet .field {
-  margin-bottom: 0.75rem;
-}
-
 .bill-sheet textarea,
 .bill-sheet .field input,
 .bill-sheet select {

@@ -91,7 +91,8 @@ export class BillAttention {
     this.store.setPaid(item.bill, item.date, true);
     this.spoken.set(`${item.bill.name} marked paid.`);
     this.afterRender(() => {
-      const target = next && this.host.querySelector<HTMLElement>(`#${itemKey(next)} button`);
+      const target =
+        next && this.host.querySelector<HTMLElement>(`#${CSS.escape(itemKey(next))} button`);
       (target ?? this.host.querySelector<HTMLElement>('#attention-heading'))?.focus();
     });
   }
@@ -101,7 +102,9 @@ export class BillAttention {
     this.store.addTodo(item.occurrence);
     this.spoken.set(`Added paying ${item.bill.name} to the todo list.`);
     this.afterRender(() =>
-      this.host.querySelector<HTMLElement>(`#${itemKey(item)} .button.primary`)?.focus(),
+      this.host
+        .querySelector<HTMLElement>(`#${CSS.escape(itemKey(item))} .button.primary`)
+        ?.focus(),
     );
   }
 
