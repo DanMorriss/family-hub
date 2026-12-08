@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { BillDraft, BillStore } from '../../core/bill-store';
 import { priceOn } from '../../core/bill-schedule';
+import { addDays, addMonths } from '../../core/date-utils';
 import { TodoStore } from '../../core/todo-store';
 import { UndoBar } from '../../shared/undo-bar';
 import { AccountService } from '../../sync/account.service';
@@ -187,5 +188,143 @@ describe('Bills page', () => {
     expect(el('.notice').textContent).toContain('Only the household’s adults');
     // And they leave this device
     expect(store.bills()).toEqual([]);
+  });
+
+  describe('renewals', () => {
+    let insurance: string;
+
+    beforeEach(async () => {
+      const bill = store.add(
+        draft({
+          name: 'Car insurance',
+          provider: 'Admiral',
+          category: 'Insurance',
+          frequency: 'yearly',
+          due: addDays(store.today, 10),
+          prices: [{ from: null, amount: 54000 }],
+        }),
+      );
+      insurance = bill.id;
+      await settle();
+    });
+
+    const renewal = () => el(`#renewal-${insurance}-${addDays(store.today, 10)}`);
+
+    it('adds a todo to shop around, moving focus to the bill', async () => {
+      button('Shop around', renewal()).click();
+      await settle();
+      expect(TestBed.inject(TodoStore).todos()[0].title).toMatch(/^Shop around for Car insurance/);
+      expect(renewal().textContent).toContain('Shopping around is on the todo list');
+      expect(document.activeElement).toBe(renewal().querySelector('.bill-link'));
+    });
+
+    it('accepts a quote, with Undo', async () => {
+      store.setQuote(store.byId(insurance)!, {
+        amount: 65200,
+        renewsOn: addDays(store.today, 10),
+      });
+      await settle();
+      expect(renewal().textContent).toContain('Quote +£112.00 (+21%)');
+      button('Accept quote', renewal()).click();
+      await settle();
+      expect(priceOn(store.byId(insurance)!, addDays(store.today, 10))).toBe(65200);
+      expect(document.activeElement?.classList).toContain('undo-button');
+      el<HTMLButtonElement>('.undo-button').click();
+      await settle();
+      expect(store.byId(insurance)?.quote?.amount).toBe(65200);
+    });
+
+    it('adds a quote in the sheet with Enter, without saving the bill', async () => {
+      el<HTMLButtonElement>(`#open-bill-${insurance}`).click();
+      await settle();
+      await type('#quote-amount', '652');
+      el('#quote-amount').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      await settle();
+      expect(el<HTMLDialogElement>('dialog.bill-sheet').open).toBe(true);
+      expect(el('.renewal .quote').textContent).toContain('+£112.00 (+21%) on £540.00 now');
+      expect(document.activeElement?.id).toBe('accept-quote');
+    });
+
+    /** The sheet open on a bill renewing today, with a quote from today. */
+    async function openRenewingToday(): Promise<string> {
+      const { id } = store.add(
+        draft({
+          name: 'Home insurance',
+          frequency: 'yearly',
+          contractEnd: store.today,
+          quote: { amount: 30000, renewsOn: store.today },
+          prices: [{ from: null, amount: 25000 }],
+        }),
+      );
+      await settle();
+      el<HTMLButtonElement>(`#open-bill-${id}`).click();
+      await settle();
+      return id;
+    }
+
+    it('accepts a quote in the sheet, with Undo there, and Save keeps it', async () => {
+      const id = await openRenewingToday();
+      el<HTMLButtonElement>('#accept-quote').click();
+      await settle();
+      expect(document.activeElement?.id).toBe('undo-accept');
+      el<HTMLButtonElement>('#undo-accept').click();
+      await settle();
+      expect(store.byId(id)).toMatchObject({ contractEnd: store.today, quote: { amount: 30000 } });
+      expect(document.activeElement?.id).toBe('accept-quote');
+      el<HTMLButtonElement>('#accept-quote').click();
+      await settle();
+      el<HTMLFormElement>('dialog.bill-sheet form').requestSubmit();
+      await settle();
+      const saved = store.byId(id)!;
+      expect(saved.contractEnd).toBe(addMonths(store.today, 12));
+      expect(priceOn(saved, store.today)).toBe(30000);
+    });
+
+    it('removes a quote, moving focus to the field for another', async () => {
+      await openRenewingToday();
+      button('Remove quote').click();
+      await settle();
+      expect(document.activeElement?.id).toBe('quote-amount');
+    });
+
+    it('adds a shop-around todo from the sheet, moving focus to the renewal', async () => {
+      await openRenewingToday();
+      button('Add a shop-around todo').click();
+      await settle();
+      expect(el('.renewal').textContent).toContain('Shopping around is on the todo list');
+      expect(document.activeElement?.id).toBe('renewal-heading');
+    });
+
+    it('moves focus to the quote field that is wrong', async () => {
+      el<HTMLButtonElement>(`#open-bill-${insurance}`).click();
+      await settle();
+      await type('#quote-amount', '652');
+      await type('#quote-from', '');
+      button('Add quote').click();
+      await settle();
+      expect(el('#quote-from-error').textContent).toContain('the new price starts');
+      expect(document.activeElement?.id).toBe('quote-from');
+    });
+
+    it('keeps the provider it switched from', async () => {
+      el<HTMLButtonElement>(`#open-bill-${insurance}`).click();
+      await settle();
+      expect(page().querySelector('#bill-switched-on')).toBeNull();
+      await type('#bill-provider', 'Aviva');
+      await type('#bill-switched-on', '2026-11-01');
+      el<HTMLFormElement>('dialog.bill-sheet form').requestSubmit();
+      await settle();
+      expect(store.byId(insurance)).toMatchObject({
+        provider: 'Aviva',
+        pastProviders: [{ name: 'Admiral', from: null, to: '2026-11-01' }],
+      });
+      await vi.waitFor(() => expect(el<HTMLDialogElement>('dialog.bill-sheet').open).toBe(false));
+      el<HTMLButtonElement>(`#open-bill-${insurance}`).click();
+      await settle();
+      expect(all('#bill-providers-heading + ul li')).toEqual([
+        'Admiral to 1 Nov 2026',
+        'Aviva since 1 Nov 2026',
+      ]);
+    });
   });
 });

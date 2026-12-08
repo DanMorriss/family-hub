@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { testBill } from '../testing/bills';
+import { addDays, parseIsoDate } from './date-utils';
 import { BillStore } from './bill-store';
 import { TodoStore } from './todo-store';
 
@@ -68,6 +69,59 @@ describe('BillStore', () => {
     expect(store.paymentsOf(bill.id)[0].paidOn).toBe(store.today);
     todos.removeDone();
     expect(store.occurrence(bill, due).paid).toBe(true);
+  });
+
+  it('renews on a quote, and can be put back as it was', () => {
+    const bill = store.add({
+      ...draft,
+      frequency: 'yearly',
+      contractEnd: '2027-01-02',
+      prices: [{ from: null, amount: 54000 }],
+    });
+    store.setQuote(bill, { amount: 65200, renewsOn: '2027-01-02' });
+    const was = store.acceptQuote(store.byId(bill.id)!);
+    expect(store.byId(bill.id)).toMatchObject({
+      prices: [
+        { from: null, amount: 54000 },
+        { from: '2027-01-02', amount: 65200 },
+      ],
+      contractEnd: '2028-01-02',
+      quote: null,
+    });
+    const accepted = store.byId(bill.id)!;
+    store.update(bill.id, { ...accepted, notes: 'Changed since' });
+    store.undoAccept(was);
+    expect(store.byId(bill.id)).toMatchObject({
+      prices: [{ from: null, amount: 54000 }],
+      contractEnd: '2027-01-02',
+      quote: { amount: 65200 },
+      notes: 'Changed since',
+    });
+  });
+
+  const day = (iso: string) =>
+    new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(parseIsoDate(iso));
+
+  it('adds one todo to shop around before a renewal, saying when to give notice', () => {
+    const renews = addDays(store.today, 40);
+    const bill = store.add({ ...draft, contractEnd: renews, noticeDays: 30 });
+    expect(store.shopTodo(bill, renews)).toBeNull();
+    const id = store.addShopTodo(bill, renews);
+    expect(store.shopTodo(bill, renews)).toBe(id);
+    expect(todos.byId(id)).toMatchObject({
+      title: `Shop around for Window cleaner before ${day(addDays(renews, -30))}`,
+      body: `Renews on ${day(renews)}. To leave, give notice by ${day(addDays(renews, -30))}.`,
+    });
+  });
+
+  it('leaves a notice deadline that has passed out of the shop-around todo', () => {
+    const renews = addDays(store.today, 10);
+    const bill = store.add({ ...draft, contractEnd: renews, noticeDays: 30 });
+    const id = store.addShopTodo(bill, renews);
+    expect(todos.byId(id)).toMatchObject({
+      title: `Shop around for Window cleaner before ${day(renews)}`,
+      body: `Renews on ${day(renews)}.`,
+    });
   });
 
   it('records what a bill that varies actually cost', () => {

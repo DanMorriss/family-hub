@@ -49,6 +49,23 @@ describe('bill form', () => {
     expect(toBill(moved, bill, feb)).toMatchObject({ due: '2026-02-15', scheduleFrom: feb });
   });
 
+  it('keeps the provider it switched from, with when, and drops its quote', () => {
+    const bill = testBill({
+      provider: 'Admiral',
+      quote: { amount: 65200, renewsOn: '2027-01-02' },
+    });
+    const switched = { ...toDraft(bill, TODAY), provider: 'Aviva', switchedOn: '2027-01-02' };
+    expect(toBill(switched, bill, TODAY)).toMatchObject({
+      provider: 'Aviva',
+      providerSince: '2027-01-02',
+      pastProviders: [{ name: 'Admiral', from: null, to: '2027-01-02' }],
+      quote: null,
+    });
+    // Anything else leaves the history and quote as they are
+    const notes = toBill({ ...toDraft(bill, TODAY), notes: 'Paperless' }, bill, TODAY);
+    expect('pastProviders' in notes || 'quote' in notes).toBe(false);
+  });
+
   it('shows a bill as it is now, due next on its next day', () => {
     const bill = testBill({ due: '2026-01-15', exitFee: 2550 });
     expect(toDraft(bill, TODAY)).toMatchObject({

@@ -35,8 +35,8 @@ export type OccurrenceOf = (bill: Bill, due: string) => Occurrence;
 
 export type AttentionItem =
   | { kind: 'pay'; date: string; bill: Bill; occurrence: Occurrence; overdue: boolean }
-  | { kind: 'renewal'; date: string; bill: Bill }
-  | { kind: 'notice'; date: string; bill: Bill };
+  | { kind: 'renewal'; date: string; bill: Bill; renewsOn: string }
+  | { kind: 'notice'; date: string; bill: Bill; renewsOn: string };
 
 const within = (date: string | null, from: string, to: string) =>
   date !== null && date >= from && date <= to;
@@ -65,11 +65,11 @@ export function attentionItems(
     }
     const renews = renewalDate(bill, today);
     if (within(renews, today, addDays(today, RENEWAL_SOON_DAYS))) {
-      items.push({ kind: 'renewal', date: renews!, bill });
+      items.push({ kind: 'renewal', date: renews!, bill, renewsOn: renews! });
     }
     const notice = noticeDeadline(bill);
     if (within(notice, today, addDays(today, NOTICE_SOON_DAYS))) {
-      items.push({ kind: 'notice', date: notice!, bill });
+      items.push({ kind: 'notice', date: notice!, bill, renewsOn: bill.contractEnd! });
     }
   }
   return items.sort((a, b) => a.date.localeCompare(b.date));

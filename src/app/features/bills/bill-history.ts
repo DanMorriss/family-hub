@@ -80,6 +80,30 @@ const COMING = 2;
       }
     </section>
 
+    @if (b.pastProviders?.length) {
+      <section class="sheet-group" aria-labelledby="bill-providers-heading">
+        <h3 id="bill-providers-heading">Providers</h3>
+        <ul class="prices">
+          @for (p of b.pastProviders; track $index) {
+            <li>
+              <span class="payment-amount">{{ p.name }}</span>
+              <span class="muted">
+                &ngsp;
+                @if (p.from) {
+                  {{ p.from | date: 'd MMM y' }}
+                }
+                to {{ p.to | date: 'd MMM y' }}
+              </span>
+            </li>
+          }
+          <li>
+            <span class="payment-amount">{{ b.provider }}</span>
+            <span class="muted">&ngsp;since {{ b.providerSince | date: 'd MMM y' }}</span>
+          </li>
+        </ul>
+      </section>
+    }
+
     <section class="sheet-group" aria-labelledby="bill-prices-heading">
       <h3 id="bill-prices-heading">Price history</h3>
       <ul class="prices">

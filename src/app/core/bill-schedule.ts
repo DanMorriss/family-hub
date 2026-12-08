@@ -1,4 +1,4 @@
-import { Bill, BillFrequency, Payday } from './bill-models';
+import { Bill, BillFrequency, BillPrice, Payday } from './bill-models';
 import { addDays, addMonths, daysBetween, parseIsoDate, toIsoDate } from './date-utils';
 
 const MONTHS_APART: Record<Exclude<BillFrequency, 'weekly'>, number> = {
@@ -47,6 +47,30 @@ export function priceOn(bill: Bill, date: string): number {
     if (price.from === null || price.from <= date) amount = price.amount;
   }
   return amount;
+}
+
+/** Its prices with a new one from a day on, replacing any set to start on or after it. */
+export function withPrice(bill: Bill, amount: number, from: string): BillPrice[] {
+  if (amount === priceOn(bill, from)) return bill.prices;
+  const before = bill.prices.filter((p) => p.from === null || p.from < from);
+  return [...before, { from, amount }];
+}
+
+/** A renewal quote against the price before it: the change each time it's paid. */
+export function quoteChange(bill: Bill): { before: number; change: number } | null {
+  if (!bill.quote) return null;
+  const before = priceOn(bill, addDays(bill.quote.renewsOn, -1));
+  return { before, change: bill.quote.amount - before };
+}
+
+/**
+ * When the contract ends once renewed on its quote: a minimum term, or a year, from the
+ * renewal. One that already ends after the renewal stays as it is.
+ */
+export function nextTermEnd(bill: Bill): string | null {
+  const { contractEnd, quote } = bill;
+  if (!contractEnd || !quote || contractEnd > quote.renewsOn) return contractEnd;
+  return addMonths(quote.renewsOn, bill.minimumTermMonths || 12);
 }
 
 /** Whether it was being paid on that day: its contract had started, if it has a start. */

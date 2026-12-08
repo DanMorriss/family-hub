@@ -69,6 +69,8 @@ Rules for coding agents are in `CLAUDE.md`. `.claude/hooks/guard-git.mjs` stops 
 - **Paid or not:** a bill taken automatically counts as paid on its due day. One paid by hand shows **Needs paying** from 3 days before it's due until someone ticks it off, for up to 90 days back, though not for days before it was added.
 - **Linked todos:** **Add as a todo** makes one such as "Pay Water £42.00 by 9 Dec", for the bill's person. Everyone sees todos, so it leaves out the account number. Ticking off the todo, or the payment, ticks off the other; a todo ticked off on a child's device marks the payment paid at an adult's next sync. A done todo can then be deleted and the payment stays paid.
 - **Prices:** changing a bill's amount asks from when, and keeps the old price, so the sheet shows each price with its change. A bill whose amount varies (energy) records what each payment actually was.
+- **Renewals** (`features/bills/bill-renewal.ts`): a bill with a contract end, or a yearly one, shows when it renews in its sheet. A renewal quote goes in there, with the day it starts, and sits next to the price now, such as "+£112.00 (+21%) on £540.00 now", in the sheet and in **Needs attention**. Accepting it, in the sheet or in **Needs attention**, sets the new price from that day and runs the contract a minimum term, or a year, from the renewal; Undo puts back the price, contract end and quote, keeping anything else changed since. **Shop around** adds a todo such as "Shop around for Car insurance before 21 Dec", by the notice deadline if that's still ahead and comes first, for the bill's person; once it's on the todo list the offer goes.
+- **Switching provider:** changing a bill's provider asks from when, and keeps the one before with its dates, so the sheet lists them, such as "Admiral to 1 Nov 2025" and "Aviva since 1 Nov 2025". The bill keeps its payments and prices, and any quote from the old provider is dropped.
 - **The page:** bills by category, A to Z, with each category's monthly cost; categories can be renamed. Beside them (above them on a phone): **Needs attention** (bills to pay by hand, renewals within 4 weeks and notice deadlines within a week, `core/bill-summary.ts`), **What goes out** (a month and a year, the change since a year ago, the biggest rises, and a bar for each category), and **Until payday**, from the last payday to the next. Payday is the household's: a day of the month, or the last working day, moved back to the Friday when it falls on a weekend.
 - **Adults only:** each member of a household is an adult or a child (`household_members.adult`). Whoever starts a household is an adult; whoever joins is a child until an adult changes that under Sharing in Settings, where joining warns that it deletes the bills on that device. No one can stop being an adult themselves, so there's always one; when the last one leaves, whoever has been in the household longest becomes one. Each sync hears from the server whether the device is an adult's, so a change made on another phone shows at the next sync. The server sends bill records (`bill`, `bill-payment`, `bill-setting`) only to adults and drops any a child sends, and a child's device clears any it has (`ADULT_KINDS` in `core/synced-collection.ts`). Without signing in, the bills are just this device's.
 
@@ -135,7 +137,7 @@ src/app/
     day-notes.ts        a note per day
     todo-store.ts       todos; todo-categories.ts, family.ts; todo-groups.ts (sections and filters)
     bill-store.ts       bills, their payments and payday; bill-models.ts
-    bill-schedule.ts    due dates, prices on a day, renewals, payday; bill-summary.ts (totals, attention)
+    bill-schedule.ts    due dates, prices on a day, renewals and quotes, payday; bill-summary.ts (totals, attention)
     money.ts            pence as pounds, and back
     rank.ts             order by a number per record, for drag and drop
     shopping-list.service.ts  builds the list from plan + recipes
@@ -147,7 +149,7 @@ src/app/
     recipes/            list, detail, form (Signal Forms), cook mode, ingredient list
     shopping/           shopping list, aisle picker
     todos/              todos page, filters, todo row, todo sheet
-    bills/              bills page, bill row and sheet, attention, overview, payday
+    bills/              bills page, bill row and sheet, renewal, attention, overview, payday
     settings/           settings: family, todo categories, sharing
     sharing/            sign in, start or join a household, who's an adult (a section of Settings)
   sync/                 the Supabase backend and project (supabase-project.ts), sync rounds, account state
@@ -164,13 +166,7 @@ Everything above is built. Planned next:
 
 ### Bills
 
-The first stage (bills, totals, needs paying, linked todos and adults only) is built: see **Bills** above. Still to come:
-
-**Stage 2: renewals**
-
-- Each renewal quote is set next to last year's price, e.g. "+£112 (+18%)".
-- A reminder comes before the renewal date and before the notice period ends, with an offer to add a "shop around" todo.
-- Switching provider keeps the bill and its history, e.g. "Car insurance: Admiral 2024, Aviva 2025".
+The first two stages (bills, totals, needs paying, linked todos and adults only; then renewals, quotes and switching provider) are built: see **Bills** above. Still to come:
 
 **Stage 3: emails from providers**
 
