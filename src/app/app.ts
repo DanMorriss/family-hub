@@ -62,7 +62,7 @@ const COG =
     <a class="skip-link" href="#main">Skip to main content</a>
     <header class="site-header">
       <div class="container header-inner">
-        <a class="brand" routerLink="/planner">Meal Planner</a>
+        <a class="brand" routerLink="/planner">Family Hub</a>
         <div class="header-end">
           <!-- At the top on wide screens; a tab bar at the bottom on phones (styles.css) -->
           <nav aria-label="Main">

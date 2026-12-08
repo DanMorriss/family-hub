@@ -1,4 +1,4 @@
--- Meal Planner's server side, in Supabase. Run it in the project's SQL editor. It's safe to run
+-- Family Hub's server side, in Supabase. Run it in the project's SQL editor. It's safe to run
 -- again: it replaces what it made. Based on Loop Workouts' sync, but records belong to a
 -- household (everyone in it reads and writes the same recipes, plan and shopping list) rather
 -- than to one account.
