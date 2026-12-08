@@ -451,6 +451,24 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       await expectNoViolations(page());
     });
 
+    it('bill sheet, every few weeks with a wrong number', async () => {
+      await visit('/bills');
+      page().querySelector<HTMLButtonElement>('.empty-state button')!.click();
+      await fixture.whenStable();
+      const select = page().querySelector<HTMLSelectElement>('#bill-frequency')!;
+      select.value = 'weeks';
+      select.dispatchEvent(new Event('input'));
+      select.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+      const every = page().querySelector<HTMLInputElement>('#bill-every')!;
+      every.value = '99';
+      every.dispatchEvent(new Event('input'));
+      page().querySelector<HTMLFormElement>('dialog.bill-sheet form')!.requestSubmit();
+      await fixture.whenStable();
+      expect(page().querySelector('#bill-every-error')).not.toBeNull();
+      await expectNoViolations(page());
+    });
+
     function seedRenewal(quote: boolean): string {
       const bills = TestBed.inject(BillStore);
       const { id: _id, createdAt: _c, updatedAt: _u, ...base } = testBill({ due: bills.today });

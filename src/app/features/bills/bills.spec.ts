@@ -88,6 +88,30 @@ describe('Bills page', () => {
     expect(all('.bill-section h2 ')).toContain('Subscriptions £10.99 a month');
   });
 
+  it('takes a bill every few months, saying which day it falls on', async () => {
+    el<HTMLButtonElement>(`#open-bill-${idOf('Broadband')}`).click();
+    await settle();
+    expect(page().querySelector('#bill-every')).toBeNull();
+    await type('#bill-due', '2027-01-31');
+    expect(el('#bill-schedule').textContent).toContain('Monthly, on the 31st (or the last day)');
+
+    await p.choose('#bill-frequency', 'Every few months');
+    await type('#bill-every', '1');
+    el<HTMLFormElement>('dialog.bill-sheet form').requestSubmit();
+    await settle();
+    expect(el('#bill-every-error').textContent).toContain('from 2 to 24');
+    expect(document.activeElement?.id).toBe('bill-every');
+
+    await type('#bill-every', '2');
+    expect(el('#bill-schedule').textContent).toContain('Every 2 months, on the 31st');
+    el<HTMLFormElement>('dialog.bill-sheet form').requestSubmit();
+    await settle();
+    expect(store.byId(idOf('Broadband'))).toMatchObject({ frequency: 'monthly', everyMonths: 2 });
+    const row = el(`#open-bill-${idOf('Broadband')}`).closest('li')!.textContent;
+    expect(row).toContain('Every 2 months, on the 31st');
+    expect(row).not.toContain('last day');
+  });
+
   it('offers the categories in use, or a new one typed in', async () => {
     el<HTMLButtonElement>(`#open-bill-${idOf('Broadband')}`).click();
     await settle();

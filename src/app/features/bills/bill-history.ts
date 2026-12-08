@@ -13,7 +13,7 @@ import { Bill } from '../../core/bill-models';
 import { dueDatesBetween } from '../../core/bill-schedule';
 import { BillStore } from '../../core/bill-store';
 import { Occurrence } from '../../core/bill-summary';
-import { addDays } from '../../core/date-utils';
+import { addDays, addMonths } from '../../core/date-utils';
 import { parsePounds, poundsForInput } from '../../core/money';
 import { PoundsPipe } from './pounds.pipe';
 
@@ -136,8 +136,9 @@ export class BillHistory {
 
   protected readonly occurrences = computed<Occurrence[]>(() => {
     const bill = this.bill();
-    const past = dueDatesBetween(bill, addDays(this.today, -400), this.today).slice(-PAST);
-    const coming = dueDatesBetween(bill, addDays(this.today, 1), addDays(this.today, 400));
+    // Two years either way, so a bill every 24 months has one
+    const past = dueDatesBetween(bill, addMonths(this.today, -25), this.today).slice(-PAST);
+    const coming = dueDatesBetween(bill, addDays(this.today, 1), addMonths(this.today, 25));
     return [...coming.slice(0, COMING).reverse(), ...past.reverse()].map((due) =>
       this.store.occurrence(bill, due),
     );

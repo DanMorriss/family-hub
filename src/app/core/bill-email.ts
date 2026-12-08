@@ -218,9 +218,11 @@ export const PERIOD_FREQUENCY: Record<PricePeriod, BillFrequency> = {
 /** A price paid this often, as paid as often as the bill is. */
 export function priceFor(bill: Bill, amount: number, per: PricePeriod): number {
   const frequency = PERIOD_FREQUENCY[per];
-  if (frequency === bill.frequency) return amount;
-  const monthly = monthlyCost(amount, frequency);
-  return Math.round(monthly / monthlyCost(1, bill.frequency));
+  if (frequency === bill.frequency && monthlyCost(1, bill) === monthlyCost(1, { frequency })) {
+    return amount;
+  }
+  const monthly = monthlyCost(amount, { frequency });
+  return Math.round(monthly / monthlyCost(1, bill));
 }
 
 /** A change an email suggests making to its bill, for someone to make or not. */

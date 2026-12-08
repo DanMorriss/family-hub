@@ -10,9 +10,12 @@ import {
   priceOn,
   quoteChange,
   renewalDate,
+  scheduleLabel,
   withPrice,
 } from './bill-schedule';
 import { addMonths, daysBetween } from './date-utils';
+
+const TODAY = '2026-12-08';
 
 describe('bill schedule', () => {
   it('adds months, keeping to the end of a shorter month', () => {
@@ -108,9 +111,58 @@ describe('bill schedule', () => {
   });
 
   it('spreads costs over an average month', () => {
-    expect(monthlyCost(1200, 'weekly')).toBe(5200);
-    expect(monthlyCost(3000, 'quarterly')).toBe(1000);
-    expect(monthlyCost(60000, 'yearly')).toBe(5000);
+    expect(monthlyCost(1200, { frequency: 'weekly' })).toBe(5200);
+    expect(monthlyCost(1200, { frequency: 'weekly', everyWeeks: 2 })).toBe(2600);
+    expect(monthlyCost(3000, { frequency: 'quarterly' })).toBe(1000);
+    expect(monthlyCost(3000, { frequency: 'monthly', everyMonths: 6 })).toBe(500);
+    expect(monthlyCost(60000, { frequency: 'yearly' })).toBe(5000);
+  });
+
+  it('counts bills every few weeks or months', () => {
+    const fortnightly = testBill({ frequency: 'weekly', everyWeeks: 2, due: '2026-12-04' });
+    expect(dueDatesBetween(fortnightly, '2026-11-01', '2026-12-31')).toEqual([
+      '2026-11-06',
+      '2026-11-20',
+      '2026-12-04',
+      '2026-12-18',
+    ]);
+    const twoMonthly = testBill({ everyMonths: 2, due: '2026-03-31' });
+    expect(dueDatesBetween(twoMonthly, '2026-01-01', '2026-08-31')).toEqual([
+      '2026-01-31',
+      '2026-03-31',
+      '2026-05-31',
+      '2026-07-31',
+    ]);
+    expect(nextDue(twoMonthly, '2026-04-01')).toBe('2026-05-31');
+    const biennial = testBill({ everyMonths: 24, due: '2025-06-01' });
+    expect(nextDue(biennial, '2026-12-08')).toBe('2027-06-01');
+    const yearly = testBill({ frequency: 'weekly', everyWeeks: 52, due: '2026-01-06' });
+    expect(nextDue(yearly, '2026-01-07')).toBe('2027-01-05');
+    // A count left from another frequency, or one that makes no sense, counts as every one
+    expect(nextDue(testBill({ everyWeeks: 2, due: '2026-12-15' }), TODAY)).toBe('2026-12-15');
+    expect(
+      nextDue(testBill({ frequency: 'weekly', everyWeeks: -1, due: '2026-12-10' }), TODAY),
+    ).toBe('2026-12-10');
+  });
+
+  it('says how often a bill is paid, and on which day of the month', () => {
+    expect(scheduleLabel({ frequency: 'weekly' }, '2026-12-04')).toBe('Weekly');
+    expect(scheduleLabel({ frequency: 'weekly', everyWeeks: 2 }, '2026-12-04')).toBe(
+      'Every 2 weeks',
+    );
+    expect(scheduleLabel({ frequency: 'monthly' }, '2026-12-01')).toBe('Monthly, on the 1st');
+    expect(scheduleLabel({ frequency: 'monthly' }, '2026-12-22')).toBe('Monthly, on the 22nd');
+    expect(scheduleLabel({ frequency: 'monthly' }, '2026-12-13')).toBe('Monthly, on the 13th');
+    expect(scheduleLabel({ frequency: 'quarterly' }, '2026-12-03')).toBe(
+      'Every 3 months, on the 3rd',
+    );
+    expect(scheduleLabel({ frequency: 'monthly', everyMonths: 2 }, '2026-12-31')).toBe(
+      'Every 2 months, on the 31st (or the last day)',
+    );
+    expect(scheduleLabel({ frequency: 'monthly' }, '2026-12-30', true)).toBe(
+      'Monthly, on the 30th',
+    );
+    expect(scheduleLabel({ frequency: 'yearly' }, '2026-12-04')).toBe('Yearly');
   });
 
   it('knows when a bill renews and when notice must be given by', () => {

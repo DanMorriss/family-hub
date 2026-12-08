@@ -1,13 +1,5 @@
 /** How often a bill is paid. */
-export const BILL_FREQUENCIES = ['weekly', 'monthly', 'quarterly', 'yearly'] as const;
-export type BillFrequency = (typeof BILL_FREQUENCIES)[number];
-
-export const FREQUENCY_LABELS: Record<BillFrequency, string> = {
-  weekly: 'Weekly',
-  monthly: 'Monthly',
-  quarterly: 'Every 3 months',
-  yearly: 'Yearly',
-};
+export type BillFrequency = 'weekly' | 'monthly' | 'quarterly' | 'yearly';
 
 /** How a bill is paid. All but `manual` are taken without anyone doing anything. */
 export const PAYMENT_METHODS = ['direct-debit', 'standing-order', 'card', 'manual'] as const;
@@ -77,6 +69,14 @@ export interface Bill {
   /** Free text: one of SUGGESTED_BILL_CATEGORIES or the household's own. */
   category: string;
   frequency: BillFrequency;
+  /**
+   * For a weekly bill paid every 2 or more weeks, how many; and for a monthly bill, months.
+   * Missing when it's every one. Each is read only with its own frequency, so one an older
+   * version of the app leaves behind, changing the frequency, doesn't count for the other.
+   * (An older version reads them as every one.)
+   */
+  everyWeeks?: number;
+  everyMonths?: number;
   /** A day it's due (yyyy-mm-dd); the others follow from it, before and after. */
   due: string;
   /**

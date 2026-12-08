@@ -12,14 +12,12 @@ import {
 } from '@angular/core';
 import { FormField, form, submit } from '@angular/forms/signals';
 import {
-  BILL_FREQUENCIES,
   Bill,
-  FREQUENCY_LABELS,
   METHOD_LABELS,
   PAYMENT_METHODS,
   SUGGESTED_BILL_CATEGORIES,
 } from '../../core/bill-models';
-import { priceOn, renewalDate } from '../../core/bill-schedule';
+import { priceOn, renewalDate, scheduleLabel } from '../../core/bill-schedule';
 import { BillStore } from '../../core/bill-store';
 import { Family } from '../../core/family';
 import { parsePounds } from '../../core/money';
@@ -28,7 +26,18 @@ import { BillHistory } from './bill-history';
 import { BillRenewal } from './bill-renewal';
 import { ChoiceField } from './choice-field';
 import { BillEmailList } from './bill-email-list';
-import { BillFromEmail, Draft, billSchema, switchesProvider, toBill, toDraft } from './bill-draft';
+import {
+  BillFromEmail,
+  Draft,
+  HOW_OFTEN,
+  HOW_OFTEN_LABELS,
+  MOST_APART,
+  billSchema,
+  scheduleOf,
+  switchesProvider,
+  toBill,
+  toDraft,
+} from './bill-draft';
 
 /**
  * What the sheet is for: a bill to change, a new one (in a category, or none, perhaps as an
@@ -55,8 +64,9 @@ export class BillSheet {
   private readonly formEl = viewChild.required<ElementRef<HTMLElement>>('formEl');
   private readonly injector = inject(Injector);
 
-  protected readonly frequencies = BILL_FREQUENCIES;
-  protected readonly frequencyLabels = FREQUENCY_LABELS;
+  protected readonly howOften = HOW_OFTEN;
+  protected readonly howOftenLabels = HOW_OFTEN_LABELS;
+  protected readonly mostApart = MOST_APART;
   protected readonly methods = PAYMENT_METHODS;
   protected readonly methodLabels = METHOD_LABELS;
   /** The suggestions and every category in use, for the category field to offer. */
@@ -88,6 +98,21 @@ export class BillSheet {
     },
   });
   protected readonly f = form(this.model, billSchema);
+
+  /** Weeks or months, when it's every few. */
+  protected readonly apart = computed(() => {
+    const often = this.model().frequency;
+    return often === 'weeks' || often === 'months' ? often : null;
+  });
+
+  /** Which day of the month it falls on, for a bill paid by the month or months. */
+  protected readonly schedule = computed(() => {
+    const draft = this.model();
+    const schedule = scheduleOf(draft);
+    const byMonth = schedule.frequency !== 'weekly' && schedule.frequency !== 'yearly';
+    const fine = byMonth && this.f.due().valid() && this.f.every().valid();
+    return fine ? scheduleLabel(schedule, draft.due) : null;
+  });
 
   /** When it renews, if it does: then there's a quote to compare, and shopping around. */
   protected readonly renews = computed(() => {

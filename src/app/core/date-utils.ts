@@ -53,3 +53,11 @@ const DAY_MONTH_YEAR = new Intl.DateTimeFormat('en-GB', {
 export function shortDate(iso: string, withYear = false): string {
   return (withYear ? DAY_MONTH_YEAR : DAY_MONTH).format(parseIsoDate(iso));
 }
+
+const ORDINAL = new Intl.PluralRules('en-GB', { type: 'ordinal' });
+const SUFFIX: Record<string, string> = { one: 'st', two: 'nd', few: 'rd', other: 'th' };
+
+/** 1st, 2nd, 3rd, 4th…, as for a day of the month. */
+export function ordinal(n: number): string {
+  return `${n}${SUFFIX[ORDINAL.select(n)]}`;
+}

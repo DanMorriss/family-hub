@@ -1,17 +1,39 @@
-import { maxLength, pattern, required, schema } from '@angular/forms/signals';
+import { maxLength, pattern, required, schema, validate } from '@angular/forms/signals';
 import {
   BILL_NAME_MAX,
   BILL_TEXT_MAX,
   Bill,
-  BillFrequency,
   BillPrice,
   PaymentMethod,
 } from '../../core/bill-models';
 import { BillEmail } from '../../core/bill-email-models';
 import { EmailReading, PERIOD_FREQUENCY } from '../../core/bill-email';
-import { dueDatesBetween, nextDue, priceOn, withPrice } from '../../core/bill-schedule';
+import {
+  Schedule,
+  dueDatesBetween,
+  monthlyCost,
+  nextDue,
+  priceOn,
+  withPrice,
+} from '../../core/bill-schedule';
 import { BillDraft } from '../../core/bill-store';
 import { POUNDS_PATTERN, parsePounds, poundsForInput } from '../../core/money';
+
+/** The How often choices: a bill's frequencies, and every few weeks or months. */
+export const HOW_OFTEN = ['weekly', 'weeks', 'monthly', 'months', 'quarterly', 'yearly'] as const;
+export type HowOften = (typeof HOW_OFTEN)[number];
+
+export const HOW_OFTEN_LABELS: Record<HowOften, string> = {
+  weekly: 'Weekly',
+  weeks: 'Every few weeks',
+  monthly: 'Monthly',
+  months: 'Every few months',
+  quarterly: 'Every 3 months',
+  yearly: 'Yearly',
+};
+
+/** The most weeks or months apart. */
+export const MOST_APART: Record<'weeks' | 'months', number> = { weeks: 52, months: 24 };
 
 /** The bill form, as typed: numbers and amounts as text, '' for none. */
 export interface Draft {
@@ -24,7 +46,9 @@ export interface Draft {
   /** When it moved to a new provider. */
   switchedOn: string;
   varies: boolean;
-  frequency: BillFrequency;
+  frequency: HowOften;
+  /** How many weeks or months apart, for every few. */
+  every: string;
   due: string;
   method: PaymentMethod;
   accountUrl: string;
@@ -52,6 +76,13 @@ export const billSchema = schema<Draft>((p) => {
   maxLength(p.category, BILL_NAME_MAX);
   required(p.amount, { message: 'Enter how much it is.' });
   pattern(p.amount, POUNDS_PATTERN, { message: AMOUNT_MESSAGE });
+  validate(p.every, ({ value, valueOf }) => {
+    const often = valueOf(p.frequency);
+    if (often !== 'weeks' && often !== 'months') return undefined;
+    const n = Number(value());
+    if (/^\s*\d+\s*$/.test(value()) && n >= 2 && n <= MOST_APART[often]) return undefined;
+    return { kind: 'every', message: `Enter a number of ${often} from 2 to ${MOST_APART[often]}.` };
+  });
   required(p.due, { message: 'Choose when it’s next due.' });
   pattern(p.accountUrl, WEB_ADDRESS, { message: 'Enter a web address, like example.com/account.' });
   maxLength(p.accountUrl, 2000);
@@ -80,6 +111,7 @@ export function toDraft(bill: Bill | null, today: string): Draft {
       switchedOn: today,
       varies: false,
       frequency: 'monthly',
+      every: '2',
       due: today,
       method: 'direct-debit',
       accountUrl: '',
@@ -103,7 +135,7 @@ export function toDraft(bill: Bill | null, today: string): Draft {
     priceFrom: today,
     switchedOn: today,
     varies: bill.varies,
-    frequency: bill.frequency,
+    ...howOftenOf(bill),
     due: nextDue(bill, today) ?? bill.due,
     method: bill.method,
     accountUrl: bill.accountUrl,
@@ -133,13 +165,43 @@ export function pricesAfter(
   return bill ? withPrice(bill, amount, from || today) : [{ from: null, amount }];
 }
 
+/** How often a bill is paid, as the form shows it. */
+function howOftenOf(bill: Bill): { frequency: HowOften; every: string } {
+  const { frequency, everyWeeks = 1, everyMonths = 1 } = bill;
+  if (frequency === 'weekly' && everyWeeks > 1)
+    return { frequency: 'weeks', every: `${everyWeeks}` };
+  if (frequency === 'monthly' && everyMonths > 1)
+    return { frequency: 'months', every: `${everyMonths}` };
+  return { frequency, every: '2' };
+}
+
+/**
+ * How often, as the form says, as a bill keeps it: every 3 or 12 months is saved as quarterly
+ * or yearly, which older versions of the app understand. Every one has neither count, replacing
+ * any the bill had.
+ */
+export function scheduleOf(draft: Pick<Draft, 'frequency' | 'every'>): Schedule {
+  const n = Math.round(Number(draft.every)) || 1;
+  const none = { everyWeeks: undefined, everyMonths: undefined } as const;
+  if (draft.frequency === 'weeks') {
+    return { ...none, frequency: 'weekly', everyWeeks: n > 1 ? n : undefined };
+  }
+  if (draft.frequency !== 'months') return { ...none, frequency: draft.frequency };
+  if (n === 3) return { ...none, frequency: 'quarterly' };
+  if (n === 12) return { ...none, frequency: 'yearly' };
+  return { ...none, frequency: 'monthly', everyMonths: n > 1 ? n : undefined };
+}
+
 /**
  * Whether the bill is still due on the same days: the form shows its next due day, and saving
  * that back would move a bill due on the 31st to the 28th for good after February.
  */
 function sameSchedule(draft: Draft, bill: Bill): boolean {
+  const schedule = scheduleOf(draft);
   return (
-    draft.frequency === bill.frequency && dueDatesBetween(bill, draft.due, draft.due).length > 0
+    schedule.frequency === bill.frequency &&
+    monthlyCost(1, schedule) === monthlyCost(1, bill) &&
+    dueDatesBetween(bill, draft.due, draft.due).length > 0
   );
 }
 
@@ -189,7 +251,7 @@ export function toBill(draft: Draft, bill: Bill | null, today: string): BillDraf
     name: draft.name.trim(),
     provider: draft.provider.trim(),
     category: draft.category.trim(),
-    frequency: draft.frequency,
+    ...scheduleOf(draft),
     due: bill && unchanged ? bill.due : draft.due,
     scheduleFrom: bill && !unchanged ? today : (bill?.scheduleFrom ?? null),
     method: draft.method,

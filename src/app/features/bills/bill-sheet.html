@@ -58,6 +58,7 @@
 
     @let amountInvalid = f.amount().invalid() && f.amount().touched();
     @let dueInvalid = f.due().invalid() && f.due().touched();
+    @let everyInvalid = f.every().invalid() && f.every().touched();
     <div class="form-row">
       <div class="field">
         <label for="bill-amount">Amount (£)</label>
@@ -74,11 +75,27 @@
       <div class="field grow">
         <label for="bill-frequency">How often</label>
         <select id="bill-frequency" [formField]="f.frequency">
-          @for (frequency of frequencies; track frequency) {
-            <option [value]="frequency">{{ frequencyLabels[frequency] }}</option>
+          @for (often of howOften; track often) {
+            <option [value]="often">{{ howOftenLabels[often] }}</option>
           }
         </select>
       </div>
+      @if (apart(); as unit) {
+        <div class="field">
+          <label for="bill-every">
+            How many {{ unit }} <span class="muted">(2–{{ mostApart[unit] }})</span>
+          </label>
+          <input
+            id="bill-every"
+            class="number"
+            inputmode="numeric"
+            autocomplete="off"
+            [formField]="f.every"
+            [attr.aria-invalid]="everyInvalid"
+            [attr.aria-describedby]="everyInvalid ? 'bill-every-error' : null"
+          />
+        </div>
+      }
       <div class="field">
         <label for="bill-due">Next due</label>
         <input
@@ -86,12 +103,20 @@
           type="date"
           [formField]="f.due"
           [attr.aria-invalid]="dueInvalid"
-          [attr.aria-describedby]="dueInvalid ? 'bill-due-error' : null"
+          [attr.aria-describedby]="
+            dueInvalid ? 'bill-due-error' : schedule() ? 'bill-schedule' : null
+          "
         />
       </div>
     </div>
+    @if (schedule(); as schedule) {
+      <p id="bill-schedule" class="hint">{{ schedule }}</p>
+    }
     @if (amountInvalid) {
       <p id="bill-amount-error" class="error">{{ f.amount().errors()[0].message }}</p>
+    }
+    @if (apart() && everyInvalid) {
+      <p id="bill-every-error" class="error">{{ f.every().errors()[0].message }}</p>
     }
     @if (dueInvalid) {
       <p id="bill-due-error" class="error">{{ f.due().errors()[0].message }}</p>
