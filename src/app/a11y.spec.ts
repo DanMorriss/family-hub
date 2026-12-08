@@ -409,6 +409,59 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       await expectNoViolations(page());
     });
 
+    function seedRenewal(quote: boolean): string {
+      const bills = TestBed.inject(BillStore);
+      const { id: _id, createdAt: _c, updatedAt: _u, ...base } = testBill({ due: bills.today });
+      return bills.add({
+        ...base,
+        name: 'Car insurance',
+        provider: 'Aviva',
+        providerSince: '2025-11-01',
+        pastProviders: [{ name: 'Admiral', from: null, to: '2025-11-01' }],
+        category: 'Insurance',
+        frequency: 'yearly',
+        contractEnd: bills.today,
+        noticeDays: 0,
+        quote: quote ? { amount: 65200, renewsOn: bills.today } : null,
+      }).id;
+    }
+
+    it('bills, a renewal with a quote to accept and shopping around', async () => {
+      seedRenewal(true);
+      await visit('/bills');
+      expect(page().querySelector('app-bill-attention button.shop')).not.toBeNull();
+      expect(page().querySelector('app-bill-attention .rise')).not.toBeNull();
+      await expectNoViolations(page());
+    });
+
+    it('bill sheet, a renewal quote and the providers before', async () => {
+      const id = seedRenewal(true);
+      await visit('/bills');
+      page().querySelector<HTMLButtonElement>(`#open-bill-${id}`)!.click();
+      await fixture.whenStable();
+      expect(page().querySelector('#accept-quote')).not.toBeNull();
+      expect(page().querySelector('#bill-providers-heading')).not.toBeNull();
+      await expectNoViolations(page());
+    });
+
+    it('bill sheet, adding a renewal quote with an error and switching provider', async () => {
+      const id = seedRenewal(false);
+      await visit('/bills');
+      page().querySelector<HTMLButtonElement>(`#open-bill-${id}`)!.click();
+      await fixture.whenStable();
+      const quote = page().querySelector<HTMLInputElement>('#quote-amount')!;
+      quote.value = 'lots';
+      quote.dispatchEvent(new Event('input'));
+      quote.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      const provider = page().querySelector<HTMLInputElement>('#bill-provider')!;
+      provider.value = 'Direct Line';
+      provider.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      expect(page().querySelector('#quote-amount-error')).not.toBeNull();
+      expect(page().querySelector('#bill-switched-on')).not.toBeNull();
+      await expectNoViolations(page());
+    });
+
     it('bills, renaming a category', async () => {
       seedBills();
       await visit('/bills');

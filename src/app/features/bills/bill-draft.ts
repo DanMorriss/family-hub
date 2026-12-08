@@ -7,7 +7,7 @@ import {
   BillPrice,
   PaymentMethod,
 } from '../../core/bill-models';
-import { dueDatesBetween, nextDue, priceOn } from '../../core/bill-schedule';
+import { dueDatesBetween, nextDue, priceOn, withPrice } from '../../core/bill-schedule';
 import { BillDraft } from '../../core/bill-store';
 import { POUNDS_PATTERN, parsePounds, poundsForInput } from '../../core/money';
 
@@ -19,6 +19,8 @@ export interface Draft {
   amount: string;
   /** When a changed amount starts. */
   priceFrom: string;
+  /** When it moved to a new provider. */
+  switchedOn: string;
   varies: boolean;
   frequency: BillFrequency;
   due: string;
@@ -73,6 +75,7 @@ export function toDraft(bill: Bill | null, today: string): Draft {
       category: '',
       amount: '',
       priceFrom: today,
+      switchedOn: today,
       varies: false,
       frequency: 'monthly',
       due: today,
@@ -96,6 +99,7 @@ export function toDraft(bill: Bill | null, today: string): Draft {
     category: bill.category,
     amount: poundsForInput(priceOn(bill, today)),
     priceFrom: today,
+    switchedOn: today,
     varies: bill.varies,
     frequency: bill.frequency,
     due: nextDue(bill, today) ?? bill.due,
@@ -118,12 +122,13 @@ export function toDraft(bill: Bill | null, today: string): Draft {
  * The prices once saved: a new bill's from the start; a changed amount from the day given,
  * replacing any price set to start on or after it.
  */
-export function pricesAfter(bill: Bill | null, amount: number, from: string, today: string) {
-  if (!bill) return [{ from: null, amount }];
-  if (amount === priceOn(bill, from || today)) return bill.prices;
-  const start = from || today;
-  const before = bill.prices.filter((p: BillPrice) => p.from === null || p.from < start);
-  return [...before, { from: start, amount }];
+export function pricesAfter(
+  bill: Bill | null,
+  amount: number,
+  from: string,
+  today: string,
+): BillPrice[] {
+  return bill ? withPrice(bill, amount, from || today) : [{ from: null, amount }];
 }
 
 /**
@@ -136,11 +141,24 @@ function sameSchedule(draft: Draft, bill: Bill): boolean {
   );
 }
 
+/** Whether it's moving to another provider, which keeps the one it was with. */
+export const switchesProvider = (provider: string, bill: Bill | null): bill is Bill =>
+  !!bill?.provider && provider.trim() !== bill.provider;
+
+/** The providers it was with, once it switches: the old one up to the day given. */
+function switchedProvider(draft: Draft, bill: Bill, today: string): Partial<Bill> {
+  const on = draft.switchedOn || today;
+  const was = { name: bill.provider, from: bill.providerSince ?? null, to: on };
+  // The quote was the old provider's
+  return { pastProviders: [...(bill.pastProviders ?? []), was], providerSince: on, quote: null };
+}
+
 export function toBill(draft: Draft, bill: Bill | null, today: string): BillDraft {
   const amount = parsePounds(draft.amount) ?? 0;
   const url = draft.accountUrl.trim();
   const unchanged = bill !== null && sameSchedule(draft, bill);
   return {
+    ...(switchesProvider(draft.provider, bill) ? switchedProvider(draft, bill, today) : {}),
     name: draft.name.trim(),
     provider: draft.provider.trim(),
     category: draft.category.trim(),

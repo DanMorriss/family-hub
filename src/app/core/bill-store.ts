@@ -1,6 +1,6 @@
 import { Service, computed, inject } from '@angular/core';
-import { Bill, BillPayment, DEFAULT_PAYDAY, Payday, paymentId } from './bill-models';
-import { priceOn } from './bill-schedule';
+import { Bill, BillPayment, BillQuote, DEFAULT_PAYDAY, Payday, paymentId } from './bill-models';
+import { nextTermEnd, noticeDeadline, priceOn, withPrice } from './bill-schedule';
 import { Occurrence, PAY_SOON_DAYS, categoryOf } from './bill-summary';
 import { addDays, parseIsoDate, toIsoDate } from './date-utils';
 import { LocalRecords } from './local-records';
@@ -85,6 +85,61 @@ export class BillStore {
         .filter((b) => categoryOf(b) === from)
         .map((b) => ({ id: b.id, data: { ...b, category: name, updatedAt: now } })),
     );
+  }
+
+  /** Undoes accepting a quote: its prices, contract end and quote as they were, keeping any other change since. */
+  undoAccept(was: Bill): void {
+    const bill = this.byId(was.id);
+    if (!bill) return;
+    const { prices, contractEnd, quote } = was;
+    this.records.put(bill.id, { ...bill, prices, contractEnd, quote, updatedAt: this.local.now() });
+  }
+
+  /** Records the quote for its renewal, or drops it with null. */
+  setQuote(bill: Bill, quote: BillQuote | null): void {
+    this.records.put(bill.id, { ...bill, quote, updatedAt: this.local.now() });
+  }
+
+  /**
+   * Renews on the quote: its price from the renewal, and the contract (if it has an end) runs
+   * another term. Gives the bill as it was, for Undo.
+   */
+  acceptQuote(bill: Bill): Bill {
+    const { quote } = bill;
+    if (!quote) return bill;
+    this.records.put(bill.id, {
+      ...bill,
+      prices: withPrice(bill, quote.amount, quote.renewsOn),
+      contractEnd: nextTermEnd(bill),
+      quote: null,
+      updatedAt: this.local.now(),
+    });
+    return bill;
+  }
+
+  /** The todo to shop around before a renewal, if there is one. */
+  shopTodo(bill: Bill, renewsOn: string): string | null {
+    const key = `${bill.id}|${renewsOn}`;
+    return this.todos.todos().find((t) => t.billRenewal === key)?.id ?? null;
+  }
+
+  /** A todo to shop around before it renews, saying when notice must be given by, if it's ahead. */
+  addShopTodo(bill: Bill, renewsOn: string): string {
+    const deadline = noticeDeadline(bill);
+    const notice = deadline && deadline >= this.today && deadline < renewsOn ? deadline : null;
+    const day = (iso: string) => DAY_MONTH.format(parseIsoDate(iso));
+    const todo = this.todos.add({
+      title: `Shop around for ${bill.name} before ${day(notice ?? renewsOn)}`,
+      body:
+        `Renews on ${day(renewsOn)}.` + (notice ? ` To leave, give notice by ${day(notice)}.` : ''),
+      notes: '',
+      links: [],
+      categoryId: null,
+      assigneeId: bill.personId,
+      important: false,
+      billRenewal: `${bill.id}|${renewsOn}`,
+    });
+    return todo.id;
   }
 
   setPayday(payday: Payday): void {

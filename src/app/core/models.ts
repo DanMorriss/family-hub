@@ -145,6 +145,8 @@ export interface Todo {
   completedAt: number | null;
   /** The bill payment (`BillPayment`) it's for: ticking one off ticks off the other. */
   billPaymentId?: string;
+  /** The renewal it's for, as `${billId}|${renewal date}`: shopping around before it. */
+  billRenewal?: string;
 }
 
 export interface TodoCategory {

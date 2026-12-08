@@ -58,11 +58,6 @@ h3 {
   accent-color: var(--primary);
 }
 
-.rise {
-  color: var(--danger);
-  font-weight: 600;
-}
-
 .link-button {
   min-height: 2.75rem;
 }

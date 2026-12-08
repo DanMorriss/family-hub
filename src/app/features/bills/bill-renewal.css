@@ -1,0 +1,43 @@
+:host {
+  display: contents;
+}
+
+h3 {
+  font-size: 1rem;
+  margin: 0 0 0.25rem;
+}
+
+h3:focus {
+  outline: none;
+}
+
+h3:focus-visible {
+  outline: 3px solid var(--focus);
+}
+
+.quote {
+  margin: 0.25rem 0 0.5rem;
+}
+
+.actions {
+  margin-bottom: 0.5rem;
+}
+
+.actions .button,
+.form-row .button,
+.link-button {
+  min-height: 2.75rem;
+}
+
+.field {
+  margin-bottom: 0.5rem;
+}
+
+.money {
+  width: 7.5rem;
+}
+
+.form-row > .error {
+  flex-basis: 100%;
+  margin-bottom: 0.5rem;
+}

@@ -9,6 +9,14 @@ export function formatChange(pence: number): string {
   return sign + formatPounds(Math.abs(pence));
 }
 
+/** A change with how much it is of what it was: +£112.00 (+21%); from nothing, just the change. */
+export function formatChangeOf(pence: number, before: number): string {
+  if (!before) return formatChange(pence);
+  const percent = Math.round((pence / before) * 100);
+  const sign = percent > 0 ? '+' : percent < 0 ? '−' : '';
+  return `${formatChange(pence)} (${sign}${Math.abs(percent)}%)`;
+}
+
 /** Pounds as someone types them (84, 84.5, £1,084.50), or a typing mistake. */
 export const POUNDS_PATTERN = /^\s*£?\s*\d{1,3}(,?\d{3})*(\.\d{1,2})?\s*$/;
 

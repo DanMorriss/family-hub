@@ -32,7 +32,7 @@ export class TodoStore {
   }
 
   /** Adds it at the end of its category. */
-  add(draft: TodoDraft & Pick<Todo, 'billPaymentId'>): Todo {
+  add(draft: TodoDraft & Pick<Todo, 'billPaymentId' | 'billRenewal'>): Todo {
     const now = this.local.now();
     const todo: Todo = {
       ...draft,

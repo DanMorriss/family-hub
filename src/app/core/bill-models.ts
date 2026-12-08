@@ -39,6 +39,23 @@ export interface BillPrice {
   amount: number;
 }
 
+/** The price offered for the bill's next term, to compare before it renews. */
+export interface BillQuote {
+  /** In pence, each time it's paid (as the bill's price). */
+  amount: number;
+  /** The day the new price would start: the renewal. */
+  renewsOn: string;
+}
+
+/** A provider the bill was with before switching, and when. */
+export interface PastProvider {
+  name: string;
+  /** yyyy-mm-dd, or null for since before the bill was added. */
+  from: string | null;
+  /** The day it switched away. */
+  to: string;
+}
+
 /** Something the household pays again and again: a bill, a subscription or a renewal. */
 export interface Bill {
   id: string;
@@ -46,6 +63,12 @@ export interface Bill {
   name: string;
   /** Who it's paid to, e.g. Aviva. */
   provider: string;
+  /** When it switched to this provider; missing or null for since it was added. */
+  providerSince?: string | null;
+  /** Providers it was with before, oldest first. Missing on a bill that never switched. */
+  pastProviders?: PastProvider[];
+  /** The quote for its next term, until it's accepted or dropped. */
+  quote?: BillQuote | null;
   /** Free text: one of SUGGESTED_BILL_CATEGORIES or the household's own. */
   category: string;
   frequency: BillFrequency;

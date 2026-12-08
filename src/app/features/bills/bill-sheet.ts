@@ -19,13 +19,14 @@ import {
   PAYMENT_METHODS,
   SUGGESTED_BILL_CATEGORIES,
 } from '../../core/bill-models';
-import { priceOn } from '../../core/bill-schedule';
+import { priceOn, renewalDate } from '../../core/bill-schedule';
 import { BillStore } from '../../core/bill-store';
 import { Family } from '../../core/family';
 import { parsePounds } from '../../core/money';
 import { Sheet } from '../../shared/sheet';
 import { BillHistory } from './bill-history';
-import { Draft, billSchema, toBill, toDraft } from './bill-draft';
+import { BillRenewal } from './bill-renewal';
+import { Draft, billSchema, switchesProvider, toBill, toDraft } from './bill-draft';
 
 /** What the sheet is for: a bill to change, a new one (in a category, or none), or nothing. */
 export type BillSheetTarget = Bill | { newIn: string } | null;
@@ -33,7 +34,7 @@ export type BillSheetTarget = Bill | { newIn: string } | null;
 /** Adds a bill, or shows one to change or delete, with its prices and payments. */
 @Component({
   selector: 'app-bill-sheet',
-  imports: [BillHistory, FormField, Sheet],
+  imports: [BillHistory, BillRenewal, FormField, Sheet],
   templateUrl: './bill-sheet.html',
   styleUrl: './bill-sheet.css',
 })
@@ -79,12 +80,29 @@ export class BillSheet {
   });
   protected readonly f = form(this.model, billSchema);
 
+  /** When it renews, if it does: then there's a quote to compare, and shopping around. */
+  protected readonly renews = computed(() => {
+    const bill = this.existing();
+    return bill ? renewalDate(bill, this.store.today) : null;
+  });
+
+  /** It's moving to another provider, so ask from when. */
+  protected readonly providerChanged = computed(() =>
+    switchesProvider(this.model().provider, this.existing()),
+  );
+
   /** The amount is being changed, so ask from when. */
   protected readonly priceChanged = computed(() => {
     const bill = this.existing();
     const amount = parsePounds(this.model().amount);
     return !!bill && amount !== null && amount !== priceOn(bill, this.store.today);
   });
+
+  /** A quote accepted, or put back, in the sheet: the price and contract end follow, or Save would undo it. */
+  protected renewed(bill: Bill): void {
+    const { amount, contractEnd } = toDraft(bill, this.store.today);
+    this.model.update((draft) => ({ ...draft, amount, contractEnd }));
+  }
 
   protected async save(event: Event): Promise<void> {
     event.preventDefault();

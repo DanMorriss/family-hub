@@ -6,8 +6,11 @@ import {
   noticeDeadline,
   paydayIn,
   paydayPeriod,
+  nextTermEnd,
   priceOn,
+  quoteChange,
   renewalDate,
+  withPrice,
 } from './bill-schedule';
 import { addMonths, daysBetween } from './date-utils';
 
@@ -65,6 +68,43 @@ describe('bill schedule', () => {
     expect(priceOn(bill, '2026-04-01')).toBe(4500);
     expect(priceOn(bill, '2026-12-08')).toBe(4500);
     expect(priceOn(bill, '2027-02-01')).toBe(5200);
+  });
+
+  it('adds a price from a day, replacing any set to start on or after it', () => {
+    const bill = testBill({
+      prices: [
+        { from: null, amount: 4000 },
+        { from: '2027-01-01', amount: 4500 },
+      ],
+    });
+    expect(withPrice(bill, 4000, '2026-12-08')).toBe(bill.prices);
+    expect(withPrice(bill, 4200, '2026-12-01')).toEqual([
+      { from: null, amount: 4000 },
+      { from: '2026-12-01', amount: 4200 },
+    ]);
+  });
+
+  it('sets a renewal quote against the price before it', () => {
+    const bill = testBill({
+      frequency: 'yearly',
+      prices: [{ from: null, amount: 54000 }],
+      quote: { amount: 65200, renewsOn: '2027-01-02' },
+    });
+    expect(quoteChange(bill)).toEqual({ before: 54000, change: 11200 });
+    expect(quoteChange(testBill())).toBeNull();
+  });
+
+  it('runs a renewed contract another term, or a year, from the renewal', () => {
+    const quote = { amount: 65200, renewsOn: '2027-01-02' };
+    expect(nextTermEnd(testBill({ contractEnd: '2027-01-02', quote }))).toBe('2028-01-02');
+    expect(nextTermEnd(testBill({ contractEnd: '2027-01-02', minimumTermMonths: 24, quote }))).toBe(
+      '2029-01-02',
+    );
+    // Already moved on by hand: it stays
+    expect(nextTermEnd(testBill({ contractEnd: '2028-01-02', quote }))).toBe('2028-01-02');
+    // Ended before the renewal: a term from the renewal
+    expect(nextTermEnd(testBill({ contractEnd: '2026-12-20', quote }))).toBe('2028-01-02');
+    expect(nextTermEnd(testBill({ quote }))).toBeNull();
   });
 
   it('spreads costs over an average month', () => {
