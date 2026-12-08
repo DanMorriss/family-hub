@@ -1,6 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { MealPlanStore } from '../../core/meal-plan-store';
+import { RecipeStore } from '../../core/recipe-store';
 import { ShoppingListService } from '../../core/shopping-list.service';
+import { UndoService } from '../../shared/undo';
 import {
   FakeWakeLock,
   fakeWakeLock as installWakeLock,
@@ -14,8 +17,10 @@ describe('Shopping list', () => {
   let list: ShoppingListService;
   let wakeLock: FakeWakeLock | undefined;
 
-  async function render(): Promise<void> {
+  /** The page, with three extras, and anything else seed() sets up first. */
+  async function render(seed?: () => void): Promise<void> {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    seed?.();
     list = TestBed.inject(ShoppingListService);
     for (const name of ['Apples', 'Bananas', 'Carrots']) list.addManual(name, 'produce');
     fixture = TestBed.createComponent(ShoppingList);
@@ -193,6 +198,112 @@ describe('Shopping list', () => {
       expect(dialog().open).toBe(false);
       expect(aisleOf('Apples')).toBe('Fruit & veg');
       expect(document.activeElement).toBe(moveButton('Apples'));
+    });
+  });
+
+  describe('removing', () => {
+    beforeEach(() => render());
+
+    const button = (text: string) =>
+      [...page().querySelectorAll<HTMLButtonElement>('button')].find(
+        (b) => b.textContent?.replace(/\s+/g, ' ').trim() === text,
+      )!;
+
+    it('removes one item, with Undo', async () => {
+      button('Remove Bananas').click();
+      await settle();
+      expect(rows()).toEqual(['Apples', 'Carrots']);
+      const undo = TestBed.inject(UndoService);
+      expect(undo.offer()?.message).toBe('Removed Bananas.');
+      undo.undo();
+      await settle();
+      expect(rows()).toEqual(['Apples', 'Bananas', 'Carrots']);
+    });
+
+    it('removes the ticked items at once, and has no Print button', async () => {
+      expect(button('Remove ticked items').disabled).toBe(true);
+      expect(button('Print')).toBeUndefined();
+      checkbox('Apples').click();
+      checkbox('Carrots').click();
+      await settle();
+      button('Remove ticked items').click();
+      await settle();
+      expect(rows()).toEqual(['Bananas']);
+      expect(TestBed.inject(UndoService).offer()?.message).toBe('Removed 2 ticked items.');
+    });
+  });
+
+  describe("this week's meals", () => {
+    let plan: MealPlanStore;
+
+    beforeEach(async () => {
+      await render(() => {
+        const recipes = TestBed.inject(RecipeStore);
+        plan = TestBed.inject(MealPlanStore);
+        const ingredients = (name: string) => [
+          { name, quantity: 1, unit: null, aisle: 'produce' as const },
+        ];
+        const soup = recipes.add({
+          name: 'Soup',
+          servings: 2,
+          steps: [],
+          ingredients: ingredients('Leeks'),
+        });
+        const salad = recipes.add({
+          name: 'Salad',
+          servings: 2,
+          steps: [],
+          ingredients: ingredients('Lettuce'),
+        });
+        plan.addDish(plan.days()[1], 'dinner', soup.id, 2);
+        plan.addDish(plan.days()[0], 'lunch', salad.id, 2);
+      });
+    });
+
+    const mealButton = (name: string) =>
+      [...page().querySelectorAll<HTMLButtonElement>('app-list-meals li button')].find((b) =>
+        b.textContent?.includes(name),
+      )!;
+
+    it('lists them by day, off the list until their ingredients are added', async () => {
+      expect(page().querySelector('#list-meals-heading')?.textContent).toBe('The week’s meals');
+      expect(
+        [...page().querySelectorAll('app-list-meals li')].map((li) =>
+          li.textContent?.replace(/\s+/g, ' ').trim(),
+        ),
+      ).toEqual([
+        expect.stringMatching(/^Mon Lunch Salad Add ingredients for Salad$/),
+        expect.stringMatching(/^Tue Dinner Soup Add ingredients for Soup$/),
+      ]);
+      expect(rows()).not.toContain('Leeks');
+
+      const soup = mealButton('Soup');
+      soup.focus();
+      soup.click();
+      await settle();
+      expect(rows()).toContain('Leeks');
+      expect(document.activeElement).toBe(soup);
+      expect(soup.textContent).toContain('Take off the list');
+      expect(page().querySelector('app-list-meals [aria-live]')?.textContent).toBe(
+        'Added Soup’s ingredients.',
+      );
+
+      soup.click();
+      await settle();
+      expect(rows()).not.toContain('Leeks');
+      expect(soup.textContent).toContain('Add ingredients');
+    });
+
+    it('adds them all at once, focus moving to the heading as the button goes', async () => {
+      const all = [...page().querySelectorAll<HTMLButtonElement>('app-list-meals button')].find(
+        (b) => b.textContent?.trim() === 'Add all',
+      )!;
+      all.focus();
+      all.click();
+      await settle();
+      expect(rows()).toEqual(expect.arrayContaining(['Leeks', 'Lettuce']));
+      expect(document.activeElement?.id).toBe('list-meals-heading');
+      expect(page().textContent).not.toContain('Add all');
     });
   });
 });

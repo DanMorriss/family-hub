@@ -89,6 +89,7 @@ describe('Deleting a recipe, with Undo', () => {
       meal: 'lunch',
       recipeId: soup.id,
       servings: 2,
+      onList: false,
     });
     expect(plan.dishes(monday, 'dinner')[0]?.recipeId).toBe(other.id);
     expect(path()).toBe(`/recipes/${soup.id}`);

@@ -10,8 +10,12 @@
 
 @if (list.items().length === 0) {
   <div class="empty-state">
-    <p>Nothing to buy for this week yet.</p>
-    <a class="button primary" routerLink="/planner">Plan some meals</a>
+    @if (list.meals().length) {
+      <p>Nothing on the list yet. Add the ingredients for the week’s meals, below.</p>
+    } @else {
+      <p>Nothing to buy for this week yet.</p>
+      <a class="button primary" routerLink="/planner">Plan some meals</a>
+    }
   </div>
 } @else {
   <div class="list-toolbar no-print">
@@ -20,7 +24,14 @@
     </p>
     <div class="actions">
       <button type="button" class="button" (click)="copy()">Copy list</button>
-      <button type="button" class="button" (click)="print()">Print</button>
+      <button
+        type="button"
+        class="button"
+        (click)="removeTicked()"
+        [disabled]="list.checkedCount() === 0"
+      >
+        Remove ticked items
+      </button>
       <button
         type="button"
         class="button"
@@ -93,15 +104,9 @@
               >
                 Move<span class="visually-hidden"> {{ item.name }}</span>
               </button>
-              @if (item.manual) {
-                <button
-                  type="button"
-                  class="link-button no-print"
-                  (click)="list.removeManual(item.id)"
-                >
-                  Remove<span class="visually-hidden"> {{ item.name }}</span>
-                </button>
-              }
+              <button type="button" class="link-button no-print" (click)="remove([item])">
+                Remove<span class="visually-hidden"> {{ item.name }}</span>
+              </button>
             </li>
           }
         </ul>
@@ -109,6 +114,8 @@
     }
   </div>
 }
+
+<app-list-meals />
 
 <section class="panel add-extra no-print" aria-labelledby="add-extra-heading">
   <h2 id="add-extra-heading">Add something else</h2>

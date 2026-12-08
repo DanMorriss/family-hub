@@ -33,6 +33,7 @@ import { UndoService, focusUndo } from '../../shared/undo';
 import { TodoFilters } from './todo-filters';
 import { TodoRow } from './todo-row';
 import { TodoSheet, TodoSheetTarget } from './todo-sheet';
+import { liveMessage } from '../../shared/live-message';
 
 /**
  * The household's todos, in their categories, important ones first in each. Anyone can add
@@ -89,7 +90,8 @@ export class Todos {
 
   protected readonly sheetTarget = signal<TodoSheetTarget>(null);
   protected readonly categoriesOpen = signal(false);
-  protected readonly spoken = signal('');
+  private readonly live = liveMessage();
+  protected readonly spoken = this.live.text;
 
   constructor() {
     effect(() => this.savedFilters.set(this.filters()));
@@ -127,7 +129,7 @@ export class Todos {
 
   protected added(todo: Todo): void {
     const section = this.sections().find((s) => s.id === (todo.categoryId ?? UNCATEGORISED));
-    this.announce(`Added ${todo.title}${section ? ` to ${section.name}` : ''}.`);
+    this.live.say(`Added ${todo.title}${section ? ` to ${section.name}` : ''}.`);
   }
 
   protected deleted(todo: Todo): void {
@@ -161,7 +163,7 @@ export class Todos {
   protected move(shown: Todo[], event: ReorderEvent): void {
     this.store.move(shown, event.id, event.to);
     const title = shown.find((t) => t.id === event.id)?.title ?? '';
-    this.announce(`${title} moved to ${event.to + 1} of ${event.count}.`);
+    this.live.say(`${title} moved to ${event.to + 1} of ${event.count}.`);
   }
 
   /**
@@ -179,7 +181,7 @@ export class Todos {
       const own = this.doc.getElementById(`done-${todo.id}`);
       if (own) {
         own.focus({ preventScroll: true });
-        this.announce(done ? `${todo.title} moved to Completed.` : `${todo.title} is to do again.`);
+        this.live.say(done ? `${todo.title} moved to Completed.` : `${todo.title} is to do again.`);
         return;
       }
       // The next todo, or the category's heading; filtered, the whole category may have gone
@@ -199,12 +201,6 @@ export class Todos {
 
   protected assignee(todo: Todo): string | undefined {
     return this.family.name(todo.assigneeId);
-  }
-
-  /** Clears the live region first, so the same message twice is read out twice. */
-  private announce(message: string): void {
-    this.spoken.set('');
-    this.afterRender(() => this.spoken.set(message));
   }
 
   private afterRender(fn: () => void): void {

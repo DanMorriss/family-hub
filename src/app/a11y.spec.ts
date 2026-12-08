@@ -89,7 +89,8 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
         ],
       });
       const plan = TestBed.inject(MealPlanStore);
-      plan.addDish(plan.days()[0], 'dinner', recipe.id, 4);
+      // One on the shopping list, one still to add
+      plan.setOnList([plan.addDish(plan.days()[0], 'dinner', recipe.id, 4)], true);
       plan.addDish(plan.days()[2], 'lunch', recipe.id, 2);
       return recipe.id;
     }
@@ -238,7 +239,7 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
         ],
       });
       const plan = TestBed.inject(MealPlanStore);
-      plan.addDish(plan.days()[0], 'breakfast', recipe.id, 2);
+      plan.setOnList([plan.addDish(plan.days()[0], 'breakfast', recipe.id, 2)], true);
       await visit('/shopping-list');
       expect(page().querySelector('.item-needed')?.textContent).toContain('1.5 needed');
       await expectNoViolations(page());
@@ -251,6 +252,20 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       page().querySelector<HTMLInputElement>('input[role="switch"]')!.click();
       await fixture.whenStable();
       expect(page().querySelector<HTMLInputElement>('input[role="switch"]')!.checked).toBe(false);
+      await expectNoViolations(page());
+    });
+
+    it('shopping list, after removing the ticked items, with Undo focused', async () => {
+      seedWeek();
+      await visit('/shopping-list');
+      page().querySelector<HTMLInputElement>('.checklist input')!.click();
+      await fixture.whenStable();
+      [...page().querySelectorAll<HTMLButtonElement>('.list-toolbar button')]
+        .find((b) => b.textContent?.includes('Remove ticked items'))!
+        .click();
+      await fixture.whenStable();
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(document.activeElement?.classList).toContain('undo-button');
       await expectNoViolations(page());
     });
 
