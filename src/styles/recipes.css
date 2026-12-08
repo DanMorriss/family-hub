@@ -1,0 +1,167 @@
+/* The recipe list, recipe page, and the import and tidy-up panels */
+
+/* Recipe list & detail */
+.search-field {
+  max-width: 24rem;
+}
+
+.card-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
+.card {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+  transition:
+    transform 0.1s ease-out,
+    border-color 0.15s ease-out;
+}
+
+.card-title {
+  font-size: 1.1rem;
+  margin: 0 0 0.25rem;
+}
+
+/* The card's link covers the whole card, so a tap anywhere on it opens the recipe. It stays the
+   only thing to tab to or for a screen reader to read as a link. Anything clickable added to a
+   card later needs position: relative and z-index: 1 to sit above it. */
+.card-title a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.card:has(.card-title a:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.card-title a:focus-visible {
+  outline: none;
+}
+
+.card:has(.card-title a):active {
+  transform: scale(0.98);
+  background: var(--primary-soft);
+}
+
+@media (hover: hover) {
+  .card:has(.card-title a):hover {
+    border-color: var(--border-strong);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card:has(.card-title a):active {
+    transform: none;
+  }
+}
+
+.card p {
+  margin: 0;
+}
+
+.recipe-footer {
+  margin-top: 2rem;
+}
+
+.recipe-layout {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+  align-items: start;
+}
+
+@media (min-width: 800px) {
+  .recipe-layout {
+    grid-template-columns: 1fr 2fr;
+  }
+}
+
+.recipe-layout h2 {
+  font-size: 1.2rem;
+  margin-top: 0;
+}
+
+.ingredient-list {
+  padding-left: 1.1rem;
+  margin: 0;
+}
+
+.ingredient-list li,
+.steps li {
+  margin-bottom: 0.4rem;
+}
+
+/* Cook mode's list; here, as its items come from IngredientItems, out of cook mode's reach */
+.cook-ingredients li + li {
+  margin-top: 0.35em;
+}
+
+.steps {
+  padding-left: 1.4rem;
+  margin: 0;
+}
+
+.import-panel {
+  margin-bottom: 1.25rem;
+}
+
+.import-panel h2 {
+  font-size: 1.1rem;
+  margin: 0 0 0.5rem;
+}
+
+.import-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.import-form .field {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+.ingredient-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.tidy-panel summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.tidy-panel[open] summary {
+  margin-bottom: 0.75rem;
+}
+
+.tidy-actions {
+  margin-bottom: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* The photo picker is a hidden file input shown as its label */
+.tidy-actions input[type='file']:focus-visible + label {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.tidy-actions label.disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}

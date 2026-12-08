@@ -1,15 +1,9 @@
 import { InjectionToken } from '@angular/core';
 import { SyncServer } from './sync-once';
 
-/**
- * The Meal Planner's Supabase project, in Europe. The publishable key is meant to be in the
- * app: what each account can reach is set on the server (row-level security, in
- * supabase/schema.sql). The secret key never goes in the app. Until these are filled in,
- * sharing says it isn't set up, and the app works on this device only.
- */
-export const SUPABASE_URL: string = 'https://ubpublkmnbojitxxipls.supabase.co';
-export const SUPABASE_PUBLISHABLE_KEY: string = 'sb_publishable_ohIq5d7bnhpTvI7_3-Dm0g_JxXb0cwW';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './supabase-project';
 
+/** Until the project in supabase-project.ts is filled in, sharing says it isn't set up. */
 const backendConfigured = () => SUPABASE_URL !== '' && SUPABASE_PUBLISHABLE_KEY !== '';
 
 /** Whether sharing can be offered: the project above is filled in. Tests set it. */

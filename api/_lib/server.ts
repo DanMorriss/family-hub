@@ -1,8 +1,17 @@
 /** What the app's server functions share. Vercel doesn't serve files in a folder named _lib. */
 
-// The same public project details as src/app/sync/backend.ts
-const SUPABASE_URL = 'https://ubpublkmnbojitxxipls.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_ohIq5d7bnhpTvI7_3-Dm0g_JxXb0cwW';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../../src/app/sync/supabase-project.ts';
+
+/** A refusal to send back as { error: code } with this status. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  constructor(status: number, code: string) {
+    super(code);
+    this.status = status;
+    this.code = code;
+  }
+}
 
 export function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -13,7 +22,8 @@ export function json(status: number, body: unknown): Response {
 
 /**
  * Lets through only someone signed in who is in a household, asking Supabase with their own
- * token. Anyone can sign up, so a sign-in alone isn't enough to use what costs money.
+ * token. Sign-ups are off (invite only), but this checks household membership anyway, as what
+ * the functions do costs money.
  * Returns the answer to send instead, or null to go ahead.
  */
 export async function refuseNonMembers(

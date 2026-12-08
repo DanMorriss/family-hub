@@ -1,0 +1,160 @@
+/* Colours (light and dark), the page, type and the main layout container */
+
+:root {
+  --bg: #f4f6f4;
+  --surface: #ffffff;
+  --text: #1c2420;
+  --muted: #55605a; /* 6.4:1 on white */
+  --border: #d5ddd8;
+  --border-strong: #8a968f;
+  --primary: #2a6b3c; /* 6.2:1 on white */
+  --primary-hover: #1f5230;
+  --primary-soft: #e6f1e9;
+  --danger: #b3261e;
+  --focus: #1d4ed8;
+  --radius: 10px;
+  --scrim: rgba(0, 0, 0, 0.45);
+  /* Text and icons on a --primary fill */
+  --on-primary: #fff;
+  --header-bg: #2a6b3c;
+  /* The phone tab bar: translucent, so the page shows faintly through it */
+  --bar-bg: rgba(255, 255, 255, 0.93);
+  --bar-border: rgba(0, 0, 0, 0.12);
+  /* Buttons on the undo bar, which is dark on a light page and light on a dark one (8.5:1) */
+  --inverse-accent: #7fcf95;
+  color-scheme: light dark;
+}
+
+/* Dark mode, following the phone or computer. Every pairing meets WCAG AA: text 4.5:1 or more
+   on --bg, --surface and --primary-soft; --on-primary on --primary 9.6:1. */
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121614;
+    --surface: #1b211e;
+    --text: #e7ece9;
+    --muted: #a4b0a9; /* 7.3:1 on --surface */
+    --border: #34413a;
+    --border-strong: #74847b;
+    --primary: #7fcf95; /* 8.8:1 on --surface */
+    --primary-hover: #9edcae;
+    --primary-soft: #1e3326;
+    --danger: #ff8f86;
+    --focus: #8ab4ff;
+    --on-primary: #0b1a10;
+    --header-bg: #1d3a27;
+    --bar-bg: rgba(27, 33, 30, 0.93);
+    --bar-border: rgba(255, 255, 255, 0.12);
+    --inverse-accent: #2a6b3c; /* 5.4:1 */
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+  /* Taps get the app's own press feedback instead of the grey flash */
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+}
+
+/* Full screen on a phone: a green strip stays behind the status bar while the page scrolls */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top);
+  background: var(--header-bg);
+  z-index: 30;
+}
+
+/* Large type sits a little tighter, as it reads too loose at the default spacing */
+h1 {
+  font-size: 1.75rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+h2 {
+  letter-spacing: -0.01em;
+}
+
+h1:focus {
+  outline: none;
+}
+
+a {
+  color: var(--primary);
+}
+
+@media (hover: hover) {
+  a:hover {
+    color: var(--primary-hover);
+  }
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 max(1rem, env(safe-area-inset-right)) 0 max(1rem, env(safe-area-inset-left));
+}
+
+main.container {
+  padding-block: 1.5rem 3rem;
+}
+
+main:focus {
+  outline: none;
+}
+
+/* While the Undo bar shows, room for it below the end of the page (on a phone, added to the
+   tab bar's room) */
+body:has(.undo-bar) main.container {
+  padding-bottom: 6rem;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -3rem;
+  background: var(--surface);
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius);
+  z-index: 10;
+}
+
+.skip-link:focus {
+  top: 0.5rem;
+}

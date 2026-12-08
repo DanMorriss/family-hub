@@ -31,6 +31,8 @@ describe('Sheet (dialogs on a phone)', () => {
   beforeEach(async () => {
     size = [innerWidth, innerHeight];
     await page.viewport(375, 812);
+    // The page can take a moment to take the new size on a busy machine
+    await vi.waitFor(() => expect([innerWidth, innerHeight]).toEqual([375, 812]));
     const fixture = TestBed.createComponent(Host);
     fixture.autoDetectChanges();
     await fixture.whenStable();

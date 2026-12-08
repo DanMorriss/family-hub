@@ -10,5 +10,5 @@
   "ignoreExportsUsedInFile": true,
   "ignoreBinaries": ["ng"],
   "exclude": ["duplicates"],
-  "entry": ["api/*.ts!"]
+  "entry": ["api/*.ts!", "tools/*.mjs!"]
 }

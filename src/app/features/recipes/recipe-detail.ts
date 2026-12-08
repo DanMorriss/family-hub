@@ -3,12 +3,12 @@ import { Router, RouterLink } from '@angular/router';
 import { MealPlanStore } from '../../core/meal-plan-store';
 import { Dish, Recipe } from '../../core/models';
 import { RecipeStore } from '../../core/recipe-store';
-import { QuantityPipe } from '../../shared/quantity.pipe';
+import { IngredientItems } from './ingredient-items';
 import { UndoService } from '../../shared/undo';
 
 @Component({
   selector: 'app-recipe-detail',
-  imports: [RouterLink, QuantityPipe],
+  imports: [RouterLink, IngredientItems],
   template: `
     @if (recipe(); as r) {
       <p>
@@ -38,16 +38,7 @@ import { UndoService } from '../../shared/undo';
       <div class="recipe-layout">
         <section class="panel" aria-labelledby="ingredients-heading">
           <h2 id="ingredients-heading">Ingredients</h2>
-          <ul class="ingredient-list">
-            @for (ingredient of r.ingredients; track $index) {
-              <li>
-                @if (ingredient.quantity !== null) {
-                  <strong>{{ ingredient.quantity | quantity: ingredient.unit }}</strong>
-                }
-                {{ ingredient.name }}
-              </li>
-            }
-          </ul>
+          <ul class="ingredient-list" [appIngredientItems]="r.ingredients"></ul>
         </section>
         <section class="panel" aria-labelledby="method-heading">
           <h2 id="method-heading">Method</h2>

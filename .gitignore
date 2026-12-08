@@ -45,3 +45,13 @@ Thumbs.db
 
 # Vitest browser-mode cache
 /.vitest
+
+# Secrets and local settings: never committed. `vercel env pull` writes the Anthropic key to
+# .env.local, and `vercel link` keeps the project in .vercel/
+.env
+.env.*
+!.env.example
+.vercel/
+# This machine's Claude Code settings and preview servers
+.claude/settings.local.json
+.claude/launch.json

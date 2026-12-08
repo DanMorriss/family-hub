@@ -1,0 +1,159 @@
+/* Dialogs: the recipe picker, paste and other sheets (shared/sheet.ts) */
+
+/* Recipe picker and paste dialogs */
+.picker {
+  border: none;
+  border-radius: var(--radius);
+  padding: 0;
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 4rem);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  /* Scrolling the dialog doesn't carry on into the page behind it */
+  overscroll-behavior: contain;
+}
+
+.picker::backdrop {
+  background: var(--scrim);
+  /* Set by shared/sheet.ts as a sheet is dragged away, where the browser passes it on */
+  opacity: var(--sheet-shown, 1);
+}
+
+.picker-body {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.picker h2 {
+  font-size: 1.2rem;
+  margin: 0 0 0.5rem;
+}
+
+.picker-list {
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0;
+  max-height: 50vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.picker-list button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  margin-bottom: 0.35rem;
+}
+
+@media (hover: hover) {
+  .picker-list button:hover {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+  }
+}
+
+.picker-list button .muted {
+  white-space: nowrap;
+}
+
+.paste-preview-title {
+  font-size: 1rem;
+  margin: 0.5rem 0 0;
+}
+
+.paste-preview {
+  margin: 0;
+  padding-left: 1.2rem;
+  max-height: 30vh;
+  overflow-y: auto;
+}
+
+.picker textarea {
+  width: 100%;
+  font: inherit;
+}
+
+.picker-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+/* Dialogs (shared/sheet.ts). The drag handle only shows on phones. */
+.sheet-grabber {
+  display: none;
+}
+
+/* While it moves away after closing: the same place and look, but nothing in it can be used */
+.picker.sheet-closing {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  height: fit-content;
+  overflow: hidden;
+  pointer-events: none;
+  /* Stands in for the dimmed background, which goes when a dialog closes */
+  box-shadow:
+    0 0 0 100vmax rgb(0 0 0 / calc(0.45 * var(--sheet-shown, 1))),
+    0 20px 50px rgba(0, 0, 0, 0.25);
+}
+
+@media (max-width: 639.98px) {
+  .picker {
+    width: 100%;
+    max-width: 100%;
+    margin: auto 0 0;
+    max-height: calc(100dvh - 2.5rem - env(safe-area-inset-top));
+    border-radius: 16px 16px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    /* A second, solid copy below fills the gap when the sheet is pulled up */
+    box-shadow:
+      0 -8px 30px rgba(0, 0, 0, 0.15),
+      0 120px 0 0 var(--surface);
+  }
+
+  .picker.sheet-closing {
+    box-shadow:
+      0 0 0 100vmax rgb(0 0 0 / calc(0.45 * var(--sheet-shown, 1))),
+      0 120px 0 0 var(--surface);
+  }
+
+  .picker .picker-body {
+    padding-top: 0.25rem;
+  }
+
+  .sheet-grabber {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 1.5rem;
+    cursor: grab;
+  }
+
+  .sheet-grabber::before {
+    content: '';
+    width: 2.25rem;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--border-strong);
+  }
+
+  /* The handle and the heading drag the sheet, rather than scrolling the page */
+  .sheet-grabber,
+  .picker h2 {
+    touch-action: none;
+  }
+}

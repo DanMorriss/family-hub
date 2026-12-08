@@ -63,10 +63,6 @@
   padding-left: 1.2em;
 }
 
-.cook-ingredients li + li {
-  margin-top: 0.35em;
-}
-
 .cook-controls {
   display: grid;
   grid-template-columns: 1fr 2fr;

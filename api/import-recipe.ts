@@ -8,7 +8,7 @@
  */
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
-import { json, refuseNonMembers } from './_lib/server.ts';
+import { ApiError, json, refuseNonMembers } from './_lib/server.ts';
 
 const TIMEOUT_MS = 8000;
 const MAX_BYTES = 3_000_000;
@@ -24,16 +24,6 @@ const defaultDeps: ImportDeps = {
   fetch: (input, init) => fetch(input, init),
   lookup: async (host) => (await lookup(host, { all: true })).map((a) => a.address),
 };
-
-export class ImportError extends Error {
-  readonly status: number;
-  readonly code: string;
-  constructor(status: number, code: string) {
-    super(code);
-    this.status = status;
-    this.code = code;
-  }
-}
 
 function ipv4Private(ip: string): boolean {
   const [a, b] = ip.split('.').map(Number);
@@ -73,25 +63,25 @@ export async function checkUrl(raw: string, deps: ImportDeps): Promise<URL> {
   try {
     url = new URL(raw);
   } catch {
-    throw new ImportError(400, 'bad-url');
+    throw new ApiError(400, 'bad-url');
   }
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
-    throw new ImportError(400, 'bad-url');
+    throw new ApiError(400, 'bad-url');
   }
-  if (url.port && url.port !== '80' && url.port !== '443') throw new ImportError(400, 'bad-url');
+  if (url.port && url.port !== '80' && url.port !== '443') throw new ApiError(400, 'bad-url');
   const host = url.hostname.replace(/^\[|\]$/g, '');
   if (host === 'localhost' || /\.(localhost|local|internal)$/i.test(host)) {
-    throw new ImportError(400, 'bad-url');
+    throw new ApiError(400, 'bad-url');
   }
   let addresses: string[];
   try {
     addresses = isIP(host) ? [host] : await deps.lookup(host);
   } catch {
-    throw new ImportError(422, 'not-found');
+    throw new ApiError(422, 'not-found');
   }
   // The fetch below looks the name up again; a name that changes between the two can still get
   // through, which the sign-in requirement keeps to the household's own members
-  if (!addresses.length || addresses.some(isPrivateAddress)) throw new ImportError(400, 'bad-url');
+  if (!addresses.length || addresses.some(isPrivateAddress)) throw new ApiError(400, 'bad-url');
   return url;
 }
 
@@ -154,13 +144,13 @@ async function fetchPage(start: URL, deps: ImportDeps): Promise<{ url: URL; html
     });
     const location = response.headers.get('location');
     if (response.status >= 300 && response.status < 400 && location) {
-      if (hop >= MAX_REDIRECTS) throw new ImportError(502, 'too-many-redirects');
+      if (hop >= MAX_REDIRECTS) throw new ApiError(502, 'too-many-redirects');
       url = new URL(location, url);
       continue;
     }
-    if (!response.ok) throw new ImportError(502, 'site-refused');
+    if (!response.ok) throw new ApiError(502, 'site-refused');
     if (!/html/i.test(response.headers.get('content-type') ?? '')) {
-      throw new ImportError(422, 'not-a-page');
+      throw new ApiError(422, 'not-a-page');
     }
     return { url, html: await readCapped(response) };
   }
@@ -183,7 +173,7 @@ export async function handleImport(request: Request, deps: ImportDeps): Promise<
     if (!data.length) return json(422, { error: 'no-recipe' });
     return json(200, { url: page.url.href, data });
   } catch (error) {
-    if (error instanceof ImportError) return json(error.status, { error: error.code });
+    if (error instanceof ApiError) return json(error.status, { error: error.code });
     if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
       return json(504, { error: 'timeout' });
     }

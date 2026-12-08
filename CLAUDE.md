@@ -12,7 +12,7 @@ Node is pinned in `.nvmrc`. CI (`.github/workflows/ci.yml`) runs these, and all 
 npm ci                                        # also turns on the git hooks (npm run prepare)
 npx playwright install chromium               # for the tests
 npm run format:check                          # npm run format to fix
-npm run lint                                  # component size
+npm run lint                                  # component and stylesheet size
 npm run unused                                # exports and dependencies nothing uses
 npm run test:api                              # the Vercel Function in api/: types and tests in Node
 npx ng test --watch=false --no-progress       # unit, focus and axe tests in Chromium
@@ -24,7 +24,7 @@ The compiler fails on unused locals and parameters and on template type errors, 
 
 ## Safety checks
 
-- **Git hooks** (`.githooks/`, turned on by `npm install`): `pre-commit` runs formatting and component size; `pre-push` runs `npm run check`, everything CI runs. A failing check stops the commit or push.
+- **Git hooks** (`.githooks/`, turned on by `npm install`): `pre-commit` runs formatting and component and stylesheet size; `pre-push` runs `npm run check`, everything CI runs. A failing check stops the commit or push.
 - **Never skip them.** No `--no-verify`, no force push, and don't change `core.hooksPath`. `.claude/hooks/guard-git.mjs` blocks these for Claude; fix what fails instead. If a check is wrong, fix the check in its own change and say why.
 - Don't weaken a check to get past it: no raising budgets or the 300-line limit, no `eslint-disable`, no skipped or `.only` tests, no turning off axe rules. Split the code instead.
 
@@ -33,12 +33,14 @@ The compiler fails on unused locals and parameters and on template type errors, 
 - **Code:** `src/app/core/` is data and logic (models, stores, the ingredient merging in `ingredient-utils.ts`); `src/app/shared/` is what several features use and must not import from a feature; each folder in `src/app/features/` is a page.
 - **Storage:** `core/storage.service.ts` is the only thing that touches localStorage. Stores keep their data in `SyncedCollection`s (`core/local-records.ts`): change data with `put` and `remove`, never by writing storage directly, or the change won't sync.
 - **Sync:** `src/app/sync/`. Only `supabase-backend.ts` imports `@supabase/supabase-js`, and only through the lazy `BACKEND` token, so it stays out of the first download. The server side is `supabase/schema.sql`; change it and the app together. A new kind of record goes in `RECORD_KINDS` and `push_records()` together, and the owner must run the schema in Supabase before the app deploys: an older server refuses a kind it doesn't list. Tests use `testing/fake-backend.ts`, never a real project.
-- **Server functions:** `api/` holds Vercel Functions (`import-recipe.ts` fetches a recipe page, `tidy-recipe.ts` asks Claude to read text or a photo), with what they share in `api/_lib/` (not served), tested in `api-tests/` with Node's test runner. Tests stand in for Supabase and Claude; never call the real API from them. The Anthropic key lives only in Vercel's environment as `ANTHROPIC_API_KEY`: never in the repo or the app. Keep them to syntax Node can run directly (no enums or parameter properties), and to fetching and calling APIs: parsing belongs in `src/app/core/`, where the browser tests cover it. A function that fetches a URL someone gives it must keep refusing private addresses, other ports and unsigned-in callers.
+- **Secrets:** none in the repo, ever. The Supabase address and publishable key (public by design) are in `sync/supabase-project.ts`, read by the app and `api/`. `.env*` and `.vercel/` are ignored, as `vercel env pull` writes the Anthropic key there.
+- **Headers:** `vercel.json` sets a Content-Security-Policy: scripts only from the site, and connections only to it and the Supabase project. Something new that loads from or talks to another address must be added there, or the browser blocks it. Don't add inline scripts.
+- **Server functions:** `api/` holds Vercel Functions (`import-recipe.ts` fetches a recipe page, `tidy-recipe.ts` asks Claude to read text or a photo), with what they share in `api/_lib/` (not served: the sign-in check, JSON replies and `ApiError`), tested in `api-tests/` with Node's test runner. Tests stand in for Supabase and Claude; never call the real API from them. The Anthropic key lives only in Vercel's environment as `ANTHROPIC_API_KEY`: never in the repo or the app. Keep them to syntax Node can run directly (no enums or parameter properties), and to fetching and calling APIs: parsing belongs in `src/app/core/`, where the browser tests cover it. A function that fetches a URL someone gives it must keep refusing private addresses, other ports and unsigned-in callers.
 - **Roadmap:** the end of `README.md`.
 
 ## Reuse before you write
 
-Before adding a component, style or helper, look for one: `shared/week-nav.ts`, `shared/quantity.pipe.ts`, `shared/sheet.ts` (dialogs), `shared/spring.ts` (motion), `shared/undo.ts` (undo instead of confirming), `core/date-utils.ts`, `core/ingredient-utils.ts` (`formatQuantity`, `normalizeName`), and the global classes in `src/styles.css` (`.button`, `.button.primary`, `.link-button`, `.panel`, `.notice`, `.empty-state`, `.field`, `.visually-hidden`). Colours there are variables with a dark-mode set: use them, and `--on-primary` for text on `--primary`, never a fixed colour such as `#fff`. When something nearly exists, extend it. On writing the second copy of anything over a few lines, extract it in the same change.
+Before adding a component, style or helper, look for one: `shared/week-nav.ts`, `shared/quantity.pipe.ts`, `shared/sheet.ts` (dialogs), `shared/spring.ts` (motion), `shared/undo.ts` (undo instead of confirming), `core/date-utils.ts`, `core/ingredient-utils.ts` (`formatQuantity`, `normalizeName`), and the global classes in `src/styles/` (in parts, imported in order by `src/styles.css`: `.button`, `.button.primary`, `.link-button`, `.panel`, `.notice`, `.empty-state`, `.field`, `.visually-hidden`). Colours there are variables with a dark-mode set: use them, and `--on-primary` for text on `--primary`, never a fixed colour such as `#fff`. When something nearly exists, extend it. On writing the second copy of anything over a few lines, extract it in the same change.
 
 ## Angular and TypeScript
 
@@ -49,7 +51,7 @@ Before adding a component, style or helper, look for one: `shared/week-nav.ts`, 
 - Signal Forms (`@angular/forms/signals`) for forms.
 - `@if`, `@for`, `@switch`; `[class]` and `[style]`, never `ngClass`, `ngStyle` or `CommonModule`. Keep logic out of templates, and don't assume globals such as `new Date()` are there.
 - Lazy-load feature routes. Use `NgOptimizedImage` for static images.
-- Strict TypeScript, no `any` (use `unknown`), and small components with one job. `npm run lint` fails a file in `src/app` over 300 lines of code: split it rather than raising the limit.
+- Strict TypeScript, no `any` (use `unknown`), and small components with one job. `npm run lint` fails a file in `src/app` over 300 lines of code, and a stylesheet in `src` over 300 lines of CSS (`tools/css-size.mjs`): split it rather than raising the limit.
 - Inline templates for small components. Paths to external files are relative to the component.
 
 ## Accessibility
