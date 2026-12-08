@@ -89,7 +89,8 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
         ],
       });
       const plan = TestBed.inject(MealPlanStore);
-      plan.addDish(plan.days()[0], 'dinner', recipe.id, 4);
+      // One on the shopping list, one still to add
+      plan.setOnList([plan.addDish(plan.days()[0], 'dinner', recipe.id, 4)], true);
       plan.addDish(plan.days()[2], 'lunch', recipe.id, 2);
       return recipe.id;
     }
@@ -238,7 +239,7 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
         ],
       });
       const plan = TestBed.inject(MealPlanStore);
-      plan.addDish(plan.days()[0], 'breakfast', recipe.id, 2);
+      plan.setOnList([plan.addDish(plan.days()[0], 'breakfast', recipe.id, 2)], true);
       await visit('/shopping-list');
       expect(page().querySelector('.item-needed')?.textContent).toContain('1.5 needed');
       await expectNoViolations(page());

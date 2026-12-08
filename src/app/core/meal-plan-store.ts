@@ -68,7 +68,8 @@ export class MealPlanStore {
     const dishes = this.dishes(date, meal);
     const already = dishes.find((d) => d.recipeId === recipeId);
     if (already) return already.id;
-    const added = { date, meal, recipeId, servings };
+    // Its ingredients go on the shopping list only when someone adds them there
+    const added = { date, meal, recipeId, servings, onList: false };
     // After the others, if there are any
     const after = dishes.length ? { addedAt: Math.max(...dishes.map(place)) + 1 } : {};
     const first = slotKey(date, meal);
@@ -87,16 +88,29 @@ export class MealPlanStore {
     return data && { ...data, id };
   }
 
-  /** Swaps a dish's recipe, keeping its place and servings. */
+  /**
+   * Swaps a dish's recipe, keeping its place and servings. The new recipe starts off the shopping
+   * list, as one newly planned does.
+   */
   changeRecipe(id: string, recipeId: string): void {
     const data = this.records(id).get(id);
-    if (data) this.records(id).put(id, { ...data, recipeId });
+    if (data) this.records(id).put(id, { ...data, recipeId, onList: false });
   }
 
   setServings(id: string, servings: number): void {
     const data = this.records(id).get(id);
     if (!data || !Number.isFinite(servings) || servings < 1) return;
     this.records(id).put(id, { ...data, servings });
+  }
+
+  /** Puts the dishes' ingredients on the shopping list, or takes them off. */
+  setOnList(ids: string[], onList: boolean): void {
+    this.save(
+      ids.flatMap((id) => {
+        const data = this.records(id).get(id);
+        return data ? [{ id, data: { ...data, onList } }] : [];
+      }),
+    );
   }
 
   removeDish(id: string): void {
@@ -117,11 +131,14 @@ export class MealPlanStore {
     );
   }
 
-  /** Copies last week's meals, every recipe in each, into this week's empty meals. */
+  /**
+   * Copies last week's meals, every recipe in each, into this week's empty meals: off the
+   * shopping list, as a newly planned recipe is.
+   */
   copyPreviousWeek(): void {
     this.save(
       this.previousWeekMeals()
-        .map((d) => ({ ...d, date: addDays(d.date, 7) }))
+        .map((d) => ({ ...d, date: addDays(d.date, 7), onList: false }))
         .filter((d) => !this.dishes(d.date, d.meal).length)
         .map(({ id, ...data }) => ({ id: movedId(id, data.date), data })),
     );

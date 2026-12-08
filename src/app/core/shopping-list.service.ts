@@ -4,7 +4,17 @@ import { buyAmount } from './buy-amount';
 import { Contribution, aggregateIngredients } from './ingredient-utils';
 import { LocalRecords } from './local-records';
 import { MealPlanStore } from './meal-plan-store';
-import { AISLES, AISLE_LABELS, Aisle, ManualItem, ShoppingItem } from './models';
+import {
+  AISLES,
+  AISLE_LABELS,
+  Aisle,
+  MEAL_LABELS,
+  MEAL_TYPES,
+  MealType,
+  ManualItem,
+  ShoppingItem,
+  onShoppingList,
+} from './models';
 import { RecipeStore } from './recipe-store';
 import { StorageService } from './storage.service';
 
@@ -15,6 +25,8 @@ interface Tick {
 }
 
 const tickKey = (week: string, itemId: string) => `${week}|${itemId}`;
+/** Breakfast, lunch, then dinner. */
+const slot = (meal: MealType) => MEAL_TYPES.indexOf(meal);
 
 @Service()
 export class ShoppingListService {
@@ -42,7 +54,7 @@ export class ShoppingListService {
 
     const contributions: Contribution[] = this.plan.mealsForWeek().flatMap((meal) => {
       const recipe = this.recipes.byId(meal.recipeId);
-      if (!recipe) return [];
+      if (!recipe || !onShoppingList(meal)) return [];
       return recipe.ingredients.map((ingredient) => ({
         ingredient,
         scale: meal.servings / recipe.servings,
@@ -76,6 +88,23 @@ export class ShoppingListService {
       aisle: this.memory.aisleFor(item.name) ?? item.aisle,
     }));
   });
+
+  /**
+   * The week's planned recipes, by day and meal, with whether their ingredients are on the list,
+   * for someone to add them or take them off.
+   */
+  readonly meals = computed(() =>
+    [...this.plan.mealsForWeek()]
+      .sort((a, b) => a.date.localeCompare(b.date) || slot(a.meal) - slot(b.meal))
+      .flatMap((dish) => {
+        const recipe = this.recipes.byId(dish.recipeId);
+        if (!recipe) return [];
+        const { id, date, meal } = dish;
+        return [
+          { id, date, meal: MEAL_LABELS[meal], name: recipe.name, onList: onShoppingList(dish) },
+        ];
+      }),
+  );
 
   /** Items by aisle, with what's ticked off sunk to the bottom, so what's left keeps shrinking. */
   readonly groups = computed(() =>

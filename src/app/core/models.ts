@@ -80,7 +80,15 @@ export interface PlannedMeal {
   servings: number;
   /** Its place in the meal (1, 2…) when added after another; none on a meal's first recipe. */
   addedAt?: number;
+  /**
+   * Whether its ingredients are on the shopping list: false until someone adds them there. None
+   * on recipes planned before that choice, which stay on the list (onShoppingList()).
+   */
+  onList?: boolean;
 }
+
+/** Whether a planned recipe's ingredients are on the shopping list. */
+export const onShoppingList = (meal: PlannedMeal) => meal.onList !== false;
 
 /** A planned recipe with its record id, to change or remove that one. */
 export interface Dish extends PlannedMeal {

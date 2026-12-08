@@ -28,9 +28,13 @@ describe('MealPlanStore, several recipes in a meal', () => {
   it('changes, resizes and removes one recipe, leaving the others', () => {
     const curry = plan.addDish(monday, 'dinner', 'curry', 4);
     const rice = plan.addDish(monday, 'dinner', 'rice', 4);
+    plan.setOnList([rice], true);
+    plan.setServings(rice, 3);
+    expect(plan.dish(rice)).toMatchObject({ servings: 3, onList: true });
+    // Another recipe goes off the shopping list, until someone adds it
     plan.changeRecipe(rice, 'chips');
     plan.setServings(rice, 2);
-    expect(plan.dish(rice)).toMatchObject({ recipeId: 'chips', servings: 2 });
+    expect(plan.dish(rice)).toMatchObject({ recipeId: 'chips', servings: 2, onList: false });
 
     // The first one going leaves the next one first
     plan.removeDish(curry);
@@ -73,7 +77,7 @@ describe('MealPlanStore, several recipes in a meal', () => {
 
   it("copies all of last week's recipes into this week's empty meals", () => {
     const lastMonday = plan.days()[0];
-    plan.addDish(lastMonday, 'dinner', 'curry', 4);
+    plan.setOnList([plan.addDish(lastMonday, 'dinner', 'curry', 4)], true);
     plan.addDish(lastMonday, 'dinner', 'rice', 4);
     plan.addDish(lastMonday, 'lunch', 'soup', 2);
     plan.nextWeek();
@@ -82,6 +86,8 @@ describe('MealPlanStore, several recipes in a meal', () => {
 
     plan.copyPreviousWeek();
     expect(names()).toEqual(['curry', 'rice']);
+    // Off the shopping list, as a newly planned recipe is
+    expect(plan.dishes(monday, 'dinner').map((d) => d.onList)).toEqual([false, false]);
     expect(plan.dishes(monday, 'lunch').map((d) => d.recipeId)).toEqual(['salad']);
     // Copying again changes nothing
     plan.copyPreviousWeek();

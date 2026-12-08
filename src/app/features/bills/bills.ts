@@ -28,6 +28,7 @@ import { BillRow } from './bill-row';
 import { BillSheet, BillSheetTarget } from './bill-sheet';
 import { EmailView } from './email-view';
 import { PoundsPipe } from './pounds.pipe';
+import { liveMessage } from '../../shared/live-message';
 
 /**
  * The household's bills, subscriptions and renewals: what needs doing soon, what it all costs,
@@ -95,7 +96,8 @@ export class Bills {
     required(p.name, { message: 'Give the category a name.' });
     maxLength(p.name, BILL_NAME_MAX);
   });
-  protected readonly spoken = signal('');
+  private readonly live = liveMessage();
+  protected readonly spoken = this.live.text;
 
   protected person(bill: Bill): string | undefined {
     return this.family.name(bill.personId);
@@ -106,7 +108,7 @@ export class Bills {
   }
 
   protected added(bill: Bill): void {
-    this.announce(`Added ${bill.name}.`);
+    this.live.say(`Added ${bill.name}.`);
   }
 
   protected deleted(bill: Bill): void {
@@ -180,16 +182,11 @@ export class Bills {
       return;
     }
     this.renaming.set(null);
-    if (to !== from) this.announce(`Renamed ${from} to ${to}.`);
+    if (to !== from) this.live.say(`Renamed ${from} to ${to}.`);
     this.afterRender(() => {
       const index = this.categories().findIndex((c) => c.name === to);
       this.doc.getElementById(`rename-${index}`)?.focus();
     });
-  }
-
-  private announce(message: string): void {
-    this.spoken.set('');
-    this.afterRender(() => this.spoken.set(message));
   }
 
   private afterRender(fn: () => void): void {

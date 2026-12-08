@@ -21,10 +21,12 @@ import { QuantityPipe } from '../../shared/quantity.pipe';
 import { keepScreenOn } from '../../shared/wake-lock';
 import { WeekNav } from '../../shared/week-nav';
 import { AislePicker } from './aisle-picker';
+import { ListMeals } from './list-meals';
+import { liveMessage } from '../../shared/live-message';
 
 @Component({
   selector: 'app-shopping-list',
-  imports: [AislePicker, DatePipe, FormField, RouterLink, QuantityPipe, WeekNav],
+  imports: [AislePicker, DatePipe, FormField, ListMeals, RouterLink, QuantityPipe, WeekNav],
   templateUrl: './shopping-list.html',
   styleUrl: './shopping-list.css',
 })
@@ -36,7 +38,8 @@ export class ShoppingList {
   /** Shown, and read out. */
   protected readonly status = signal('');
   /** Read out only. */
-  protected readonly spoken = signal('');
+  private readonly live = liveMessage();
+  protected readonly spoken = this.live.text;
 
   /** The item whose aisle is being chosen. */
   protected readonly moving = signal<ShoppingItem | null>(null);
@@ -64,7 +67,7 @@ export class ShoppingList {
     this.reorder(() => this.list.toggle(item.id), checkbox);
     const after = this.position(item.id);
     if (after.index === before.index) return;
-    this.announce(
+    this.live.say(
       item.checked
         ? `${item.name} moved back up, in ${after.label}.`
         : `${item.name} moved to the bottom of ${after.label}.`,
@@ -138,13 +141,7 @@ export class ShoppingList {
 
   private tell(message: string): void {
     this.status.set(message);
-    this.announce(message);
-  }
-
-  /** Clears the live region first, so the same message twice is read out twice. */
-  private announce(message: string): void {
-    this.spoken.set('');
-    afterNextRender(() => this.spoken.set(message), { injector: this.injector });
+    this.live.say(message);
   }
 
   /** Where an item is within its aisle. */
