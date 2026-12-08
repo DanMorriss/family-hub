@@ -385,6 +385,8 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
     it('bills, empty', async () => {
       await visit('/bills');
       expect(page().querySelector('.empty-state')).not.toBeNull();
+      // The address for providers' emails is there before any bill is
+      expect(page().querySelector('#show-email-address')).not.toBeNull();
       await expectNoViolations(page());
     });
 

@@ -77,3 +77,9 @@
     grid-row: auto;
   }
 }
+
+/* With no bills yet, emails still arrive, and the address is here to find */
+.bills-empty-emails {
+  max-width: 40rem;
+  margin: 1rem auto 0;
+}

@@ -28,6 +28,9 @@
     </p>
     <button type="button" class="button primary" (click)="openNew()">Add your first bill</button>
   </div>
+  <div class="bills-empty-emails">
+    <app-bill-emails (opened)="openEmail($event)" />
+  </div>
 } @else {
   <div class="bills-layout">
     <div class="bills-side">
