@@ -6,18 +6,13 @@ import { HouseholdDetails } from './household-details';
 import { HouseholdSetup } from './household-setup';
 import { SignInForm } from './sign-in-form';
 
-/** Sign in, start or join a household, and see how sync is going. */
+/** Sign in, start or join a household, and see how sync is going: a section of Settings. */
 @Component({
   selector: 'app-sharing',
   imports: [SignInForm, HouseholdSetup, HouseholdDetails],
   styleUrl: './sharing.css',
   template: `
-    <div class="page-header">
-      <div>
-        <h1>Sharing</h1>
-        <p class="subtitle">Plan together, on every phone and computer in your household.</p>
-      </div>
-    </div>
+    <p class="subtitle">Plan together, on every phone and computer in your household.</p>
 
     @if (!account.configured) {
       <p class="notice">
@@ -30,7 +25,7 @@ import { SignInForm } from './sign-in-form';
         }
         @case ('signed-out') {
           <section class="panel intro" aria-labelledby="sign-in-heading">
-            <h2 id="sign-in-heading">Sign in</h2>
+            <h3 id="sign-in-heading">Sign in</h3>
             <p>
               Sign in, then start a household or join one, and your recipes, meal plan and shopping
               list will be the same on each of your devices. Without signing in, everything stays on

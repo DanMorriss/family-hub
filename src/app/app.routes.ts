@@ -38,9 +38,21 @@ export const routes: Routes = [
     loadComponent: () => import('./features/shopping/shopping-list').then((m) => m.ShoppingList),
   },
   {
+    path: 'todos',
+    title: 'Todos · Meal Planner',
+    loadComponent: () => import('./features/todos/todos').then((m) => m.Todos),
+  },
+  {
+    path: 'settings',
+    title: 'Settings · Meal Planner',
+    loadComponent: () => import('./features/settings/settings').then((m) => m.Settings),
+  },
+  // Where sign-in emails link back to (sync/backend.ts SIGN_IN_PATH): Settings, which has
+  // Sharing. Not a redirect, so the sign-in in the link's # isn't lost on the way.
+  {
     path: 'sharing',
-    title: 'Sharing · Meal Planner',
-    loadComponent: () => import('./features/sharing/sharing').then((m) => m.Sharing),
+    title: 'Settings · Meal Planner',
+    loadComponent: () => import('./features/settings/settings').then((m) => m.Settings),
   },
   { path: '**', redirectTo: 'planner' },
 ];

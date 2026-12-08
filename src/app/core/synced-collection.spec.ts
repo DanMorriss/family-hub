@@ -67,8 +67,8 @@ describe('data saved before sync', () => {
     const pending = TestBed.inject(LocalRecords)
       .all()
       .map((c) => c.pendingRecords().length);
-    // recipe, meal, tick, extra; nothing was saved for aisles, notes or dishes before sync
-    expect(pending).toEqual([1, 1, 1, 1, 0, 0, 0]);
+    // recipe, meal, tick, extra; nothing was saved for aisles, notes, dishes or todos before sync
+    expect(pending).toEqual([1, 1, 1, 1, 0, 0, 0, 0, 0, 0]);
     expect(localStorage.getItem(PREFIX + 'recipes')).toBeNull();
     expect(localStorage.getItem(PREFIX + 'checked')).toBeNull();
   });
@@ -80,7 +80,7 @@ describe('where sync has got to', () => {
     localStorage.setItem('meal-planner:v1:sync-seq', JSON.stringify({ home: 42 }));
     localStorage.setItem(
       'meal-planner:v1:sync-kinds',
-      JSON.stringify({ home: 'aisle,dish,extra,meal,note,recipe,tick' }),
+      JSON.stringify({ home: 'aisle,category,dish,extra,meal,note,person,recipe,tick,todo' }),
     );
     expect(local().seqFor('home')).toBe(42);
 

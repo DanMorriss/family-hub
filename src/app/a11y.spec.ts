@@ -5,9 +5,12 @@ import { cdp, page as browser } from 'vitest/browser';
 import { App } from './app';
 import { routes } from './app.routes';
 import { DayNotes } from './core/day-notes';
+import { Family } from './core/family';
 import { MealPlanStore } from './core/meal-plan-store';
 import { RecipeStore } from './core/recipe-store';
 import { ShoppingListService } from './core/shopping-list.service';
+import { TodoCategories } from './core/todo-categories';
+import { TodoStore } from './core/todo-store';
 import { AccountService } from './sync/account.service';
 import { SHARING_AVAILABLE } from './sync/backend';
 import { FakeBackend, provideFakeBackend } from './testing/fake-backend';
@@ -253,6 +256,97 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       page().querySelector<HTMLButtonElement>('[data-move]')!.click();
       await fixture.whenStable();
       expect(page().querySelector<HTMLDialogElement>('app-aisle-picker dialog')!.open).toBe(true);
+      await expectNoViolations(page());
+    });
+
+    function seedTodos(): void {
+      const family = TestBed.inject(Family);
+      const sam = family.add('Sam')!;
+      const categories = TestBed.inject(TodoCategories);
+      const house = categories.add('House')!;
+      categories.add('Garden');
+      const todos = TestBed.inject(TodoStore);
+      const base = { body: '', notes: '', links: [], assigneeId: null, important: false };
+      todos.add({
+        ...base,
+        title: 'Fix the leaky tap',
+        categoryId: house.id,
+        important: true,
+        assigneeId: sam.id,
+        body: 'The hot tap drips overnight.',
+        links: [{ url: 'https://www.example.com/washers', label: 'Washer kit' }],
+      });
+      todos.add({ ...base, title: 'Clear the loft', categoryId: house.id, notes: 'Saturday' });
+      const done = todos.add({ ...base, title: 'Change the alarm battery', categoryId: house.id });
+      todos.setDone(done.id, true);
+      todos.add({ ...base, title: 'Return library books', categoryId: null });
+    }
+
+    it('todos, empty', async () => {
+      await visit('/todos');
+      await expectNoViolations(page());
+    });
+
+    it('todos, in categories, with important and completed ones showing', async () => {
+      seedTodos();
+      await visit('/todos');
+      page().querySelectorAll<HTMLInputElement>('.toggles input')[1].click();
+      await fixture.whenStable();
+      expect(page().querySelector('.todo-list.done')).not.toBeNull();
+      expect(page().querySelector('.todo-list.important')).not.toBeNull();
+      await expectNoViolations(page());
+    });
+
+    it('todos, with a category collapsed and Delete completed showing', async () => {
+      seedTodos();
+      await visit('/todos');
+      page().querySelector<HTMLButtonElement>('.collapse-toggle')!.click();
+      await fixture.whenStable();
+      expect(page().querySelector('[aria-expanded=false]')).not.toBeNull();
+      expect(page().querySelector('.page-header .danger')).not.toBeNull();
+      await expectNoViolations(page());
+    });
+
+    it('todos, filtered to nothing', async () => {
+      seedTodos();
+      await visit('/todos');
+      const search = page().querySelector<HTMLInputElement>('#todo-search')!;
+      search.value = 'zebra';
+      search.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      expect(page().textContent).toContain('No todos match');
+      await expectNoViolations(page());
+    });
+
+    it('todo sheet, open on a todo with a link error', async () => {
+      seedTodos();
+      await visit('/todos');
+      page().querySelector<HTMLButtonElement>('.todo-title')!.click();
+      await fixture.whenStable();
+      page().querySelector<HTMLButtonElement>('#todo-add-link')!.click();
+      await fixture.whenStable();
+      page().querySelector<HTMLFormElement>('dialog.todo-sheet form')!.requestSubmit();
+      await fixture.whenStable();
+      expect(page().querySelector('#todo-link-error-1')).not.toBeNull();
+      await expectNoViolations(page());
+    });
+
+    it('todos, with the categories sheet open', async () => {
+      seedTodos();
+      await visit('/todos');
+      [...page().querySelectorAll<HTMLButtonElement>('.page-header button')]
+        .find((b) => b.textContent?.includes('Categories'))!
+        .click();
+      await fixture.whenStable();
+      expect(page().querySelector<HTMLDialogElement>('dialog.categories-sheet')!.open).toBe(true);
+      await expectNoViolations(page());
+    });
+
+    it('settings, with family and categories', async () => {
+      await visit('/settings');
+      await expectNoViolations(page());
+      seedTodos();
+      await fixture.whenStable();
       await expectNoViolations(page());
     });
 

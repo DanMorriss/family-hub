@@ -1,5 +1,15 @@
 import { Service, signal } from '@angular/core';
 
+/**
+ * Moves focus to the Undo bar's button, once it has shown. False if it can't take focus, as
+ * when a dialog is open and everything behind it is out of reach.
+ */
+export function focusUndo(doc: Document): boolean {
+  const button = doc.querySelector<HTMLElement>('.undo-button');
+  button?.focus();
+  return !!button && doc.activeElement === button;
+}
+
 export interface UndoOffer {
   /** What happened, e.g. "Deleted Banana bread." */
   message: string;
@@ -18,9 +28,13 @@ export class UndoService {
   readonly offer = this.current.asReadonly();
   private keepThroughNavigation = false;
 
-  show(offer: UndoOffer): void {
+  /**
+   * Offers Undo. `leavingPage` when the page is about to change (deleting a recipe goes back to
+   * the list), so it lasts through that; otherwise it goes at the next page change.
+   */
+  show(offer: UndoOffer, leavingPage = true): void {
     this.current.set(offer);
-    this.keepThroughNavigation = true;
+    this.keepThroughNavigation = leavingPage;
   }
 
   undo(): void {

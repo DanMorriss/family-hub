@@ -1,0 +1,88 @@
+:host {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem 0.5rem;
+  padding: 0.5rem 0.25rem;
+}
+
+.todo-check {
+  flex: none;
+  width: 1.35rem;
+  height: 1.35rem;
+  min-height: 0;
+  margin: 0.6rem 0.25rem 0 0.5rem;
+  accent-color: var(--primary);
+}
+
+.todo-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.todo-title {
+  display: block;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.4rem 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .todo-title:hover {
+    color: var(--primary);
+    text-decoration: underline;
+  }
+}
+
+/* Done todos can't be dragged: line their boxes up with the others' */
+:host-context(.done) .todo-check {
+  margin-left: 3.75rem;
+}
+
+:host-context(.done) .todo-title {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.todo-body {
+  margin: 0 0 0.25rem;
+  color: var(--text);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.todo-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.todo-meta a {
+  overflow-wrap: anywhere;
+  /* Big enough to tap */
+  padding: 0.35rem 0;
+}
+
+.tag {
+  background: var(--primary-soft);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 0.05rem 0.55rem;
+  font-weight: 600;
+}

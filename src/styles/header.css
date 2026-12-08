@@ -60,3 +60,44 @@
   background: rgba(0, 0, 0, 0.25);
   font-weight: 600;
 }
+
+/* The main pages, then the Settings cog, on the right */
+.header-end {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.settings-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 8px;
+  color: #fff;
+}
+
+.settings-link svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+
+@media (hover: hover) {
+  .settings-link:hover {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+  }
+}
+
+.settings-link.active {
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.settings-link.active svg {
+  stroke-width: 2.1;
+}

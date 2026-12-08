@@ -11,7 +11,7 @@ import { BackendError } from '../../sync/backend';
   template: `
     <div class="setup-grid">
       <section class="panel" aria-labelledby="start-heading">
-        <h2 id="start-heading">Start a household</h2>
+        <h3 id="start-heading">Start a household</h3>
         <p class="hint">
           Your recipes, plan and shopping list move into it. You'll get a code to share.
         </p>
@@ -40,7 +40,7 @@ import { BackendError } from '../../sync/backend';
       </section>
 
       <section class="panel" aria-labelledby="join-heading">
-        <h2 id="join-heading">Join a household</h2>
+        <h3 id="join-heading">Join a household</h3>
         <p class="hint">
           Type the code from whoever started it. What's on this device is added to theirs.
         </p>

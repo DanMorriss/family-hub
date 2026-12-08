@@ -10,13 +10,13 @@ import { SyncService } from '../../sync/sync.service';
   styleUrl: './sharing-parts.css',
   template: `
     <section class="panel household" aria-labelledby="household-heading">
-      <h2 id="household-heading">{{ household().name }}</h2>
+      <h3 id="household-heading">{{ household().name }}</h3>
       <p>
         Everyone here sees the same recipes, meal plan and shopping list, and changes show up on
         each other's devices straight away.
       </p>
 
-      <h3>Invite someone</h3>
+      <h4>Invite someone</h4>
       <p class="hint" id="code-hint">
         They sign in on this page, choose Join a household, and type this code.
       </p>
@@ -25,7 +25,7 @@ import { SyncService } from '../../sync/sync.service';
         <button type="button" class="button" (click)="copyCode()">Copy code</button>
       </div>
 
-      <h3>In this household</h3>
+      <h4>In this household</h4>
       <ul class="members">
         @for (member of household().members; track member) {
           <li>
@@ -37,7 +37,7 @@ import { SyncService } from '../../sync/sync.service';
         }
       </ul>
 
-      <h3>Sync</h3>
+      <h4>Sync</h4>
       <div class="sync-row">
         <p class="sync-status">
           @switch (sync.status()) {

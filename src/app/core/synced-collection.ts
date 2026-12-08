@@ -2,7 +2,18 @@ import { Signal, computed } from '@angular/core';
 import { PersistedState } from './storage.service';
 
 /** The kinds of record a household syncs; the same list as push_records() in supabase/schema.sql. */
-export const RECORD_KINDS = ['recipe', 'meal', 'tick', 'extra', 'aisle', 'note', 'dish'] as const;
+export const RECORD_KINDS = [
+  'recipe',
+  'meal',
+  'tick',
+  'extra',
+  'aisle',
+  'note',
+  'dish',
+  'todo',
+  'category',
+  'person',
+] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
 /** One saved thing, with when it last changed, so two devices' copies can be merged. */

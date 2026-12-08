@@ -1,0 +1,57 @@
+/* Lists that can be put in order by dragging (shared/reorder.ts) */
+
+.drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -0.25rem 0;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  cursor: grab;
+  /* A finger on the handle drags the item rather than scrolling the page */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.drag-handle svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: currentColor;
+}
+
+@media (hover: hover) {
+  .drag-handle:hover {
+    background: var(--bg);
+    color: var(--text);
+  }
+}
+
+.reordering,
+.reordering * {
+  cursor: grabbing;
+}
+
+/* While one is dragged, the others slide out of its way */
+.reordering > [data-reorder-id]:not(.dragging) {
+  transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-reorder-id].dragging {
+  position: relative;
+  z-index: 5;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  background: var(--surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reordering > [data-reorder-id]:not(.dragging) {
+    transition: none;
+  }
+}

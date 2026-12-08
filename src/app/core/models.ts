@@ -113,3 +113,46 @@ export interface ShoppingItem {
   checked: boolean;
   manual: boolean;
 }
+
+/** The longest a category's or a family member's name can be. */
+export const NAME_MAX_LENGTH = 40;
+
+/** A web page a todo points to; the label is optional. */
+export interface TodoLink {
+  url: string;
+  label: string;
+}
+
+/** Something to do, for anyone in the family or no one in particular. */
+export interface Todo {
+  id: string;
+  title: string;
+  body: string;
+  notes: string;
+  links: TodoLink[];
+  /** null, or a category since deleted, is Uncategorised. */
+  categoryId: string | null;
+  /** A family member (`Person`), or null for anyone. */
+  assigneeId: string | null;
+  /** Shown at the top of its category. */
+  important: boolean;
+  done: boolean;
+  /** Its place in its category: lower comes first (core/rank.ts). */
+  rank: number;
+  /** ms since the epoch. Reordering doesn't count as an update. */
+  createdAt: number;
+  updatedAt: number;
+  completedAt: number | null;
+}
+
+export interface TodoCategory {
+  id: string;
+  name: string;
+  rank: number;
+}
+
+/** Someone in the family a todo can be given to. They don't need to sign in. */
+export interface Person {
+  id: string;
+  name: string;
+}
