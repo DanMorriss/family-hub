@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, output } from '@angular/core';
-import { Bill, FREQUENCY_LABELS, METHOD_LABELS } from '../../core/bill-models';
-import { nextDue, priceOn } from '../../core/bill-schedule';
+import { Bill, METHOD_LABELS } from '../../core/bill-models';
+import { nextDue, priceOn, scheduleLabel } from '../../core/bill-schedule';
 import { BillStore } from '../../core/bill-store';
 import { PoundsPipe } from './pounds.pipe';
 
@@ -49,7 +49,7 @@ import { PoundsPipe } from './pounds.pipe';
     </div>
     <p class="bill-amount">
       <strong>{{ status().price | pounds }}</strong>
-      <span class="muted">{{ frequencyLabels[b.frequency] }}</span>
+      <span class="muted">{{ status().schedule }}</span>
       @if (status().next; as next) {
         <span class="muted">Next {{ next | date: 'd MMM' }}</span>
       }
@@ -68,10 +68,10 @@ export class BillRow {
 
   private readonly today = inject(BillStore).today;
   protected readonly methodLabels = METHOD_LABELS;
-  protected readonly frequencyLabels = FREQUENCY_LABELS;
 
   protected readonly status = computed(() => ({
     price: priceOn(this.bill(), this.today),
     next: nextDue(this.bill(), this.today),
+    schedule: scheduleLabel(this.bill(), this.bill().due, true),
   }));
 }

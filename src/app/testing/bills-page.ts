@@ -51,6 +51,7 @@ export async function openBillsPage() {
     const option = [...select.options].find((o) => o.textContent?.trim() === label);
     if (!option) throw new Error(`No option ${label} in ${selector}`);
     select.value = option.value;
+    select.dispatchEvent(new Event('input'));
     select.dispatchEvent(new Event('change'));
     await settle();
   }

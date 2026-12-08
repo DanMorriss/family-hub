@@ -2,12 +2,11 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { Payday } from '../../core/bill-models';
 import { BillStore } from '../../core/bill-store';
+import { ordinal } from '../../core/date-utils';
 import { paydaySummary } from '../../core/bill-summary';
 import { PoundsPipe } from './pounds.pipe';
 
 const LAST_WORKING_DAY = 'last';
-const ORDINAL = new Intl.PluralRules('en-GB', { type: 'ordinal' });
-const SUFFIX: Record<string, string> = { one: 'st', two: 'nd', few: 'rd', other: 'th' };
 
 /** What goes out between one payday and the next, and what's still to go. */
 @Component({
@@ -58,7 +57,7 @@ export class BillPayday {
   protected readonly lastWorkingDay = LAST_WORKING_DAY;
   protected readonly days = Array.from({ length: 31 }, (_, i) => ({
     value: String(i + 1),
-    label: `${i + 1}${SUFFIX[ORDINAL.select(i + 1)]}`,
+    label: ordinal(i + 1),
   }));
 
   protected readonly choice = computed(() => {

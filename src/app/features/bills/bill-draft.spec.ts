@@ -1,5 +1,5 @@
 import { testBill } from '../../testing/bills';
-import { pricesAfter, toBill, toDraft } from './bill-draft';
+import { pricesAfter, scheduleOf, toBill, toDraft } from './bill-draft';
 
 const TODAY = '2026-12-08';
 
@@ -73,5 +73,41 @@ describe('bill form', () => {
       due: '2026-12-15',
       exitFee: '25.50',
     });
+  });
+
+  it('saves every few weeks or months as a bill keeps them', () => {
+    expect(scheduleOf({ frequency: 'weeks', every: '2' })).toMatchObject({
+      frequency: 'weekly',
+      everyWeeks: 2,
+    });
+    expect(scheduleOf({ frequency: 'months', every: '6' })).toMatchObject({
+      frequency: 'monthly',
+      everyMonths: 6,
+    });
+    // Older versions of the app know these
+    const none = { everyWeeks: undefined, everyMonths: undefined };
+    expect(scheduleOf({ frequency: 'months', every: '3' })).toEqual({
+      ...none,
+      frequency: 'quarterly',
+    });
+    expect(scheduleOf({ frequency: 'months', every: '12' })).toEqual({
+      ...none,
+      frequency: 'yearly',
+    });
+    expect(scheduleOf({ frequency: 'monthly', every: '5' })).toEqual({
+      ...none,
+      frequency: 'monthly',
+    });
+  });
+
+  it('shows every few months, and drops it when it goes back to monthly', () => {
+    const bill = testBill({ everyMonths: 2, due: '2026-12-15' });
+    const draft = toDraft(bill, TODAY);
+    expect(draft).toMatchObject({ frequency: 'months', every: '2' });
+    expect(toBill(draft, bill, TODAY)).toMatchObject({ everyMonths: 2, due: '2026-12-15' });
+    const monthly = toBill({ ...draft, frequency: 'monthly' }, bill, TODAY);
+    expect(monthly.everyMonths).toBeUndefined();
+    expect(monthly.frequency).toBe('monthly');
+    expect(toDraft(testBill(), TODAY)).toMatchObject({ frequency: 'monthly', every: '2' });
   });
 });

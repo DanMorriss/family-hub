@@ -101,12 +101,12 @@ export function billTotals(bills: readonly Bill[], today: string): BillTotals {
   const rises: PriceRise[] = [];
   for (const bill of bills) {
     const now = priceOn(bill, today);
-    if (paidOnDate(bill, today)) monthly += monthlyCost(now, bill.frequency);
+    if (paidOnDate(bill, today)) monthly += monthlyCost(now, bill);
     if (!paidOnDate(bill, yearAgo)) continue;
     const before = priceOn(bill, yearAgo);
-    monthlyYearAgo += monthlyCost(before, bill.frequency);
+    monthlyYearAgo += monthlyCost(before, bill);
     if (now > before) {
-      rises.push({ bill, before, now, perYear: monthlyCost(now - before, bill.frequency) * 12 });
+      rises.push({ bill, before, now, perYear: monthlyCost(now - before, bill) * 12 });
     }
   }
   rises.sort((a, b) => b.perYear - a.perYear);
@@ -131,8 +131,7 @@ export function billCategories(bills: readonly Bill[], today: string): BillCateg
     const name = categoryOf(bill);
     const category = byName.get(name) ?? { name, bills: [], monthly: 0 };
     category.bills.push(bill);
-    if (paidOnDate(bill, today))
-      category.monthly += monthlyCost(priceOn(bill, today), bill.frequency);
+    if (paidOnDate(bill, today)) category.monthly += monthlyCost(priceOn(bill, today), bill);
     byName.set(name, category);
   }
   const sorted = [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));

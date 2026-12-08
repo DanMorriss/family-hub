@@ -59,7 +59,8 @@
   margin: 0.45rem 0 0;
   font-size: 0.875rem;
   text-align: right;
-  white-space: nowrap;
+  /* Room for the name: a long schedule wraps */
+  max-width: 55%;
 }
 
 .bill-amount strong {
