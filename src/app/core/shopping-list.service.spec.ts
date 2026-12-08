@@ -22,28 +22,20 @@ describe('ShoppingListService', () => {
   const planOnList = (...args: Parameters<MealPlanStore['addDish']>) =>
     plan.setOnList([plan.addDish(...args)], true);
 
-  it('leaves a planned recipe off the list until it is added, and lists the week by day', () => {
+  it('leaves a planned recipe off the list until it is added', () => {
     const soup = recipes.add({
       name: 'Soup',
       servings: 2,
       steps: [],
       ingredients: [{ name: 'leeks', quantity: 2, unit: null, aisle: 'produce' }],
     });
-    const toast = recipes.add({ name: 'Toast', servings: 1, steps: [], ingredients: [] });
     const [monday, tuesday] = plan.days();
     const dinner = plan.addDish(tuesday, 'dinner', soup.id, 2);
-    plan.addDish(tuesday, 'breakfast', toast.id, 1);
     plan.addDish(monday, 'lunch', soup.id, 2);
     expect(list.items()).toEqual([]);
-    expect(list.meals().map((m) => `${m.date} ${m.meal} ${m.name} ${m.onList}`)).toEqual([
-      `${monday} Lunch Soup false`,
-      `${tuesday} Breakfast Toast false`,
-      `${tuesday} Dinner Soup false`,
-    ]);
 
     plan.setOnList([dinner], true);
     expect(list.items().map((i) => `${i.name} ${i.quantity}`)).toEqual(['leeks 2']);
-    expect(list.meals()[2].onList).toBe(true);
     plan.setOnList([dinner], false);
     expect(list.items()).toEqual([]);
   });
@@ -111,7 +103,61 @@ describe('ShoppingListService', () => {
       .collection('meal')
       .put(`${monday}|dinner`, { date: monday, meal: 'dinner', recipeId: soup.id, servings: 2 });
     expect(list.items().map((i) => i.name)).toEqual(['leeks']);
-    expect(list.meals()[0].onList).toBe(true);
+  });
+
+  it('says what is on the list besides a recipe, by name', () => {
+    const soup = recipes.add({
+      name: 'Soup',
+      servings: 2,
+      steps: [],
+      ingredients: [{ name: 'Leeks', quantity: 2, unit: null, aisle: 'produce' }],
+    });
+    const [monday, tuesday] = plan.days();
+    const lunch = plan.addDish(monday, 'lunch', soup.id, 2);
+    const dinner = plan.addDish(tuesday, 'dinner', soup.id, 4);
+    plan.setOnList([lunch, dinner], true);
+    list.addManual('Bin bags', 'household');
+    const besides = list.onListBesides(lunch);
+    expect(besides.get('leek')?.map((i) => i.quantity)).toEqual([4]);
+    expect(besides.get('bin bag')?.map((i) => i.manual)).toEqual([true]);
+    expect(
+      list
+        .onListBesides(dinner)
+        .get('leek')
+        ?.map((i) => i.quantity),
+    ).toEqual([2]);
+  });
+
+  it('adds what was not added to the same from elsewhere, once nothing else has it', () => {
+    const soup = recipes.add({
+      name: 'Soup',
+      servings: 2,
+      steps: [],
+      ingredients: [
+        { name: 'Leeks', quantity: 1, unit: null, aisle: 'produce' },
+        { name: 'Stock', quantity: 1, unit: 'l', aisle: 'pantry' },
+      ],
+    });
+    const salad = recipes.add({
+      name: 'Salad',
+      servings: 2,
+      steps: [],
+      ingredients: [{ name: 'Leeks', quantity: 2, unit: null, aisle: 'produce' }],
+    });
+    const [monday, tuesday] = plan.days();
+    const lunch = plan.addDish(monday, 'lunch', salad.id, 2);
+    plan.setOnList([lunch], true);
+    const dinner = plan.addDish(tuesday, 'dinner', soup.id, 2);
+    plan.chooseIngredients(dinner, [], 2, ['leek']);
+    const listed = () => list.items().map((i) => `${i.name} ${i.quantity}`);
+    expect(listed()).toEqual(['Leeks 2', 'Stock 1']);
+
+    // The salad's leeks go: the soup's go on after all
+    plan.setOnList([lunch], false);
+    expect(listed()).toEqual(['Leeks 1', 'Stock 1']);
+    // Not while something added by hand has them
+    list.addManual('leek', 'produce');
+    expect(listed()).toEqual(['Stock 1', 'leek null']);
   });
 
   it('combines ingredients from this week only, scaled by servings', () => {

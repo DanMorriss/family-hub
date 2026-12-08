@@ -1,6 +1,9 @@
 import { DatePipe } from '@angular/common';
 import {
   Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -13,7 +16,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MealPlanStore } from '../../core/meal-plan-store';
-import { MEAL_LABELS, PlannedMeal, Recipe } from '../../core/models';
+import { MEAL_LABELS, PlannedMeal, Recipe, onShoppingList } from '../../core/models';
 import { RecipeStore } from '../../core/recipe-store';
 import { Sheet } from '../../shared/sheet';
 import { DishTarget } from './recipe-picker';
@@ -26,8 +29,8 @@ interface Shown extends DishTarget {
 }
 
 /**
- * What can be done with a planned recipe: see it, change its servings, swap or remove it, or add
- * another to the same meal.
+ * What can be done with a planned recipe: see it, change its servings, add its ingredients to the
+ * shopping list or take them off, swap or remove it, or add another to the same meal.
  */
 @Component({
   selector: 'app-meal-sheet',
@@ -85,10 +88,31 @@ interface Shown extends DishTarget {
             </button>
           </div>
           <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
+          @if (t.recipe) {
+            <div class="meal-sheet-list">
+              @if (onList()) {
+                <p class="meal-sheet-on-list">
+                  <span aria-hidden="true">✓</span> Its ingredients are on the shopping list
+                </p>
+                <button type="button" class="button" (click)="chooseIngredients.emit()">
+                  Change ingredients
+                </button>
+                <button type="button" class="button" (click)="takeOff()">Take off the list</button>
+              } @else {
+                <button
+                  type="button"
+                  class="button meal-sheet-wide"
+                  (click)="chooseIngredients.emit()"
+                >
+                  Add ingredients to the shopping list
+                </button>
+              }
+            </div>
+          }
           <div class="meal-sheet-actions">
             <button type="button" class="button" (click)="change.emit()">Change recipe</button>
             <button type="button" class="button danger" (click)="remove.emit()">Remove</button>
-            <button type="button" class="button meal-sheet-add" (click)="addAnother.emit()">
+            <button type="button" class="button meal-sheet-wide" (click)="addAnother.emit()">
               <span aria-hidden="true">+</span> Add another recipe to this meal
             </button>
           </div>
@@ -105,12 +129,16 @@ export class MealSheet {
   readonly target = input<DishTarget | null>(null);
   readonly change = output<void>();
   readonly addAnother = output<void>();
+  /** Opens the ingredients, to choose which go on the shopping list. */
+  readonly chooseIngredients = output<void>();
   readonly remove = output<void>();
   readonly closed = output<void>();
 
   private readonly plan = inject(MealPlanStore);
   private readonly recipes = inject(RecipeStore);
   private readonly sheet = viewChild.required(Sheet);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
   protected readonly mealLabels = MEAL_LABELS;
   protected readonly maxServings = MAX_SERVINGS;
 
@@ -126,6 +154,10 @@ export class MealSheet {
     computation: (current, previous) => current ?? previous?.value ?? null,
   });
   protected readonly servings = computed(() => this.shown()?.planned.servings ?? 1);
+  protected readonly onList = computed(() => {
+    const planned = this.shown()?.planned;
+    return !!planned && onShoppingList(planned);
+  });
   /** Said after the stepper's buttons, which don't say the new number themselves. */
   protected readonly announcement = signal('');
 
@@ -151,6 +183,18 @@ export class MealSheet {
       // Out of range or not a number: the field goes back to what's saved
       field.value = String(this.servings());
     }
+  }
+
+  /** Its button goes, so focus moves to the one that takes its place. */
+  protected takeOff(): void {
+    const t = this.target();
+    if (!t) return;
+    this.plan.setOnList([t.dishId], false);
+    this.announcement.set('Took its ingredients off the shopping list');
+    afterNextRender(
+      () => this.host.querySelector<HTMLElement>('.meal-sheet-list .button')?.focus(),
+      { injector: this.injector },
+    );
   }
 
   protected close(): void {

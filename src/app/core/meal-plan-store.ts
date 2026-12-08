@@ -114,12 +114,13 @@ export class MealPlanStore {
   }
 
   /**
-   * Puts a dish's ingredients on the shopping list, all but those left out (by normalizeName);
-   * leaving them all out takes it off.
+   * Puts a dish's ingredients on the shopping list, all but those left out (by normalizeName),
+   * and those not added to what's on it from elsewhere; leaving them all out takes it off.
    */
-  chooseIngredients(id: string, leftOut: string[], all: number): void {
+  chooseIngredients(id: string, leftOut: string[], all: number, notAdded: string[] = []): void {
     const data = this.records(id).get(id);
-    if (data) this.records(id).put(id, { ...data, onList: leftOut.length < all, leftOut });
+    const onList = leftOut.length < all;
+    if (data) this.records(id).put(id, { ...data, onList, leftOut, notAdded });
   }
 
   removeDish(id: string): void {

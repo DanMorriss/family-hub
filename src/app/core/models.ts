@@ -87,6 +87,12 @@ export interface PlannedMeal {
   onList?: boolean;
   /** Its ingredients someone has left off the list, as they have them (by normalizeName). */
   leftOut?: string[];
+  /**
+   * Its ingredients not added to the same on the list from elsewhere (by normalizeName). Each
+   * goes on after all if nothing else on the list has it any more. (An older version of the app
+   * ignores this, and adds them.)
+   */
+  notAdded?: string[];
 }
 
 /** Whether a planned recipe's ingredients are on the shopping list. */

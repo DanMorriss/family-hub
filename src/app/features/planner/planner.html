@@ -119,9 +119,17 @@
   [target]="mealTarget()"
   (change)="changeMeal()"
   (addAnother)="addAnother()"
+  (chooseIngredients)="chooseIngredients()"
   (remove)="removeMeal()"
   (closed)="onMealSheetClosed()"
 />
+
+<app-ingredients-sheet
+  [dishId]="ingredientsFor()?.dishId ?? null"
+  (chosen)="chosen($event)"
+  (closed)="onIngredientsClosed()"
+/>
+<p class="visually-hidden" aria-live="polite">{{ spoken() }}</p>
 
 <app-note-sheet [day]="noteDay()" (closed)="onNoteClosed()" />
 
