@@ -1,6 +1,6 @@
 # Family Hub
 
-A helper for the whole household: plan a week of meals (Monday–Sunday, breakfast/lunch/dinner) from your own recipes, get one combined shopping list, and keep the family's todos in one place. It began as Meal Planner, still the name of the repo and the package.
+A helper for the whole household: plan a week of meals (Monday–Sunday, breakfast/lunch/dinner) from your own recipes, get one combined shopping list, and keep the family's todos in one place. It began as Meal Planner; what's saved on each device still uses that name (`meal-planner:` in localStorage), so nothing is lost.
 
 ## Run it
 
