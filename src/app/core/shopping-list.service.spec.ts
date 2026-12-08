@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { AisleMemory } from './aisle-memory';
+import { normalizeName } from './ingredient-utils';
 import { LocalRecords } from './local-records';
 import { MealPlanStore } from './meal-plan-store';
 import { RecipeStore } from './recipe-store';
@@ -74,6 +75,27 @@ describe('ShoppingListService', () => {
     expect(list.items().map((i) => `${i.name} ${i.checked}`)).toEqual(
       expect.arrayContaining(['leeks true', 'Milk false', 'stock false']),
     );
+  });
+
+  it('leaves off the ingredients chosen, and takes a recipe off with all of them', () => {
+    const soup = recipes.add({
+      name: 'Soup',
+      servings: 2,
+      steps: [],
+      ingredients: [
+        { name: 'Leeks', quantity: 2, unit: null, aisle: 'produce' },
+        { name: 'Vegetable stock', quantity: 1, unit: 'l', aisle: 'pantry' },
+      ],
+    });
+    const id = plan.addDish(plan.days()[0], 'dinner', soup.id, 2);
+    const stock = normalizeName('Vegetable stock');
+    plan.chooseIngredients(id, [stock], 2);
+    expect(list.items().map((i) => i.name)).toEqual(['Leeks']);
+    expect(plan.dish(id)).toMatchObject({ onList: true, leftOut: [stock] });
+
+    plan.chooseIngredients(id, [normalizeName('Leeks'), stock], 2);
+    expect(list.items()).toEqual([]);
+    expect(plan.dish(id)?.onList).toBe(false);
   });
 
   it('keeps recipes planned before the choice on the list', () => {

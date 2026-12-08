@@ -247,7 +247,10 @@ describe('Shopping list', () => {
           name: 'Soup',
           servings: 2,
           steps: [],
-          ingredients: ingredients('Leeks'),
+          ingredients: [
+            ...ingredients('Leeks'),
+            { name: 'Stock', quantity: 500, unit: 'ml', aisle: 'pantry' },
+          ],
         });
         const salad = recipes.add({
           name: 'Salad',
@@ -265,7 +268,13 @@ describe('Shopping list', () => {
         b.textContent?.includes(name),
       )!;
 
-    it('lists them by day, off the list until their ingredients are added', async () => {
+    const sheet = () => page().querySelector<HTMLDialogElement>('dialog.ingredients-sheet')!;
+    const choice = (name: string) =>
+      [...sheet().querySelectorAll('label')]
+        .find((l) => l.textContent?.includes(name))!
+        .querySelector('input')!;
+
+    it('lists them by day, off the list until their ingredients are added', () => {
       expect(page().querySelector('#list-meals-heading')?.textContent).toBe('The week’s meals');
       expect(
         [...page().querySelectorAll('app-list-meals li')].map((li) =>
@@ -276,22 +285,55 @@ describe('Shopping list', () => {
         expect.stringMatching(/^Tue Dinner Soup Add ingredients for Soup$/),
       ]);
       expect(rows()).not.toContain('Leeks');
+    });
 
+    it('shows the ingredients first, to untick what you have, then adds the rest', async () => {
       const soup = mealButton('Soup');
       soup.focus();
       soup.click();
       await settle();
-      expect(rows()).toContain('Leeks');
+      expect(sheet().open).toBe(true);
+      expect(sheet().querySelector('h2')?.textContent).toBe('Soup');
+      expect(
+        [...sheet().querySelectorAll('label')].map((l) =>
+          l.textContent?.replace(/\s+/g, ' ').trim(),
+        ),
+      ).toEqual(['Leeks, 1', 'Stock, 500 ml']);
+      expect(choice('Stock').checked).toBe(true);
+
+      choice('Stock').click();
+      await settle();
+      const add = [...sheet().querySelectorAll('button')].find((b) => b.type === 'submit')!;
+      expect(add.textContent?.trim()).toBe('Add 1 item');
+      add.click();
+      await vi.waitFor(() => expect(rows()).toContain('Leeks'));
+      await settle();
       expect(document.activeElement).toBe(soup);
-      expect(soup.textContent).toContain('Take off the list');
+      expect(rows()).not.toContain('Stock');
+      expect(soup.textContent).toContain('Change ingredients');
       expect(page().querySelector('app-list-meals [aria-live]')?.textContent).toBe(
-        'Added Soup’s ingredients.',
+        'Added 1 item for Soup.',
       );
 
+      // Opened again, it remembers what was left out, which can go on now
       soup.click();
       await settle();
+      expect(choice('Stock').checked).toBe(false);
+      choice('Stock').click();
+      await settle();
+      [...sheet().querySelectorAll('button')].find((b) => b.type === 'submit')!.click();
+      await vi.waitFor(() => expect(rows()).toContain('Stock'));
+    });
+
+    it('takes them off the list, focus moving to the recipe’s other button', async () => {
+      plan.setOnList([plan.mealsForWeek().find((d) => d.meal === 'dinner')!.id], true);
+      await settle();
+      expect(rows()).toContain('Leeks');
+      mealButton('Take off the list: Soup').click();
+      await settle();
       expect(rows()).not.toContain('Leeks');
-      expect(soup.textContent).toContain('Add ingredients');
+      expect(document.activeElement).toBe(mealButton('Soup'));
+      expect(mealButton('Soup').textContent).toContain('Add ingredients');
     });
 
     it('adds them all at once, focus moving to the heading as the button goes', async () => {
