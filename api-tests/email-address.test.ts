@@ -5,12 +5,15 @@ import { type AddressDeps, addressWith, handleAddress } from '../api/email-addre
 const TOKEN = '2c8cac5826a77b163b0abd71';
 const INBOUND = 'abc123@inbound.postmarkapp.com';
 
+const RENEWED = 'ffffffffffffffffffffffff';
+
 /** Supabase gives "Bearer adult" the token, and refuses "Bearer child" as the schema does. */
 const deps = (inbound: string | undefined = INBOUND): AddressDeps => ({
   inbound,
   fetch: async (_input, init) => {
     const auth = new Headers(init?.headers).get('authorization');
-    if (auth === 'Bearer adult') return Response.json(TOKEN);
+    const { renew } = JSON.parse(String(init?.body)) as { renew: boolean };
+    if (auth === 'Bearer adult') return Response.json(renew ? RENEWED : TOKEN);
     if (auth === 'Bearer child') {
       return Response.json({ message: 'Only adults can see this' }, { status: 400 });
     }
@@ -18,10 +21,11 @@ const deps = (inbound: string | undefined = INBOUND): AddressDeps => ({
   },
 });
 
-const request = (token?: string) =>
+const request = (token?: string, body: unknown = {}) =>
   new Request('https://app.example/api/email-address', {
     method: 'POST',
     headers: token ? { authorization: token } : {},
+    body: JSON.stringify(body),
   });
 
 describe('handleAddress', () => {
@@ -30,6 +34,13 @@ describe('handleAddress', () => {
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), {
       address: `abc123+${TOKEN}@inbound.postmarkapp.com`,
+    });
+  });
+
+  it('gives a new address when asked', async () => {
+    const response = await handleAddress(request('Bearer adult', { renew: true }), deps());
+    assert.deepEqual(await response.json(), {
+      address: `abc123+${RENEWED}@inbound.postmarkapp.com`,
     });
   });
 

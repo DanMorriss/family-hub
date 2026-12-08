@@ -32,7 +32,7 @@
   <div class="bills-layout">
     <div class="bills-side">
       <app-bill-attention [items]="attention()" (opened)="sheetTarget.set($event)" />
-      <app-bill-emails (opened)="emailOpen.set($event)" />
+      <app-bill-emails (opened)="openEmail($event)" />
       <app-bill-overview [totals]="totals()" [categories]="categories()" />
       <app-bill-payday />
     </div>

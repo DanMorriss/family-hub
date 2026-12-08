@@ -1,7 +1,8 @@
 /**
- * POST /api/email-address → { address }: the household's address for provider emails, for one
- * of its adults: Postmark's inbound address with the household's secret token after a +, as in
- * abc123+9f2c…@inbound.postmarkapp.com. Needs POSTMARK_INBOUND_ADDRESS (the Postmark server's
+ * POST /api/email-address { renew? } → { address }: the household's address for providers'
+ * emails, for one of its adults: Postmark's inbound address with the household's secret token
+ * after a +, as in abc123+9f2c…@inbound.postmarkapp.com. With renew, a new token, so the old
+ * address stops working. Needs POSTMARK_INBOUND_ADDRESS (the Postmark server's
  * inbound address) in the Vercel project's environment.
  *
  * Runs as a Vercel Function. Kept to syntax Node can run directly, so its tests need no build.
@@ -31,8 +32,11 @@ export async function handleAddress(request: Request, deps: AddressDeps): Promis
   if (!addressWith(deps.inbound, 'x')) return json(503, { error: 'not-set-up' });
   let response: Response;
   try {
+    // With renew, a new address: the old one stops working
+    const body = (await request.json().catch(() => null)) as { renew?: unknown } | null;
+    const renew = body?.renew === true;
     // Only an adult gets one: the function refuses anyone else
-    response = await rpc(deps.fetch, 'my_bill_email_token', {}, asCaller(auth));
+    response = await rpc(deps.fetch, 'my_bill_email_token', { renew }, asCaller(auth));
   } catch {
     return json(503, { error: 'busy' });
   }

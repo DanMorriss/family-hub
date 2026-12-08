@@ -89,10 +89,17 @@ export function senderKey(address: string): string {
   return !email.includes('@') || PUBLIC_DOMAINS.has(domain) ? email : domain;
 }
 
-/** Whether a bill's emails come from this address: its domain, a subdomain of it, or the address. */
-export function sendsFor(bill: Bill, address: string): boolean {
+/**
+ * Which of a bill's senders an address is: the address itself (at a domain anyone can have), its
+ * domain, or the closest domain it's under (aviva.co.uk for mail.aviva.co.uk). Null for none.
+ */
+export function matchingSender(bill: Bill, address: string): string | null {
   const key = senderKey(address);
-  return (bill.senders ?? []).some((s) => s === key || key.endsWith(`.${s}`));
+  const senders = bill.senders ?? [];
+  if (senders.includes(key)) return key;
+  if (key.includes('@')) return null;
+  const under = senders.filter((s) => !s.includes('@') && key.endsWith(`.${s}`));
+  return under.sort((a, b) => b.length - a.length)[0] ?? null;
 }
 
 /**
@@ -105,10 +112,22 @@ export function senderOf(email: BillEmail, members: readonly string[]): string {
   return byMember && forwarded ? forwarded : email.from;
 }
 
-/** The bill an email is about: the first, A to Z, whose emails come from its sender. */
-export function billFor(email: BillEmail, bills: readonly Bill[], members: readonly string[]) {
-  const sender = senderOf(email, members);
-  return bills.find((b) => sendsFor(b, sender)) ?? null;
+/**
+ * The bill an email is filed under, and the sender it has that matched: the closest match, as a
+ * subdomain can be another bill's from its parent's (the first A to Z, if two are as close).
+ */
+export function filingOf(
+  email: BillEmail,
+  bills: readonly Bill[],
+  members: readonly string[],
+): { bill: Bill; sender: string } | null {
+  const address = senderOf(email, members);
+  let best: { bill: Bill; sender: string } | null = null;
+  for (const bill of bills) {
+    const sender = matchingSender(bill, address);
+    if (sender && (!best || sender.length > best.sender.length)) best = { bill, sender };
+  }
+  return best;
 }
 
 /** The day it was sent (or else arrived), yyyy-mm-dd on this device's calendar. */

@@ -85,6 +85,8 @@ export class Bills {
   protected readonly sheetTarget = signal<BillSheetTarget>(null);
   /** The email open in its sheet. */
   protected readonly emailOpen = signal<string | null>(null);
+  /** Where the open email was in the list, for focus once it's gone. */
+  private emailIndex = 0;
   /** The category being renamed. */
   protected readonly renaming = signal<string | null>(null);
   /** Starts as the category's name each time the dialog opens. */
@@ -126,8 +128,17 @@ export class Bills {
     });
   }
 
+  protected openEmail(id: string): void {
+    this.emailIndex = Math.max(
+      0,
+      this.emails.waiting().findIndex((row) => row.email.id === id),
+    );
+    this.emailOpen.set(id);
+  }
+
   /**
-   * Focus goes back to the email, or once it's dealt with, to the next waiting, or the panel,
+   * Focus goes back to the email, or once it's dealt with, to the one now in its place, or the
+   * panel,
    * unless something else (Undo, or a bill to set up) has it already.
    */
   protected emailClosed(): void {
@@ -137,7 +148,8 @@ export class Bills {
       const active = this.doc.activeElement;
       if (active && active !== this.doc.body) return;
       const own = id && this.doc.getElementById(`open-email-${id}`);
-      const next = this.doc.querySelector<HTMLElement>('.email-link');
+      const links = this.doc.querySelectorAll<HTMLElement>('.email-link');
+      const next = links[Math.min(this.emailIndex, links.length - 1)];
       (own || next || this.doc.getElementById('emails-heading'))?.focus();
     });
   }

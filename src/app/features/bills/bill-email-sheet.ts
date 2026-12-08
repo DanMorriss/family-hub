@@ -5,26 +5,27 @@ import {
   Injector,
   afterNextRender,
   computed,
+  effect,
   inject,
   input,
   linkedSignal,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
-import { Suggestion, emailText, senderKey, sentOn, suggestionsFor } from '../../core/bill-email';
+import { Suggestion, senderKey, sentOn, suggestionsFor } from '../../core/bill-email';
 import { BillEmail } from '../../core/bill-email-models';
 import { BillEmailStore } from '../../core/bill-email-store';
 import { BillStore } from '../../core/bill-store';
-import { parseIsoDate } from '../../core/date-utils';
+import { shortDate } from '../../core/date-utils';
 import { formatPounds } from '../../core/money';
 import { Sheet } from '../../shared/sheet';
 import { BillFromEmail, draftFromEmail } from './bill-draft';
 import { EmailText } from './email-text';
 import { EmailView } from './email-view';
 
-const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-const day = (iso: string) => DAY.format(parseIsoDate(iso));
+const day = (iso: string) => shortDate(iso, true);
 
 /** What a suggestion would change, in words. */
 function describe(s: Suggestion): string {
@@ -65,6 +66,13 @@ export class BillEmailSheet {
   private readonly injector = inject(Injector);
   protected readonly spoken = signal('');
 
+  constructor() {
+    // Deleted on another device while open: nothing is left to show
+    effect(() => {
+      if (this.emailId() && !this.row()) untracked(() => this.close());
+    });
+  }
+
   /** The last email shown stays while the sheet moves away. */
   private readonly shownId = linkedSignal<string | null, string | null>({
     source: this.emailId,
@@ -77,10 +85,6 @@ export class BillEmailSheet {
   protected readonly sent = computed(() => {
     const row = this.row();
     return row ? sentOn(row.email) : null;
-  });
-  protected readonly text = computed(() => {
-    const row = this.row();
-    return row ? emailText(row.email) : '';
   });
   protected readonly sender = computed(() => senderKey(this.row()?.sender ?? ''));
 
@@ -108,9 +112,12 @@ export class BillEmailSheet {
     if (!row) return;
     const bill = this.bills.byId(this.filing());
     if (bill) this.bills.addSender(bill, this.sender());
-    else if (row.bill) this.bills.removeSender(row.bill, this.sender());
+    else if (row.bill && row.filedBy) this.bills.removeSender(row.bill, row.filedBy);
+    const now = this.row()?.bill;
     this.say(
-      bill ? `Filed under ${bill.name}, with all emails from ${this.sender()}.` : 'Not filed.',
+      now
+        ? `Filed under ${now.name}, with emails from ${this.sender()}.`
+        : 'Not filed under a bill.',
       '#email-bill',
     );
   }

@@ -10,12 +10,8 @@ create table if not exists public.households (
     name text not null check (length(name) between 1 and 60),
     -- What another person types to join, e.g. K7PM3QXR (shown as K7PM-3QXR)
     join_code text not null unique,
-    created_at timestamptz not null default now(),
-    -- The secret part of the household's address for provider emails (see Bill emails below)
-    email_token text unique
+    created_at timestamptz not null default now()
 );
-
-alter table public.households add column if not exists email_token text unique;
 
 -- Each account is in at most one household
 create table if not exists public.household_members (
@@ -376,7 +372,14 @@ begin
     on conflict (household_id, kind, id) do update
         set updated_at = excluded.updated_at,
             deleted_at = excluded.deleted_at,
-            data = excluded.data
+            -- What Claude read in an email is added on the server alone (add_bill_email_reading()):
+            -- a device's copy without it, sent before the reading reached it, keeps it
+            data = case
+                when r.kind = 'bill-email' and r.data ? 'reading'
+                    and excluded.data is not null and not excluded.data ? 'reading'
+                then excluded.data || jsonb_build_object('reading', r.data -> 'reading')
+                else excluded.data
+            end
         where excluded.updated_at > r.updated_at
             or (excluded.updated_at = r.updated_at
                 and excluded.deleted_at is not null and r.deleted_at is null);
@@ -431,13 +434,24 @@ $$;
 
 -- Bill emails ------------------------------------------------------------------------------
 
--- Providers' emails reach a household at an address with its email_token in it, which only its
+-- Providers' emails reach a household at an address with its email token in it, which only its
 -- adults see. Postmark receives them and passes each to api/inbound-email.ts, which stores it
--- with the two functions after this one. Only that server function can call them: it signs in
--- to Supabase with the project's secret key, as service_role.
+-- with receive_bill_email() and add_bill_email_reading() below. Only that server function can
+-- call them: it signs in to Supabase with the project's secret key, as service_role.
 
--- The household's email token, made the first time an adult asks
-create or replace function public.my_bill_email_token() returns text
+-- The token for each household's address. No one reads this table directly: an adult gets the
+-- token through my_bill_email_token(), and the functions below look it up.
+create table if not exists public.household_email_tokens (
+    household_id uuid primary key references public.households (id) on delete cascade,
+    token text not null unique
+);
+
+alter table public.household_email_tokens enable row level security;
+revoke all on public.household_email_tokens from anon, authenticated;
+
+-- The household's email token, made the first time an adult asks; with renew, a new one, so
+-- the old address stops working (when it's been passed on, or someone has left)
+create or replace function public.my_bill_email_token(renew boolean default false) returns text
 language plpgsql security definer set search_path = '' as $$
 declare
     household uuid := public.my_household_id();
@@ -446,59 +460,72 @@ begin
     if household is null or not public.i_am_adult() then
         raise exception 'Only adults can see this';
     end if;
-    update public.households set email_token = encode(extensions.gen_random_bytes(12), 'hex')
-        where id = household and email_token is null;
-    select email_token into token from public.households where id = household;
+    insert into public.household_email_tokens as t (household_id, token)
+        values (household, encode(extensions.gen_random_bytes(12), 'hex'))
+        on conflict (household_id) do update set token = excluded.token where renew;
+    select t.token into token from public.household_email_tokens t where t.household_id = household;
     return token;
 end;
 $$;
 
-revoke execute on function public.my_bill_email_token() from public, anon;
-grant execute on function public.my_bill_email_token() to authenticated;
+drop function if exists public.my_bill_email_token();
+revoke execute on function public.my_bill_email_token(boolean) from public, anon;
+grant execute on function public.my_bill_email_token(boolean) to authenticated;
+
+-- The household whose address has this token, or null
+create or replace function public.bill_email_household(token text) returns uuid
+language sql stable set search_path = '' as $$
+    select household_id from public.household_email_tokens t
+    where t.token = bill_email_household.token and length(bill_email_household.token) >= 20;
+$$;
+
+revoke execute on function public.bill_email_household(text) from public, anon, authenticated;
 
 -- When a bill email was received, in ms since the epoch, or 0 if a device wrote something odd
 create or replace function public.bill_email_received(data jsonb) returns bigint
 language sql immutable set search_path = '' as $$
-    select case when jsonb_typeof(data -> 'receivedAt') = 'number'
-        then (data ->> 'receivedAt')::numeric::bigint else 0 end;
+    select case
+        when jsonb_typeof(data -> 'receivedAt') = 'number'
+            and (data ->> 'receivedAt')::numeric between 0 and 9e15
+        then (data ->> 'receivedAt')::numeric::bigint
+        else 0
+    end;
 $$;
 
 revoke execute on function public.bill_email_received(jsonb) from public, anon, authenticated;
 
 -- Stores an email for the household with this token, as a 'bill-email' record dated now; one
--- already stored with the same id (Postmark trying again) is left as it is. Emails over a year
--- old are deleted first, so devices drop them too. Gives {household: false} for a token no
--- household has; otherwise whether it was stored, and how many came in the day before it, so
--- the function can stop reading them (with Claude) if something floods the address. At most
--- 100 a day are kept, and none once the household's storage is full (as push_records()).
+-- already stored with the same id (Postmark trying again) is left as it is. Gives
+-- {household: false} for a token no household has; otherwise whether it was stored, and how many
+-- came in the day before it, so the function can stop reading them (with Claude) if something
+-- floods the address.
+--
+-- Emails have a budget of their own, so they can't fill the household's storage or its devices'
+-- (each keeps them all): at most 100 a day, 40 kB each, and 1 MB in all, the oldest going to make
+-- room. Any over a year old go too, and the deletions of emails are forgotten after 90 days.
 create or replace function public.receive_bill_email(token text, email_id text, email jsonb)
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
-    household uuid;
+    household uuid := public.bill_email_household(token);
     server_now bigint := public.now_ms();
     recent integer;
     stored integer;
 begin
-    select id into household from public.households
-        where email_token = token and length(token) >= 20;
     if household is null then
         return jsonb_build_object('household', false);
     end if;
     if length(email_id) not between 1 and 200 or jsonb_typeof(email) <> 'object'
-        or pg_column_size(email) > 65536 then
+        or octet_length(email::text) > 40000 then
         raise exception 'Email too large';
     end if;
     -- As push_records(), one write at a time for each household
     perform pg_advisory_xact_lock(hashtextextended(household::text, 0));
-    update public.records set updated_at = server_now, deleted_at = server_now, data = null
-        where household_id = household and kind = 'bill-email' and deleted_at is null
-            and public.bill_email_received(data) < server_now - 365::bigint * 86400000;
     select count(*) into recent from public.records
-        where household_id = household and kind = 'bill-email'
+        where household_id = household and kind = 'bill-email' and deleted_at is null
             and public.bill_email_received(data) > server_now - 86400000;
     if recent >= 100 or (
-        select count(*) > 50000 or coalesce(sum(pg_column_size(data)), 0) > 50 * 1024 * 1024
+        select count(*) >= 49000 or coalesce(sum(pg_column_size(data)), 0) > 49 * 1024 * 1024
         from public.records where household_id = household
     ) then
         return jsonb_build_object('household', true, 'stored', false, 'recent', recent);
@@ -510,6 +537,21 @@ begin
     )
     on conflict (household_id, kind, id) do nothing;
     get diagnostics stored = row_count;
+    -- Over a year old, or past the newest 1 MB: deleted, so devices drop them too
+    update public.records r set updated_at = server_now, deleted_at = server_now, data = null
+    from (
+        select id, public.bill_email_received(data) as received,
+            sum(octet_length(data::text)) over (
+                order by public.bill_email_received(data) desc, id
+            ) as running
+        from public.records
+        where household_id = household and kind = 'bill-email' and deleted_at is null
+    ) as e
+    where r.household_id = household and r.kind = 'bill-email' and r.id = e.id
+        and (e.received < server_now - 365::bigint * 86400000 or e.running > 1000000);
+    delete from public.records
+        where household_id = household and kind = 'bill-email'
+            and deleted_at < server_now - 90::bigint * 86400000;
     return jsonb_build_object('household', true, 'stored', stored = 1, 'recent', recent);
 end;
 $$;
@@ -524,11 +566,9 @@ create or replace function public.add_bill_email_reading(token text, email_id te
 returns void
 language plpgsql security definer set search_path = '' as $$
 declare
-    household uuid;
+    household uuid := public.bill_email_household(token);
 begin
-    select id into household from public.households
-        where email_token = token and length(token) >= 20;
-    if household is null or pg_column_size(reading) > 16384 then
+    if household is null or octet_length(reading::text) > 8000 then
         return;
     end if;
     perform pg_advisory_xact_lock(hashtextextended(household::text, 0));

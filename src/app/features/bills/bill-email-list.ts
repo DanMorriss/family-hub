@@ -10,7 +10,7 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
-import { emailText, sentOn } from '../../core/bill-email';
+import { sentOn } from '../../core/bill-email';
 import { Bill } from '../../core/bill-models';
 import { BillStore } from '../../core/bill-store';
 import { EmailText } from './email-text';
@@ -28,17 +28,19 @@ import { EmailView } from './email-view';
           Emails<span class="visually-hidden"> about {{ bill().name }}</span>
         </h3>
         @if (rows().length) {
-          <ul>
+          <ul class="plain-list">
             @for (row of rows(); track row.id) {
               <li>
-                <details>
+                <details class="disclosure" (toggle)="toggled(row.id, $event)">
                   <summary>
                     {{ row.subject }} <span class="muted">{{ row.sent | date: 'd MMM y' }}</span>
                   </summary>
                   @if (row.summary) {
                     <p class="notice">{{ row.summary }}</p>
                   }
-                  <app-email-text [text]="row.text" />
+                  @if (opened().has(row.id)) {
+                    <app-email-text [email]="row.email" />
+                  }
                 </details>
               </li>
             }
@@ -49,7 +51,7 @@ import { EmailView } from './email-view';
         }
         @if (senders.length) {
           <p class="muted">Filed here: emails from</p>
-          <ul class="senders">
+          <ul class="plain-list senders">
             @for (sender of senders; track sender) {
               <li>
                 {{ sender }}
@@ -65,16 +67,6 @@ import { EmailView } from './email-view';
     <p class="visually-hidden" aria-live="polite">{{ spoken() }}</p>
   `,
   styles: `
-    ul {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-    }
-    summary {
-      min-height: 2.75rem;
-      padding: 0.5rem 0;
-      cursor: pointer;
-    }
     .senders li {
       display: flex;
       align-items: center;
@@ -93,6 +85,11 @@ export class BillEmailList {
   private readonly injector = inject(Injector);
   protected readonly spoken = signal('');
   /** A sender was taken away here: the section stays, to keep focus in it, if it's empty now. */
+  /** The emails open to read: only those have their text laid out. */
+  protected readonly opened = linkedSignal<string, ReadonlySet<string>>({
+    source: computed(() => this.bill().id),
+    computation: () => new Set(),
+  });
   protected readonly stopped = linkedSignal<string, boolean>({
     source: computed(() => this.bill().id),
     computation: () => false,
@@ -104,9 +101,19 @@ export class BillEmailList {
       subject: email.subject.trim() || '(No subject)',
       sent: sentOn(email),
       summary: reading?.summary ?? '',
-      text: emailText(email),
+      email,
     })),
   );
+
+  protected toggled(id: string, event: Event): void {
+    const open = (event.target as HTMLDetailsElement).open;
+    this.opened.update((ids) => {
+      const next = new Set(ids);
+      if (open) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
 
   /** The sender's button goes with it; focus stays in the section, on its heading. */
   protected stop(sender: string): void {

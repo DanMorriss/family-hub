@@ -1,8 +1,9 @@
 import { Component, computed, input } from '@angular/core';
-import { linkParts } from '../../core/bill-email';
+import { emailText, linkParts } from '../../core/bill-email';
+import { BillEmail } from '../../core/bill-email-models';
 
 /**
- * An email's text as sent, with its web addresses as links that open in a new tab. Each piece is
+ * An email's text as sent (its HTML made plain where it has no text), with its web addresses as links that open in a new tab. Each piece is
  * an element, as Angular drops the whitespace between them but would pad loose text.
  */
 @Component({
@@ -26,6 +27,6 @@ import { linkParts } from '../../core/bill-email';
   `,
 })
 export class EmailText {
-  readonly text = input.required<string>();
-  protected readonly parts = computed(() => linkParts(this.text()));
+  readonly email = input.required<BillEmail>();
+  protected readonly parts = computed(() => linkParts(emailText(this.email())));
 }

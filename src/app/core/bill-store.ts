@@ -2,7 +2,7 @@ import { Service, computed, inject } from '@angular/core';
 import { Bill, BillPayment, BillQuote, DEFAULT_PAYDAY, Payday, paymentId } from './bill-models';
 import { nextTermEnd, noticeDeadline, priceOn, withPrice } from './bill-schedule';
 import { Occurrence, PAY_SOON_DAYS, categoryOf } from './bill-summary';
-import { addDays, parseIsoDate, toIsoDate } from './date-utils';
+import { addDays, shortDate, toIsoDate } from './date-utils';
 import { LocalRecords } from './local-records';
 import { formatPounds } from './money';
 import { TodoStore } from './todo-store';
@@ -16,7 +16,6 @@ export interface RemovedBill {
   payments: BillPayment[];
 }
 
-const DAY_MONTH = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
 const distinct = (values: string[]) =>
   [...new Set(values.map((v) => v.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
@@ -156,7 +155,7 @@ export class BillStore {
   addShopTodo(bill: Bill, renewsOn: string): string {
     const deadline = noticeDeadline(bill);
     const notice = deadline && deadline >= this.today && deadline < renewsOn ? deadline : null;
-    const day = (iso: string) => DAY_MONTH.format(parseIsoDate(iso));
+    const day = (iso: string) => shortDate(iso);
     const todo = this.todos.add({
       title: `Shop around for ${bill.name} before ${day(notice ?? renewsOn)}`,
       body:
@@ -239,7 +238,7 @@ export class BillStore {
     const { bill, due, amount } = occurrence;
     const id = paymentId(bill.id, due);
     const todo = this.todos.add({
-      title: `Pay ${bill.name} ${formatPounds(amount)} by ${DAY_MONTH.format(parseIsoDate(due))}`,
+      title: `Pay ${bill.name} ${formatPounds(amount)} by ${shortDate(due)}`,
       // Not the account number: everyone in the household sees todos, children too
       body: bill.provider ? `To ${bill.provider}` : '',
       notes: '',

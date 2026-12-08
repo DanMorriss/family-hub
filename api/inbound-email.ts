@@ -17,8 +17,8 @@ import Anthropic from '@anthropic-ai/sdk';
 import {
   type BillEmail,
   EMAIL_ACTIONS,
-  MAX_EMAIL_HTML,
-  MAX_EMAIL_TEXT,
+  MAX_EMAIL_HTML_BYTES,
+  MAX_EMAIL_TEXT_BYTES,
   PRICE_PERIODS,
 } from '../src/app/core/bill-email-models.ts';
 import { MODEL, claudeFromEnv } from './_lib/claude.ts';
@@ -112,13 +112,50 @@ export function signedIn(request: Request, secret: string): boolean {
 const text = (value: unknown, max: number) =>
   typeof value === 'string' ? value.slice(0, max) : '';
 
+/** HTML read at most, before slimming: enough for any bill, and quick to go through. */
+const MAX_HTML_IN = 300_000;
+
+/** At most this many bytes of UTF-8, cut between characters; with whether it was cut. */
+export function cutToBytes(value: string, max: number): { text: string; cut: boolean } {
+  const bytes = Buffer.from(value);
+  if (bytes.length <= max) return { text: value, cut: false };
+  return {
+    text: bytes
+      .subarray(0, max)
+      .toString('utf8')
+      .replace(/\uFFFD+$/, ''),
+    cut: true,
+  };
+}
+
+/**
+ * Without comments, and head, style and script elements. Found by searching on from each,
+ * rather than by one pattern, so the time it takes grows only with the length.
+ */
+function withoutHidden(html: string): string {
+  // ASCII letters only, so every index matches the HTML's
+  const lower = html.replace(/[A-Z]+/g, (letters) => letters.toLowerCase());
+  const opening = /<!--|<(head|style|script)\b/g;
+  let out = '';
+  let from = 0;
+  for (let match = opening.exec(lower); match; match = opening.exec(lower)) {
+    out += html.slice(from, match.index);
+    const tag = match[1];
+    const closing = lower.indexOf(tag ? `</${tag}` : '-->', match.index);
+    // Never closed: the rest goes
+    if (closing < 0) return out;
+    const end = tag ? lower.indexOf('>', closing) + 1 : closing + 3;
+    if (end <= 0) return out;
+    from = opening.lastIndex = end;
+  }
+  return out + html.slice(from);
+}
+
 /** HTML without what isn't shown: head, styles, scripts, comments and attributes, except links. */
 export function slimHtml(html: string): string {
-  return html
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<(head|style|script)\b[\s\S]*?<\/\1\s*>/gi, '')
+  return withoutHidden(html.slice(0, MAX_HTML_IN))
     .replace(
-      /<(\/?)([a-z][a-z0-9]*)([^>]*)>/gi,
+      /<(\/?)([a-z][a-z0-9]*)([^<>]*)>/gi,
       (_, end: string, tag: string, attributes: string) => {
         const href =
           !end && tag.toLowerCase() === 'a' && attributes.match(/\bhref\s*=\s*("[^"]*"|'[^']*')/i);
@@ -140,16 +177,21 @@ export function tokenOf(body: Record<string, unknown>): string | null {
 /** Postmark's JSON as the app's record, cut to size. */
 export function emailFrom(body: Record<string, unknown>): Omit<BillEmail, 'id' | 'receivedAt'> {
   const from = (body['FromFull'] ?? {}) as Record<string, unknown>;
-  const plain = text(body['TextBody'], MAX_EMAIL_TEXT + 1).trim();
-  const html = plain ? '' : slimHtml(text(body['HtmlBody'], 1_000_000));
+  const plain = cutToBytes(
+    text(body['TextBody'], MAX_EMAIL_TEXT_BYTES + 1).trim(),
+    MAX_EMAIL_TEXT_BYTES,
+  );
+  const html = plain.text
+    ? null
+    : cutToBytes(slimHtml(text(body['HtmlBody'], MAX_HTML_IN)), MAX_EMAIL_HTML_BYTES);
   return {
     from: text(from['Email'] ?? body['From'], 320).toLowerCase(),
     fromName: text(from['Name'], 200),
     subject: text(body['Subject'], 300),
     sentAt: text(body['Date'], 100),
-    text: plain.slice(0, MAX_EMAIL_TEXT),
-    ...(html ? { html: html.slice(0, MAX_EMAIL_HTML) } : {}),
-    ...(plain.length > MAX_EMAIL_TEXT || html.length > MAX_EMAIL_HTML ? { truncated: true } : {}),
+    text: plain.text,
+    ...(html?.text ? { html: html.text } : {}),
+    ...(plain.cut || html?.cut ? { truncated: true } : {}),
   };
 }
 
@@ -157,28 +199,32 @@ async function read(
   client: Pick<Anthropic, 'beta'>,
   email: Omit<BillEmail, 'id' | 'receivedAt'>,
 ): Promise<unknown> {
-  const message = await client.beta.messages.create({
-    model: MODEL,
-    max_tokens: 4000,
-    // If a safety check declines, Anthropic runs it on its recommended fallback model
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
-    system: SYSTEM,
-    output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
-    messages: [
-      {
-        role: 'user',
-        content: [
-          {
-            type: 'text',
-            text:
-              `From: ${email.fromName} <${email.from}>\nSent: ${email.sentAt}\n` +
-              `Subject: ${email.subject}\n\n<email>\n${email.text || email.html}\n</email>`,
-          },
-        ],
-      },
-    ],
-  });
+  const message = await client.beta.messages.create(
+    {
+      model: MODEL,
+      max_tokens: 4000,
+      // If a safety check declines, Anthropic runs it on its recommended fallback model
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      system: SYSTEM,
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
+      messages: [
+        {
+          role: 'user',
+          content: [
+            {
+              type: 'text',
+              text:
+                `From: ${email.fromName} <${email.from}>\nSent: ${email.sentAt}\n` +
+                `Subject: ${email.subject}\n\n<email>\n${email.text || email.html}\n</email>`,
+            },
+          ],
+        },
+      ],
+    },
+    // Well within the function's 60 seconds, so the email it's stored is read or left unread
+    { timeout: 40_000 },
+  );
   if (message.stop_reason !== 'end_turn') return null;
   const answer = message.content.find((b) => b.type === 'text');
   return answer?.type === 'text' ? JSON.parse(answer.text) : null;

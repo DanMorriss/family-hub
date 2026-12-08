@@ -12,7 +12,7 @@ import { EmailView } from './email-view';
     <section class="panel bill-emails" aria-labelledby="emails-heading">
       <h2 id="emails-heading" tabindex="-1">Emails</h2>
       @if (rows().length) {
-        <ul>
+        <ul class="plain-list">
           @for (row of rows(); track row.id) {
             <li>
               <button

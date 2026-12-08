@@ -1,5 +1,5 @@
 import { Service, computed, inject } from '@angular/core';
-import { EmailReading, billFor, readingFrom, senderOf } from '../../core/bill-email';
+import { EmailReading, filingOf, readingFrom, senderOf } from '../../core/bill-email';
 import { BillEmail, EmailAction } from '../../core/bill-email-models';
 import { BillEmailStore } from '../../core/bill-email-store';
 import { Bill } from '../../core/bill-models';
@@ -12,6 +12,8 @@ export interface EmailRow {
   reading: EmailReading | null;
   sender: string;
   bill: Bill | null;
+  /** The bill's sender that it matched, e.g. aviva.co.uk for quotes@mail.aviva.co.uk. */
+  filedBy: string | null;
   /** What it asks for, to flag, or null for nothing. */
   flag: string | null;
 }
@@ -38,11 +40,13 @@ export class EmailView {
     const bills = this.bills.bills();
     return this.emails.emails().map((email) => {
       const reading = readingFrom(email.reading);
+      const filing = filingOf(email, bills, members);
       return {
         email,
         reading,
         sender: senderOf(email, members),
-        bill: billFor(email, bills, members),
+        bill: filing?.bill ?? null,
+        filedBy: filing?.sender ?? null,
         flag: reading && !reading.isBill ? 'Not a bill' : reading ? FLAGS[reading.action] : null,
       };
     });

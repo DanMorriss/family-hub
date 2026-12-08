@@ -40,6 +40,9 @@ export type EmailAction = (typeof EMAIL_ACTIONS)[number];
 export const PRICE_PERIODS = ['week', 'month', 'quarter', 'year'] as const;
 export type PricePeriod = (typeof PRICE_PERIODS)[number];
 
-/** Characters kept of an email's text, or of its HTML when it has no text. */
-export const MAX_EMAIL_TEXT = 16_000;
-export const MAX_EMAIL_HTML = 40_000;
+/**
+ * Bytes kept of an email's text, or of its HTML when it has no text: with the rest of the email
+ * and what Claude read in it, well within what a record can hold (64 kB, supabase/schema.sql).
+ */
+export const MAX_EMAIL_TEXT_BYTES = 24_000;
+export const MAX_EMAIL_HTML_BYTES = 32_000;

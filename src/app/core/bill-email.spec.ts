@@ -1,13 +1,13 @@
 import { testBill, testEmail } from '../testing/bills';
 import {
-  billFor,
+  filingOf,
+  matchingSender,
   emailText,
   htmlToText,
   linkParts,
   priceFor,
   readingFrom,
   senderKey,
-  sendsFor,
   sentOn,
   suggestionsFor,
 } from './bill-email';
@@ -52,25 +52,39 @@ describe('bill emails', () => {
     expect(senderKey('Renewals@Aviva.co.uk')).toBe('aviva.co.uk');
     expect(senderKey('window.cleaner@gmail.com')).toBe('window.cleaner@gmail.com');
     const bill = testBill({ senders: ['aviva.co.uk', 'window.cleaner@gmail.com'] });
-    expect(sendsFor(bill, 'renewals@aviva.co.uk')).toBe(true);
-    expect(sendsFor(bill, 'news@mail.aviva.co.uk')).toBe(true);
-    expect(sendsFor(bill, 'someone@notaviva.co.uk')).toBe(false);
-    expect(sendsFor(bill, 'window.cleaner@gmail.com')).toBe(true);
-    expect(sendsFor(bill, 'someone.else@gmail.com')).toBe(false);
-    expect(sendsFor(testBill(), 'renewals@aviva.co.uk')).toBe(false);
+    expect(matchingSender(bill, 'renewals@aviva.co.uk')).toBe('aviva.co.uk');
+    expect(matchingSender(bill, 'news@mail.aviva.co.uk')).toBe('aviva.co.uk');
+    expect(matchingSender(bill, 'someone@notaviva.co.uk')).toBeNull();
+    expect(matchingSender(bill, 'window.cleaner@gmail.com')).toBe('window.cleaner@gmail.com');
+    expect(matchingSender(bill, 'someone.else@gmail.com')).toBeNull();
+    // A whole address matches only itself
+    const bob = testBill({ senders: ['bob@gmail.com'] });
+    expect(matchingSender(bob, 'jane.bob@gmail.com')).toBeNull();
+    expect(matchingSender(testBill(), 'renewals@aviva.co.uk')).toBeNull();
+  });
+
+  it('files an email under the bill whose sender is closest', () => {
+    const home = testBill({ id: 'home', name: 'A home insurance', senders: ['aviva.co.uk'] });
+    const car = testBill({ id: 'car', name: 'Car insurance', senders: ['car.aviva.co.uk'] });
+    const email = (from: string) => testEmail({ from });
+    expect(filingOf(email('quotes@car.aviva.co.uk'), [home, car], [])).toEqual({
+      bill: car,
+      sender: 'car.aviva.co.uk',
+    });
+    expect(filingOf(email('quotes@aviva.co.uk'), [home, car], [])?.bill).toBe(home);
   });
 
   it('finds the bill, from the original sender when a member forwarded it by hand', () => {
     const car = testBill({ id: 'car', name: 'Car insurance', senders: ['aviva.co.uk'] });
     const bills = [testBill(), car];
-    expect(billFor(testEmail(), bills, [])).toBe(car);
+    expect(filingOf(testEmail(), bills, [])?.bill).toBe(car);
     const forwarded = testEmail({
       from: 'me@example.com',
       reading: { ...(testEmail().reading as object), forwarded_from: 'quotes@aviva.co.uk' },
     });
-    expect(billFor(forwarded, bills, ['Me@example.com'])).toBe(car);
+    expect(filingOf(forwarded, bills, ['Me@example.com'])?.bill).toBe(car);
     // Not from a member: its sender counts
-    expect(billFor(forwarded, bills, [])).toBeNull();
+    expect(filingOf(forwarded, bills, [])).toBeNull();
   });
 
   it('gives the day it was sent, or else arrived', () => {

@@ -190,9 +190,14 @@ describe('the email as stored', () => {
     const html = emailFrom({ ...POSTMARK, TextBody: '  ' });
     assert.equal(html.text, '');
     assert.equal(html.html, '<p>Your car insurance…</p>');
-    const long = emailFrom({ ...POSTMARK, TextBody: 'x'.repeat(20_000) });
-    assert.equal(long.text.length, 16_000);
+    const long = emailFrom({ ...POSTMARK, TextBody: 'x'.repeat(30_000) });
+    assert.equal(long.text.length, 24_000);
     assert.equal(long.truncated, true);
+    // Cut by bytes, between characters: £ is two
+    const pounds = emailFrom({ ...POSTMARK, TextBody: `x${'£'.repeat(20_000)}` });
+    assert.equal(Buffer.byteLength(pounds.text), 23_999);
+    assert.equal(pounds.truncated, true);
+    assert.equal(emailFrom(POSTMARK).truncated, undefined);
     assert.equal(emailFrom({}).from, '');
   });
 
@@ -204,5 +209,13 @@ describe('the email as stored', () => {
       ),
       '<html><p>Pay <a href="https://aviva.co.uk/pay">here</a></p>',
     );
+    assert.equal(slimHtml('<p>Hi</p><style>never closed'), '<p>Hi</p>');
+    assert.equal(slimHtml('<p>Hi</p><!-- never closed <p>x</p>'), '<p>Hi</p>');
+  });
+
+  it('slims HTML made to be slow in a moment', () => {
+    const started = performance.now();
+    slimHtml('<style'.repeat(50_000) + '<!--'.repeat(50_000) + '<a'.repeat(50_000));
+    assert.ok(performance.now() - started < 1000);
   });
 });
