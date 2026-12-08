@@ -39,6 +39,8 @@ const TABS = [
   {
     path: '/shopping-list',
     label: 'Shopping list',
+    // One word fits under its icon in the phone's tab bar
+    short: 'Shopping',
     icon: [
       'M3 4h2.2l2.3 11h11L21 8H6',
       'M7.5 19.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M15.5 19.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0',
@@ -83,7 +85,12 @@ const COG =
                         <path [attr.d]="d" />
                       }
                     </svg>
-                    <span>{{ tab.label }}</span>
+                    @if (tab.short) {
+                      <span class="tab-long">{{ tab.label }}</span>
+                      <span class="tab-short">{{ tab.short }}</span>
+                    } @else {
+                      <span>{{ tab.label }}</span>
+                    }
                   </a>
                 </li>
               }
