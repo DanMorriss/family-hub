@@ -85,6 +85,8 @@ export interface PlannedMeal {
    * on recipes planned before that choice, which stay on the list (onShoppingList()).
    */
   onList?: boolean;
+  /** Its ingredients someone has left off the list, as they have them (by normalizeName). */
+  leftOut?: string[];
 }
 
 /** Whether a planned recipe's ingredients are on the shopping list. */

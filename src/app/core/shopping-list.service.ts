@@ -1,7 +1,7 @@
 import { Service, computed, inject } from '@angular/core';
 import { AisleMemory } from './aisle-memory';
 import { buyAmount } from './buy-amount';
-import { Contribution, aggregateIngredients } from './ingredient-utils';
+import { Contribution, aggregateIngredients, normalizeName } from './ingredient-utils';
 import { LocalRecords } from './local-records';
 import { MealPlanStore } from './meal-plan-store';
 import {
@@ -70,11 +70,14 @@ export class ShoppingListService {
     const contributions: Contribution[] = this.plan.mealsForWeek().flatMap((meal) => {
       const recipe = this.recipes.byId(meal.recipeId);
       if (!recipe || !onShoppingList(meal)) return [];
-      return recipe.ingredients.map((ingredient) => ({
-        ingredient,
-        scale: meal.servings / recipe.servings,
-        source: recipe.name,
-      }));
+      const leftOut = new Set(meal.leftOut);
+      return recipe.ingredients
+        .filter((ingredient) => !leftOut.has(normalizeName(ingredient.name)))
+        .map((ingredient) => ({
+          ingredient,
+          scale: meal.servings / recipe.servings,
+          source: recipe.name,
+        }));
     });
 
     const fromRecipes = aggregateIngredients(contributions)

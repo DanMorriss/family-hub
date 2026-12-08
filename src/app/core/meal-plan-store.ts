@@ -113,6 +113,15 @@ export class MealPlanStore {
     );
   }
 
+  /**
+   * Puts a dish's ingredients on the shopping list, all but those left out (by normalizeName);
+   * leaving them all out takes it off.
+   */
+  chooseIngredients(id: string, leftOut: string[], all: number): void {
+    const data = this.records(id).get(id);
+    if (data) this.records(id).put(id, { ...data, onList: leftOut.length < all, leftOut });
+  }
+
   removeDish(id: string): void {
     this.records(id).remove(id);
   }

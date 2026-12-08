@@ -269,6 +269,17 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       await expectNoViolations(page());
     });
 
+    it('shopping list, choosing which of a recipe’s ingredients to add', async () => {
+      seedWeek();
+      await visit('/shopping-list');
+      [...page().querySelectorAll<HTMLButtonElement>('app-list-meals button')]
+        .find((b) => b.textContent?.includes('Add ingredients'))!
+        .click();
+      await fixture.whenStable();
+      expect(page().querySelector<HTMLDialogElement>('dialog.ingredients-sheet')!.open).toBe(true);
+      await expectNoViolations(page());
+    });
+
     it('shopping list, choosing the aisle for an item', async () => {
       seedWeek();
       await visit('/shopping-list');
