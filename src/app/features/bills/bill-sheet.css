@@ -20,3 +20,8 @@
 .bill-sheet .error {
   margin-bottom: 0.5rem;
 }
+
+/* Lined up at the top, as a new account's box can open under Paid from */
+.paid-row {
+  align-items: flex-start;
+}
