@@ -4,6 +4,7 @@ import axe from 'axe-core';
 import { cdp, page as browser } from 'vitest/browser';
 import { App } from './app';
 import { routes } from './app.routes';
+import { BillStore } from './core/bill-store';
 import { DayNotes } from './core/day-notes';
 import { Family } from './core/family';
 import { MealPlanStore } from './core/meal-plan-store';
@@ -13,6 +14,7 @@ import { TodoCategories } from './core/todo-categories';
 import { TodoStore } from './core/todo-store';
 import { AccountService } from './sync/account.service';
 import { SHARING_AVAILABLE } from './sync/backend';
+import { testBill } from './testing/bills';
 import { FakeBackend, provideFakeBackend } from './testing/fake-backend';
 
 /**
@@ -350,6 +352,72 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       await expectNoViolations(page());
     });
 
+    function seedBills(): string {
+      const bills = TestBed.inject(BillStore);
+      const { id: _id, createdAt: _c, updatedAt: _u, ...base } = testBill({ due: bills.today });
+      const energy = bills.add({
+        ...base,
+        name: 'Energy',
+        provider: 'Sparks',
+        category: 'Utilities',
+        varies: true,
+        accountUrl: 'https://sparks.example/account',
+        phone: '0800 000 000',
+        prices: [
+          { from: null, amount: 9000 },
+          { from: '2026-04-01', amount: 11000 },
+        ],
+      });
+      bills.add({ ...base, name: 'Window cleaner', category: 'Home', method: 'manual' });
+      bills.add({
+        ...base,
+        name: 'Car insurance',
+        category: 'Insurance',
+        frequency: 'yearly',
+        contractEnd: bills.today,
+        noticeDays: 0,
+      });
+      return energy.id;
+    }
+
+    it('bills, empty', async () => {
+      await visit('/bills');
+      expect(page().querySelector('.empty-state')).not.toBeNull();
+      await expectNoViolations(page());
+    });
+
+    it('bills, with some needing attention, the totals and payday', async () => {
+      seedBills();
+      await visit('/bills');
+      expect(page().querySelectorAll('app-bill-attention li').length).toBe(3);
+      expect(page().querySelector('.split')).not.toBeNull();
+      await expectNoViolations(page());
+    });
+
+    it('bill sheet, open on a bill with errors, its payments and price history', async () => {
+      const id = seedBills();
+      await visit('/bills');
+      page().querySelector<HTMLButtonElement>(`#open-bill-${id}`)!.click();
+      await fixture.whenStable();
+      const amount = page().querySelector<HTMLInputElement>('#bill-amount')!;
+      amount.value = 'lots';
+      amount.dispatchEvent(new Event('input'));
+      page().querySelector<HTMLFormElement>('dialog.bill-sheet form')!.requestSubmit();
+      await fixture.whenStable();
+      expect(page().querySelector('#bill-amount-error')).not.toBeNull();
+      expect(page().querySelectorAll('.prices li').length).toBe(2);
+      await expectNoViolations(page());
+    });
+
+    it('bills, renaming a category', async () => {
+      seedBills();
+      await visit('/bills');
+      page().querySelector<HTMLButtonElement>('#rename-0')!.click();
+      await fixture.whenStable();
+      expect(page().querySelector('#category-name')).not.toBeNull();
+      await expectNoViolations(page());
+    });
+
     it('cook mode, on the ingredients and on a step', async () => {
       const id = seedWeek();
       await visit(`/recipes/${id}/cook`);
@@ -435,12 +503,44 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       await expectNoViolations(page());
     });
 
-    it('in a household', async () => {
+    it('in a household, as a child', async () => {
       await account().verifyCode('me@example.com', backend.code);
       await fixture.whenStable();
       await submitForm('join-code', 'k7pm-3qxr');
       expect(page().textContent).toContain('K7PM-3QXR');
       expect(page().textContent).toContain('partner@example.com');
+      expect(page().querySelector('.adult-toggle')).toBeNull();
+      await expectNoViolations(page());
+    });
+
+    it('in a household, as an adult, making someone else one', async () => {
+      await account().verifyCode('me@example.com', backend.code);
+      await account().createHousehold('Home');
+      backend.household = {
+        ...backend.household!,
+        members: ['me@example.com', 'partner@example.com'],
+      };
+      await account().refreshHousehold();
+      await fixture.whenStable();
+      // Only the partner's row has a box: no one can stop being an adult themselves
+      const boxes = page().querySelectorAll<HTMLInputElement>('.adult-toggle input');
+      expect(boxes.length).toBe(1);
+      boxes[0].focus();
+      boxes[0].click();
+      await vi.waitFor(() => expect(backend.household!.adults).toContain('partner@example.com'));
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(boxes[0]);
+      expect(boxes[0].checked).toBe(true);
+      await expectNoViolations(page());
+    });
+
+    it('bills, as a child in the household', async () => {
+      await account().verifyCode('me@example.com', backend.code);
+      await account().joinHousehold('K7PM3QXR');
+      await TestBed.inject(Router).navigateByUrl('/bills');
+      await fixture.whenStable();
+      expect(page().querySelector('.notice')?.textContent).toContain('adults');
+      expect(page().querySelector('a[href="/bills"]')).toBeNull();
       await expectNoViolations(page());
     });
   });

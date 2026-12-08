@@ -78,11 +78,3 @@
   /* Big enough to tap */
   padding: 0.35rem 0;
 }
-
-.tag {
-  background: var(--primary-soft);
-  color: var(--text);
-  border-radius: 999px;
-  padding: 0.05rem 0.55rem;
-  font-weight: 600;
-}

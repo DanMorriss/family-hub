@@ -1,6 +1,7 @@
 import { Service, inject, signal } from '@angular/core';
 import { StorageService } from './storage.service';
 import {
+  ADULT_KINDS,
   CollectionState,
   RECORD_KINDS,
   RecordKind,
@@ -9,6 +10,7 @@ import {
 } from './synced-collection';
 
 const KNOWN_KINDS = [...RECORD_KINDS].sort().join(',');
+const kindsSeen = (adult: boolean) => (adult ? KNOWN_KINDS : `${KNOWN_KINDS}|not adult`);
 
 /** Every kind of record this device keeps, one collection each, shared by the stores and sync. */
 @Service()
@@ -51,14 +53,18 @@ export class LocalRecords {
    */
   private readonly syncKinds = this.storage.persisted<Record<string, string>>('sync-kinds', {});
 
-  seqFor(householdId: string): number {
-    if (this.syncKinds.value()[householdId] !== KNOWN_KINDS) return 0;
+  /**
+   * `adult`: whether this device sees the adults' kinds of record. Once that changes, everything
+   * is fetched again too, as the server sends a different set.
+   */
+  seqFor(householdId: string, adult: boolean): number {
+    if (this.syncKinds.value()[householdId] !== kindsSeen(adult)) return 0;
     return this.syncSeqs.value()[householdId] ?? 0;
   }
 
-  setSeq(householdId: string, seq: number): void {
+  setSeq(householdId: string, seq: number, adult: boolean): void {
     this.syncSeqs.update((all) => ({ ...all, [householdId]: seq }));
-    this.syncKinds.update((all) => ({ ...all, [householdId]: KNOWN_KINDS }));
+    this.syncKinds.update((all) => ({ ...all, [householdId]: kindsSeen(adult) }));
   }
 
   setServerTime(serverNow: number): void {
@@ -72,6 +78,11 @@ export class LocalRecords {
   /** Joining a household: everything on this device is merged into it at the next sync. */
   markAllPending(): void {
     this.all().forEach((c) => c.markAllPending());
+  }
+
+  /** No longer an adult: the bills leave this device, and anything not yet sent with them. */
+  clearAdultKinds(): void {
+    ADULT_KINDS.forEach((kind) => this.collection(kind).clear());
   }
 
   /**

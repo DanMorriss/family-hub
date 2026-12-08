@@ -1,0 +1,22 @@
+.bill-sheet textarea,
+.bill-sheet .field input,
+.bill-sheet select {
+  width: 100%;
+}
+
+.bill-sheet .field input.money,
+.bill-sheet .field input.number {
+  width: 7.5rem;
+}
+
+.bill-sheet .field input[type='date'] {
+  width: 11rem;
+}
+
+.form-row > .error {
+  flex-basis: 100%;
+}
+
+.bill-sheet .error {
+  margin-bottom: 0.5rem;
+}

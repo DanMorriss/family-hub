@@ -26,16 +26,38 @@ import { SyncService } from '../../sync/sync.service';
       </div>
 
       <h4>In this household</h4>
-      <ul class="members">
+      <p class="hint" id="adults-hint">
+        Only adults see the bills. Whoever joins is a child until an adult changes that. You can't
+        stop being an adult yourself: another adult can do that.
+      </p>
+      <ul class="members" aria-describedby="adults-hint">
         @for (member of household().members; track member) {
+          @let adult = household().adults.includes(member);
           <li>
-            {{ member }}
-            @if (member === account.user()?.email) {
-              <span class="muted">(you)</span>
+            <span class="member-email">
+              {{ member }}
+              @if (member === account.user()?.email) {
+                <span class="muted">(you)</span>
+              }
+            </span>
+            @if (account.adult() && member !== account.user()?.email) {
+              <label class="check-row adult-toggle">
+                <input
+                  type="checkbox"
+                  [checked]="adult"
+                  (change)="setAdult(member, !adult, $event)"
+                />
+                Adult<span class="visually-hidden">: {{ member }}</span>
+              </label>
+            } @else {
+              <span class="muted">{{ adult ? 'Adult' : 'Child' }}</span>
             }
           </li>
         }
       </ul>
+      @if (adultError()) {
+        <p class="error" role="alert">{{ adultError() }}</p>
+      }
 
       <h4>Sync</h4>
       <div class="sync-row">
@@ -72,12 +94,39 @@ export class HouseholdDetails {
   protected readonly account = inject(AccountService);
   protected readonly sync = inject(SyncService);
   protected readonly copied = signal('');
+  protected readonly saving = signal(false);
+  protected readonly adultError = signal('');
 
   /** K7PM3QXR as K7PM-3QXR, easier to read out. */
   protected readonly displayCode = computed(() => {
     const code = this.household().joinCode;
     return `${code.slice(0, 4)}-${code.slice(4)}`;
   });
+
+  protected async setAdult(email: string, adult: boolean, event: Event): Promise<void> {
+    const box = event.target as HTMLInputElement;
+    // One change at a time; the box isn't disabled meanwhile, as that would lose focus
+    if (this.saving()) {
+      box.checked = !adult;
+      return;
+    }
+    this.saving.set(true);
+    this.adultError.set('');
+    try {
+      await this.account.setMemberAdult(email, adult);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      this.adultError.set(
+        message.includes('needs an adult')
+          ? 'A household needs at least one adult.'
+          : "That couldn't be changed just now. Try again.",
+      );
+      // Put the box back as it was
+      box.checked = !adult;
+    } finally {
+      this.saving.set(false);
+    }
+  }
 
   protected async copyCode(): Promise<void> {
     try {

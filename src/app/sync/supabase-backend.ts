@@ -65,6 +65,8 @@ export function createSupabaseBackend(): Backend {
     myHousehold: () => rpc<HouseholdRow | null>('my_household'),
     createHousehold: (name) => rpc<HouseholdRow>('create_household', { household_name: name }),
     joinHousehold: (code) => rpc<HouseholdRow>('join_household', { code }),
+    setMemberAdult: (email, adult) =>
+      rpc<HouseholdRow>('set_member_adult', { member_email: email, make_adult: adult }),
     leaveHousehold: () => rpc<void>('leave_household'),
     pull: (after, pageSize) => rpc<PullPage>('pull_records', { after, page_size: pageSize }),
     push: (changes) => rpc<number>('push_records', { changes }),

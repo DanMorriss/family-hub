@@ -1,7 +1,7 @@
 <dialog
   appSheet
   [sheetOpen]="!!target()"
-  class="picker todo-sheet"
+  class="picker form-sheet todo-sheet"
   aria-labelledby="todo-sheet-title"
   (close)="closed.emit()"
 >
@@ -61,7 +61,7 @@
       <textarea id="todo-notes" rows="2" [formField]="f.notes"></textarea>
     </div>
 
-    <fieldset class="todo-links">
+    <fieldset class="sheet-group">
       <legend>Links <span class="muted">(optional)</span></legend>
       @for (link of f.links; track $index; let i = $index) {
         @let urlInvalid = link.url().invalid() && link.url().touched();

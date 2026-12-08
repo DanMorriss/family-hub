@@ -29,6 +29,8 @@ export interface HouseholdRow {
   name: string;
   join_code: string;
   members: string[];
+  /** The members who are adults; missing from a server whose schema is older. */
+  adults?: string[];
 }
 
 /** An error from Supabase, with its code where it has one (e.g. over_email_send_rate_limit). */
@@ -53,6 +55,8 @@ export interface Backend extends SyncServer {
   myHousehold(): Promise<HouseholdRow | null>;
   createHousehold(name: string): Promise<HouseholdRow>;
   joinHousehold(code: string): Promise<HouseholdRow>;
+  /** Makes a member (by email) an adult, or not. Only an adult can. */
+  setMemberAdult(email: string, adult: boolean): Promise<HouseholdRow>;
   leaveHousehold(): Promise<void>;
   /** Calls back whenever one of the household's records changes; gives a way to stop. */
   watch(householdId: string, onChange: () => void): () => void;

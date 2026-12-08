@@ -20,6 +20,11 @@ export class FakeBackend extends FakeSyncServer implements Backend {
   private listeners: ((user: SignedInUser | null) => void)[] = [];
   private watchers: (() => void)[] = [];
 
+  protected override isAdult(): boolean {
+    const adults = this.household?.adults;
+    return !adults || (!!this.user && adults.includes(this.user.email));
+  }
+
   async currentUser() {
     return this.user;
   }
@@ -55,6 +60,7 @@ export class FakeBackend extends FakeSyncServer implements Backend {
       name,
       join_code: 'K7PM3QXR',
       members: [this.user!.email],
+      adults: [this.user!.email],
     };
     return this.household;
   }
@@ -67,7 +73,18 @@ export class FakeBackend extends FakeSyncServer implements Backend {
       name: 'Our kitchen',
       join_code: 'K7PM3QXR',
       members: ['partner@example.com', this.user!.email],
+      adults: ['partner@example.com'],
     };
+    return this.household;
+  }
+  async setMemberAdult(email: string, adult: boolean) {
+    const household = this.household!;
+    const adults = (household.adults ?? []).filter((a) => a !== email);
+    if (!household.adults?.includes(this.user!.email)) {
+      throw new BackendError('Only adults can change this');
+    }
+    if (!adult && !adults.length) throw new BackendError('A household needs an adult');
+    this.household = { ...household, adults: adult ? [...adults, email] : adults };
     return this.household;
   }
   async leaveHousehold() {

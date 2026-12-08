@@ -1,0 +1,118 @@
+<div class="page-header">
+  <div>
+    <h1>Bills</h1>
+    @if (store.bills().length && account.adult()) {
+      <p class="subtitle">
+        {{ totals().monthly | pounds }} a month · {{ totals().yearly | pounds }} a year
+      </p>
+    }
+  </div>
+  @if (account.adult()) {
+    <div class="actions">
+      <button type="button" class="button primary" (click)="openNew()">Add bill</button>
+    </div>
+  }
+</div>
+
+<p class="visually-hidden" aria-live="polite">{{ spoken() }}</p>
+
+@if (!account.adult()) {
+  <div class="notice">
+    <p>Only the household’s adults can see its bills.</p>
+  </div>
+} @else if (!store.bills().length) {
+  <div class="empty-state">
+    <p>
+      No bills yet. Add what goes out regularly: energy, council tax, broadband, subscriptions and
+      insurance, to see what it all costs and what needs paying.
+    </p>
+    <button type="button" class="button primary" (click)="openNew()">Add your first bill</button>
+  </div>
+} @else {
+  <div class="bills-layout">
+    <div class="bills-side">
+      <app-bill-attention [items]="attention()" (opened)="sheetTarget.set($event)" />
+      <app-bill-overview [totals]="totals()" [categories]="categories()" />
+      <app-bill-payday />
+    </div>
+
+    <div class="bill-sections">
+      @for (category of categories(); track category.name; let id = $index) {
+        <section class="panel bill-section" [attr.aria-labelledby]="'bills-' + id">
+          <div class="section-head">
+            <h2 [id]="'bills-' + id">
+              {{ category.name }}
+              <span class="section-total">{{ category.monthly | pounds }} a month</span>
+            </h2>
+            <div class="section-actions">
+              <button
+                type="button"
+                class="link-button"
+                [id]="'rename-' + id"
+                (click)="renaming.set(category.name)"
+              >
+                Rename<span class="visually-hidden"> {{ category.name }}</span>
+              </button>
+              <button type="button" class="link-button" (click)="openNew(category.name)">
+                + Add<span class="visually-hidden"> a bill to {{ category.name }}</span>
+              </button>
+            </div>
+          </div>
+          <ul class="bill-list">
+            @for (bill of category.bills; track bill.id) {
+              <li>
+                <app-bill-row
+                  [bill]="bill"
+                  [person]="person(bill)"
+                  [needsPaying]="flags().needsPaying.has(bill.id)"
+                  [renews]="flags().renews.get(bill.id) ?? null"
+                  (opened)="sheetTarget.set(bill)"
+                />
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  </div>
+}
+
+<app-bill-sheet
+  [target]="sheetTarget()"
+  (closed)="sheetClosed()"
+  (added)="added($event)"
+  (deleted)="deleted($event)"
+/>
+
+<dialog
+  appSheet
+  class="picker"
+  aria-labelledby="rename-title"
+  [sheetOpen]="renaming() !== null"
+  (close)="renaming.set(null)"
+>
+  <div class="sheet-grabber" aria-hidden="true"></div>
+  @if (renaming(); as from) {
+    <form class="picker-body" novalidate (submit)="rename($event, from)">
+      <h2 id="rename-title">Rename {{ from }}</h2>
+      @let nameInvalid = renameForm.name().invalid() && renameForm.name().touched();
+      <div class="field">
+        <label for="category-name">Name</label>
+        <input
+          id="category-name"
+          autocomplete="off"
+          [formField]="renameForm.name"
+          [attr.aria-invalid]="nameInvalid"
+          [attr.aria-describedby]="nameInvalid ? 'category-name-error' : null"
+        />
+        @if (nameInvalid) {
+          <p id="category-name-error" class="error">{{ renameForm.name().errors()[0].message }}</p>
+        }
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="button" (click)="renaming.set(null)">Cancel</button>
+        <button type="submit" class="button primary">Rename</button>
+      </div>
+    </form>
+  }
+</dialog>

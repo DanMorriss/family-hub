@@ -1,0 +1,260 @@
+<dialog
+  appSheet
+  [sheetOpen]="!!target()"
+  class="picker form-sheet bill-sheet"
+  aria-labelledby="bill-sheet-title"
+  (close)="closed.emit()"
+>
+  <div class="sheet-grabber" aria-hidden="true"></div>
+  <form #formEl class="picker-body" novalidate (submit)="save($event)">
+    <h2 id="bill-sheet-title">{{ existing() ? existing()!.name : 'New bill' }}</h2>
+
+    @let nameInvalid = f.name().invalid() && f.name().touched();
+    <div class="form-row">
+      <div class="field grow">
+        <label for="bill-name">What it’s for</label>
+        <input
+          id="bill-name"
+          autocomplete="off"
+          placeholder="e.g. Car insurance"
+          [formField]="f.name"
+          [attr.aria-invalid]="nameInvalid"
+          [attr.aria-describedby]="nameInvalid ? 'bill-name-error' : null"
+        />
+        @if (nameInvalid) {
+          <p id="bill-name-error" class="error">{{ f.name().errors()[0].message }}</p>
+        }
+      </div>
+      <div class="field grow">
+        <label for="bill-provider">Provider <span class="muted">(optional)</span></label>
+        <input id="bill-provider" autocomplete="off" [formField]="f.provider" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="bill-category">Category</label>
+      <input
+        id="bill-category"
+        autocomplete="off"
+        list="bill-categories"
+        aria-describedby="bill-category-hint"
+        [formField]="f.category"
+      />
+      <p id="bill-category-hint" class="hint">Choose one, or type your own.</p>
+      <datalist id="bill-categories">
+        @for (category of categoryChoices(); track category) {
+          <option [value]="category"></option>
+        }
+      </datalist>
+    </div>
+
+    @let amountInvalid = f.amount().invalid() && f.amount().touched();
+    @let dueInvalid = f.due().invalid() && f.due().touched();
+    <div class="form-row">
+      <div class="field">
+        <label for="bill-amount">Amount (£)</label>
+        <input
+          id="bill-amount"
+          class="money"
+          inputmode="decimal"
+          autocomplete="off"
+          [formField]="f.amount"
+          [attr.aria-invalid]="amountInvalid"
+          [attr.aria-describedby]="amountInvalid ? 'bill-amount-error' : null"
+        />
+      </div>
+      <div class="field grow">
+        <label for="bill-frequency">How often</label>
+        <select id="bill-frequency" [formField]="f.frequency">
+          @for (frequency of frequencies; track frequency) {
+            <option [value]="frequency">{{ frequencyLabels[frequency] }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="bill-due">Next due</label>
+        <input
+          id="bill-due"
+          type="date"
+          [formField]="f.due"
+          [attr.aria-invalid]="dueInvalid"
+          [attr.aria-describedby]="dueInvalid ? 'bill-due-error' : null"
+        />
+      </div>
+    </div>
+    @if (amountInvalid) {
+      <p id="bill-amount-error" class="error">{{ f.amount().errors()[0].message }}</p>
+    }
+    @if (dueInvalid) {
+      <p id="bill-due-error" class="error">{{ f.due().errors()[0].message }}</p>
+    }
+
+    @if (priceChanged()) {
+      <div class="field">
+        <label for="bill-price-from">New price from</label>
+        <input
+          id="bill-price-from"
+          type="date"
+          aria-describedby="bill-price-from-hint"
+          [formField]="f.priceFrom"
+        />
+        <p id="bill-price-from-hint" class="hint">
+          Earlier prices are kept, to compare; any set to start on or after this day are replaced.
+        </p>
+      </div>
+    }
+
+    <label class="check-row">
+      <input type="checkbox" [formField]="f.varies" />
+      The amount varies
+      <span class="muted">(like energy: record what’s paid each time)</span>
+    </label>
+
+    <div class="form-row">
+      <div class="field grow">
+        <label for="bill-method">How it’s paid</label>
+        <select id="bill-method" [formField]="f.method">
+          @for (method of methods; track method) {
+            <option [value]="method">{{ methodLabels[method] }}</option>
+          }
+        </select>
+      </div>
+      <div class="field grow">
+        <label for="bill-paid-from">Paid from <span class="muted">(optional)</span></label>
+        <input
+          id="bill-paid-from"
+          autocomplete="off"
+          list="bill-accounts"
+          placeholder="e.g. Joint account"
+          [formField]="f.paidFrom"
+        />
+        <datalist id="bill-accounts">
+          @for (account of store.accountsInUse(); track account) {
+            <option [value]="account"></option>
+          }
+        </datalist>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="bill-person">Whose it is</label>
+      <select id="bill-person" [formField]="f.personId">
+        <option value="">The household’s</option>
+        @for (person of people(); track person.id) {
+          <option [value]="person.id">{{ person.name }}</option>
+        }
+      </select>
+    </div>
+
+    @let urlInvalid = f.accountUrl().invalid() && f.accountUrl().touched();
+    <fieldset class="sheet-group">
+      <legend>Account <span class="muted">(optional)</span></legend>
+      <div class="field">
+        <label for="bill-url">Account web page</label>
+        <input
+          id="bill-url"
+          type="url"
+          inputmode="url"
+          autocomplete="off"
+          [formField]="f.accountUrl"
+          [attr.aria-invalid]="urlInvalid"
+          [attr.aria-describedby]="urlInvalid ? 'bill-url-error' : null"
+        />
+        @if (urlInvalid) {
+          <p id="bill-url-error" class="error">{{ f.accountUrl().errors()[0].message }}</p>
+        }
+      </div>
+      <div class="form-row">
+        <div class="field grow">
+          <label for="bill-phone">Phone</label>
+          <input id="bill-phone" type="tel" autocomplete="off" [formField]="f.phone" />
+        </div>
+        <div class="field grow">
+          <label for="bill-reference">Account or reference number</label>
+          <input id="bill-reference" autocomplete="off" [formField]="f.reference" />
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="sheet-group">
+      <legend>Contract <span class="muted">(optional)</span></legend>
+      <div class="form-row">
+        <div class="field grow">
+          <label for="bill-start">Started</label>
+          <input id="bill-start" type="date" [formField]="f.contractStart" />
+        </div>
+        <div class="field grow">
+          <label for="bill-end">Ends or renews</label>
+          <input id="bill-end" type="date" [formField]="f.contractEnd" />
+        </div>
+      </div>
+      @let termInvalid = f.minimumTermMonths().invalid() && f.minimumTermMonths().touched();
+      @let noticeInvalid = f.noticeDays().invalid() && f.noticeDays().touched();
+      @let feeInvalid = f.exitFee().invalid() && f.exitFee().touched();
+      <div class="form-row">
+        <div class="field">
+          <label for="bill-term">Minimum term (months)</label>
+          <input
+            id="bill-term"
+            class="number"
+            inputmode="numeric"
+            autocomplete="off"
+            [formField]="f.minimumTermMonths"
+            [attr.aria-invalid]="termInvalid"
+            [attr.aria-describedby]="termInvalid ? 'bill-term-error' : null"
+          />
+        </div>
+        <div class="field">
+          <label for="bill-notice">Notice (days)</label>
+          <input
+            id="bill-notice"
+            class="number"
+            inputmode="numeric"
+            autocomplete="off"
+            [formField]="f.noticeDays"
+            [attr.aria-invalid]="noticeInvalid"
+            [attr.aria-describedby]="noticeInvalid ? 'bill-notice-error' : null"
+          />
+        </div>
+        <div class="field">
+          <label for="bill-exit-fee">Exit fee (£)</label>
+          <input
+            id="bill-exit-fee"
+            class="money"
+            inputmode="decimal"
+            autocomplete="off"
+            [formField]="f.exitFee"
+            [attr.aria-invalid]="feeInvalid"
+            [attr.aria-describedby]="feeInvalid ? 'bill-exit-fee-error' : null"
+          />
+        </div>
+      </div>
+      @if (termInvalid) {
+        <p id="bill-term-error" class="error">{{ f.minimumTermMonths().errors()[0].message }}</p>
+      }
+      @if (noticeInvalid) {
+        <p id="bill-notice-error" class="error">{{ f.noticeDays().errors()[0].message }}</p>
+      }
+      @if (feeInvalid) {
+        <p id="bill-exit-fee-error" class="error">{{ f.exitFee().errors()[0].message }}</p>
+      }
+    </fieldset>
+
+    <div class="field">
+      <label for="bill-notes">Notes <span class="muted">(optional)</span></label>
+      <textarea id="bill-notes" rows="2" [formField]="f.notes"></textarea>
+    </div>
+
+    @if (existing(); as bill) {
+      <app-bill-history [bill]="bill" />
+    }
+
+    <div class="sheet-actions">
+      @if (existing()) {
+        <button type="button" class="button danger" (click)="remove()">Delete</button>
+      }
+      <button type="button" class="button" (click)="close()">Cancel</button>
+      <button type="submit" class="button primary">{{ existing() ? 'Save' : 'Add bill' }}</button>
+    </div>
+  </form>
+</dialog>
