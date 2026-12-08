@@ -80,12 +80,10 @@ export interface Contribution {
   source: string;
 }
 
-export interface AggregatedItem {
+/** An ingredient on the shopping list: every recipe's need for it, added together. */
+export interface AggregatedItem extends Ingredient {
   id: string;
-  name: string;
-  quantity: number | null;
-  unit: Unit | null;
-  aisle: Aisle;
+  /** The recipes it's for. */
   sources: string[];
 }
 

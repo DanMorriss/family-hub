@@ -13,7 +13,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { RecipeStore } from '../../core/recipe-store';
 import { PageSwipe } from '../../shared/page-swipe';
-import { QuantityPipe } from '../../shared/quantity.pipe';
+import { IngredientItems } from './ingredient-items';
 import { keepScreenOn } from '../../shared/wake-lock';
 
 /** Where the arrow keys already do something: moving a caret, a slider, tabs or a list. */
@@ -26,7 +26,7 @@ const OWNS_ARROW_KEYS =
  */
 @Component({
   selector: 'app-cook-mode',
-  imports: [PageSwipe, QuantityPipe, RouterLink],
+  imports: [IngredientItems, PageSwipe, RouterLink],
   host: { '(document:keydown)': 'onKey($event)' },
   template: `
     @if (recipe(); as r) {
@@ -50,16 +50,7 @@ const OWNS_ARROW_KEYS =
         <div class="cook-pages">
           <section class="cook-page" aria-labelledby="cook-ingredients" [inert]="page() !== 0">
             <h2 id="cook-ingredients">Ingredients</h2>
-            <ul class="cook-ingredients">
-              @for (ingredient of r.ingredients; track $index) {
-                <li>
-                  @if (ingredient.quantity !== null) {
-                    <strong>{{ ingredient.quantity | quantity: ingredient.unit }}</strong>
-                  }
-                  {{ ingredient.name }}
-                </li>
-              }
-            </ul>
+            <ul class="cook-ingredients" [appIngredientItems]="r.ingredients"></ul>
           </section>
           @for (step of r.steps; track $index; let i = $index) {
             <section

@@ -1,5 +1,6 @@
 import { DOCUMENT, Service, inject, signal } from '@angular/core';
 import { LocalRecords } from '../core/local-records';
+import { StorageService } from '../core/storage.service';
 import {
   AUTH_STORAGE_KEY,
   BACKEND,
@@ -34,6 +35,7 @@ export class AccountService {
   private readonly getBackend = inject(BACKEND);
   private readonly document = inject(DOCUMENT);
   private readonly local = inject(LocalRecords);
+  private readonly storage = inject(StorageService);
   private listening = false;
 
   readonly configured = inject(SHARING_AVAILABLE);
@@ -51,7 +53,7 @@ export class AccountService {
     if (!this.configured) return;
     const hash = this.document.location.hash;
     const returning = hash.includes('access_token=') || hash.includes('error_description=');
-    if (localStorage.getItem(AUTH_STORAGE_KEY) === null && !returning) return;
+    if (!this.storage.hasOtherKey(AUTH_STORAGE_KEY) && !returning) return;
     this.state.set('checking');
     this.connect()
       .then((backend) => backend.currentUser())

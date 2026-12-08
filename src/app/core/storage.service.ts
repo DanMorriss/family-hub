@@ -27,6 +27,15 @@ export class StorageService {
     };
   }
 
+  /** Whether something is saved under a key outside the app's own, such as Supabase's sign-in. */
+  hasOtherKey(key: string): boolean {
+    try {
+      return localStorage.getItem(key) !== null;
+    } catch {
+      return false;
+    }
+  }
+
   /** Reads a value saved before sync, and removes it, so it's only migrated once. */
   takeLegacy<T>(key: string): T | undefined {
     const value = this.read<T | undefined>(key, undefined);

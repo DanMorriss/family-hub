@@ -1,13 +1,6 @@
 import { User, createClient } from '@supabase/supabase-js';
-import {
-  AUTH_STORAGE_KEY,
-  Backend,
-  BackendError,
-  HouseholdRow,
-  SUPABASE_PUBLISHABLE_KEY,
-  SUPABASE_URL,
-  SignedInUser,
-} from './backend';
+import { AUTH_STORAGE_KEY, Backend, BackendError, HouseholdRow, SignedInUser } from './backend';
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './supabase-project';
 import { PullPage } from './sync-once';
 
 /** The real backend: Supabase's client, loaded on demand by BACKEND (backend.ts). */

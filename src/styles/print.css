@@ -1,0 +1,13 @@
+/* Printing */
+
+@media print {
+  .site-header,
+  .skip-link {
+    display: none;
+  }
+
+  html {
+    background: #fff;
+    color-scheme: light;
+  }
+}

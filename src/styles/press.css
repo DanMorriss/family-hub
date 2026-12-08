@@ -1,0 +1,37 @@
+/* Press feedback */
+
+/* Press feedback: shown the moment a finger or button goes down */
+.button,
+.add-meal,
+.picker-list button,
+.site-header nav a {
+  touch-action: manipulation;
+  transition:
+    transform 0.1s ease-out,
+    background-color 0.15s ease-out,
+    border-color 0.15s ease-out,
+    color 0.15s ease-out;
+}
+
+.button:active:not(:disabled),
+.add-meal:active,
+.picker-list button:active {
+  transform: scale(0.97);
+}
+
+.button:active:not(:disabled):not(.primary, .danger),
+.picker-list button:active {
+  background: var(--primary-soft);
+}
+
+.button.primary:active:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button:active:not(:disabled),
+  .add-meal:active,
+  .picker-list button:active {
+    transform: none;
+  }
+}

@@ -1,0 +1,114 @@
+/* Phones: the tab bar */
+
+/* The tab bar's icons only show on phones */
+.tab-icon {
+  display: none;
+}
+
+/* Phones: navigation is a tab bar along the bottom, in thumb reach */
+@media (max-width: 639.98px) {
+  .header-inner {
+    min-height: 3rem;
+  }
+
+  .site-header nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    background: var(--bar-bg);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-top: 1px solid var(--bar-border);
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  .site-header nav ul {
+    gap: 0;
+  }
+
+  .site-header nav li {
+    flex: 1;
+  }
+
+  .site-header nav a,
+  .site-header nav a:hover {
+    flex-direction: column;
+    align-items: center;
+    display: flex;
+    gap: 0.1rem;
+    min-height: 3.1rem;
+    padding: 0.35rem 0.25rem 0.3rem;
+    border-radius: 0;
+    background: none;
+    color: var(--muted);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+
+  .site-header nav a.active {
+    background: none;
+    /* Stronger than --primary, so the small label stays readable over whatever is behind */
+    color: var(--primary-hover);
+    font-weight: 700;
+  }
+
+  .site-header nav a:active {
+    color: var(--primary);
+  }
+
+  .site-header nav a:active .tab-icon {
+    transform: scale(0.88);
+  }
+
+  .site-header nav :focus-visible {
+    outline-color: var(--focus);
+    outline-offset: -3px;
+  }
+
+  .tab-icon {
+    display: block;
+    width: 1.6rem;
+    height: 1.6rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.1s ease-out;
+  }
+
+  .active .tab-icon {
+    stroke-width: 2.1;
+    fill: var(--primary-soft);
+  }
+
+  /* Focused fields scroll clear of the tab bar */
+  html {
+    scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
+
+  /* Room for the tab bar at the end of every page */
+  main.container {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+
+  body:has(.undo-bar) main.container {
+    padding-bottom: calc(9.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 639.98px) and (prefers-reduced-transparency: reduce) {
+  .site-header nav {
+    background: var(--surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (max-width: 639.98px) and (prefers-contrast: more) {
+  .site-header nav {
+    background: var(--surface);
+    border-top-color: var(--border-strong);
+  }
+}

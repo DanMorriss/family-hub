@@ -15,8 +15,8 @@ npm run build      # production build in dist/
 
 `npm install` turns on the git hooks in `.githooks/`:
 
-- **Before each commit:** formatting (Prettier) and component size (ESLint, 300 lines max).
-- **Before each push:** `npm run check`, the same as CI (`.github/workflows/ci.yml`). That's formatting, component size, unused code (knip), the unit, focus and axe accessibility tests in headless Chromium, and the production build with strict templates and size budgets.
+- **Before each commit:** formatting (Prettier), and component and stylesheet size (300 lines max: ESLint and `tools/css-size.mjs`).
+- **Before each push:** `npm run check`, the same as CI (`.github/workflows/ci.yml`). That's formatting, component and stylesheet size, unused code (knip), the unit, focus and axe accessibility tests in headless Chromium, and the production build with strict templates and size budgets.
 
 Rules for coding agents are in `CLAUDE.md`. `.claude/hooks/guard-git.mjs` stops Claude from skipping the hooks (`--no-verify`), force pushing or switching the hooks off. `.claude/agents/review.md` is a read-only reviewer to run on a diff before pushing; `.github/agents/Review.agent.md` is the same reviewer for Copilot.
 
@@ -68,7 +68,7 @@ Rules for coding agents are in `CLAUDE.md`. `.claude/hooks/guard-git.mjs` stops 
 2. **Authentication → URL configuration:** set the Site URL to the Vercel address, and add it and `http://localhost:4200/sharing` as redirect URLs.
 3. **Authentication → Emails → Magic Link:** include `{{ .Token }}` (the code) as well as `{{ .ConfirmationURL }}` (the link).
 4. Supabase's own email only reaches the project's team, a few an hour. To sign in anyone else, set up custom SMTP (Resend's free plan works).
-5. Put the Project URL and the publishable key in `src/app/sync/backend.ts`. Both are public by design; never put the secret key in the app.
+5. Put the Project URL and the publishable key in `src/app/sync/supabase-project.ts` (the app and the server functions both read them there), and the same address, as `https://` and `wss://`, in `connect-src` in `vercel.json`'s Content-Security-Policy, or the browser blocks it. A test (`api-tests/headers.test.ts`) checks they match. Both are public by design; never put the secret key in the app.
 6. **Authentication → Sign In / Providers:** turn off **Allow new users to sign up**. The app is invite-only: it never creates accounts (`shouldCreateUser: false`), and this setting stops anyone creating one by calling Supabase directly.
 
 ### Inviting people
@@ -79,7 +79,7 @@ Only people you add can sign in. In Supabase, **Authentication → Users → Add
 
 - **Paste a list** (on the recipe form): each line becomes a row. `core/ingredient-parser.ts` reads amounts (`1½`, `1 1/2`, `3-4` takes the larger), units (turning oz, lb and pints into g and ml), "2 x 400g tins" and "garlic cloves"; `core/aisle-guess.ts` guesses the aisle from the name. Headings like "For the sauce:" are skipped.
 - **Start from a link** (new recipe, signed in): `api/import-recipe.ts` is a Vercel Function that fetches the page and returns its schema.org Recipe data, which most recipe sites publish. `core/recipe-schema.ts` reads the name, servings, ingredients and steps from it, and the form fills in for checking before saving. The recipe keeps a link to its page.
-- The function answers only signed-in members of a household (it asks Supabase, with their token, which household they're in; anyone can sign up, so a sign-in alone isn't enough), fetches only public `http(s)` addresses on the usual ports (checked again after each redirect), and gives up after 8 seconds or 3 MB. Sites that block automated fetches, or pages without recipe data, get a message suggesting Paste a list. It only runs on Vercel: on `npm start`, importing says it works on the live site.
+- The function answers only signed-in members of a household (it asks Supabase, with their token, which household they're in: sign-ups are off, but it checks anyway), fetches only public `http(s)` addresses on the usual ports (checked again after each redirect), and gives up after 8 seconds or 3 MB. Sites that block automated fetches, or pages without recipe data, get a message suggesting Paste a list. It only runs on Vercel: on `npm start`, importing says it works on the live site.
 - **Paste the whole recipe, or use a photo** (new recipe, signed in): `api/tidy-recipe.ts` asks Claude (Opus 5.5, through the Anthropic API) to read messy text, or a photo of a cookbook page or handwritten card, into the recipe format: name, servings, ingredients with amounts, units and aisles, and the method. The form fills in for checking before saving. Photos are shrunk on the device to 1600 px first (`recipe-photo.ts`). It's for pages without recipe data, recipes in messages, and books.
 - The tidy-up function also answers only signed-in household members, and accepts up to 20,000 characters or one photo. `core/tidied-recipe.ts` reads Claude's answer, dropping anything that doesn't fit and guessing aisles Claude left as Other. It needs `ANTHROPIC_API_KEY` set in the Vercel project's environment variables (Production and Preview); without it the panel says it isn't set up. Each recipe costs a few pence of API use: set a monthly spend limit in the Claude Console as a backstop.
 - `npm run test:api` type-checks the functions and runs their tests (`api-tests/`) in Node, against a fake internet.
@@ -101,7 +101,7 @@ Only people you add can sign in. In Supabase, **Authentication → Users → Add
 api/
   import-recipe.ts      Vercel Function: fetches a recipe page's data
   tidy-recipe.ts        Vercel Function: Claude reads pasted text or a photo
-  _lib/server.ts        what the functions share (sign-in check, JSON replies)
+  _lib/server.ts        what the functions share (sign-in check, JSON replies, ApiError)
 src/app/
   core/                 data + logic, no UI
     models.ts           Recipe, PlannedMeal, ShoppingItem, units, aisles
@@ -117,12 +117,15 @@ src/app/
     buy-amount.ts       rounding up what's sold whole
   features/
     planner/            week grid, day tabs, meal sheet, recipe picker, note sheet
-    recipes/            list, detail, form (Signal Forms), cook mode
+    recipes/            list, detail, form (Signal Forms), cook mode, ingredient list
     shopping/           shopping list, aisle picker
     sharing/            sign in, start or join a household
-  sync/                 the Supabase backend, sync rounds, account state
+  sync/                 the Supabase backend and project (supabase-project.ts), sync rounds, account state
   testing/              fake backend, server and wake lock for tests
   shared/               week navigation, quantity pipe, sheets, springs, page swipe, list motion, wake lock, undo
+src/styles/             global styles in parts (base, header, layout, buttons, forms, recipes, dialogs…)
+tools/css-size.mjs      the 300-line limit for stylesheets
+vercel.json             hosting: security headers, including the Content-Security-Policy
 ```
 
 ## Roadmap

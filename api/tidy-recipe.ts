@@ -7,7 +7,7 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { AISLES, MAX_RECIPE_TEXT, UNITS } from '../src/app/core/models.ts';
-import { json, refuseNonMembers } from './_lib/server.ts';
+import { ApiError, json, refuseNonMembers } from './_lib/server.ts';
 
 export const maxDuration = 60;
 
@@ -71,34 +71,24 @@ const defaultDeps: TidyDeps = {
   claude: () => (process.env['ANTHROPIC_API_KEY'] ? new Anthropic() : null),
 };
 
-class TidyError extends Error {
-  readonly status: number;
-  readonly code: string;
-  constructor(status: number, code: string) {
-    super(code);
-    this.status = status;
-    this.code = code;
-  }
-}
-
 /** Accepts only text or a base64 image of a known type, within the size limits. */
 export function readInput(body: unknown): Input {
   const b = (body ?? {}) as { text?: unknown; image?: { mediaType?: unknown; data?: unknown } };
   if (typeof b.text === 'string') {
     const text = b.text.trim();
-    if (!text) throw new TidyError(400, 'empty');
-    if (text.length > MAX_RECIPE_TEXT) throw new TidyError(413, 'too-big');
+    if (!text) throw new ApiError(400, 'empty');
+    if (text.length > MAX_RECIPE_TEXT) throw new ApiError(413, 'too-big');
     return { text };
   }
   const image = b.image;
   if (image && typeof image.data === 'string' && typeof image.mediaType === 'string') {
     const mediaType = IMAGE_TYPES.find((t) => t === image.mediaType);
-    if (!mediaType) throw new TidyError(415, 'bad-image');
-    if (image.data.length > MAX_IMAGE) throw new TidyError(413, 'too-big');
-    if (!/^[A-Za-z0-9+/]+=*$/.test(image.data)) throw new TidyError(400, 'bad-image');
+    if (!mediaType) throw new ApiError(415, 'bad-image');
+    if (image.data.length > MAX_IMAGE) throw new ApiError(413, 'too-big');
+    if (!/^[A-Za-z0-9+/]+=*$/.test(image.data)) throw new ApiError(400, 'bad-image');
     return { image: { mediaType, data: image.data } };
   }
-  throw new TidyError(400, 'empty');
+  throw new ApiError(400, 'empty');
 }
 
 function content(input: Input): Anthropic.Beta.BetaContentBlockParam[] {
@@ -147,7 +137,7 @@ export async function handleTidy(request: Request, deps: TidyDeps): Promise<Resp
     if (!recipe) return json(422, { error: 'no-recipe' });
     return json(200, { recipe });
   } catch (error) {
-    if (error instanceof TidyError) return json(error.status, { error: error.code });
+    if (error instanceof ApiError) return json(error.status, { error: error.code });
     if (error instanceof Anthropic.AuthenticationError) return json(503, { error: 'not-set-up' });
     if (error instanceof Anthropic.PermissionDeniedError) return json(503, { error: 'not-set-up' });
     if (error instanceof Anthropic.RateLimitError) return json(429, { error: 'busy' });
