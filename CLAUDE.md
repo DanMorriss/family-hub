@@ -1,6 +1,6 @@
 # Family Hub
 
-A household helper: recipes, a Monday–Sunday meal plan with breakfast, lunch and dinner, one combined shopping list, and the family's todos. Once called Meal Planner, which is still the name of the repo, the package and the localStorage keys (`meal-planner:`): renaming those would lose what's saved on each device. Angular 22, zoneless, signals and Signal Forms, plain CSS. Data lives on the device (localStorage) and syncs between a household's devices through Supabase once someone signs in. Tests run in a real browser (Vitest with Playwright).
+A household helper: recipes, a Monday–Sunday meal plan with breakfast, lunch and dinner, one combined shopping list, and the family's todos. Once called Meal Planner: the localStorage keys keep that name (`meal-planner:`), as renaming them would lose what's saved on each device. Angular 22, zoneless, signals and Signal Forms, plain CSS. Data lives on the device (localStorage) and syncs between a household's devices through Supabase once someone signs in. Tests run in a real browser (Vitest with Playwright).
 
 These rules apply wherever Claude runs: on any machine, in the cloud or on a phone. Keep anything true of only one machine out of this file.
 
