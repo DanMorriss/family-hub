@@ -16,6 +16,7 @@ export const RECORD_KINDS = [
   'bill',
   'bill-payment',
   'bill-setting',
+  'bill-email',
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
@@ -23,7 +24,12 @@ export type RecordKind = (typeof RECORD_KINDS)[number];
  * The kinds only a household's adults can see: the server sends them to no one else, and a
  * device that isn't an adult's doesn't keep them (sync/account.service.ts).
  */
-export const ADULT_KINDS: readonly RecordKind[] = ['bill', 'bill-payment', 'bill-setting'];
+export const ADULT_KINDS: readonly RecordKind[] = [
+  'bill',
+  'bill-payment',
+  'bill-setting',
+  'bill-email',
+];
 
 /** One saved thing, with when it last changed, so two devices' copies can be merged. */
 export interface SyncRecord<T = unknown> {

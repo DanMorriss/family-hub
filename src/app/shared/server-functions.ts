@@ -1,5 +1,5 @@
 import { Service, inject } from '@angular/core';
-import { AccountService } from '../../sync/account.service';
+import { AccountService } from '../sync/account.service';
 
 /** Why a call to one of the app's server functions (api/) failed: its error code, or ours. */
 export class ServerCallFailed extends Error {

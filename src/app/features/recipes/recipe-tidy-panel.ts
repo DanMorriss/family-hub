@@ -16,7 +16,7 @@ import { ImportedRecipe } from '../../core/recipe-schema';
 import { AccountService } from '../../sync/account.service';
 import { PreparedPhoto, preparePhoto } from './recipe-photo';
 import { RecipeTidier } from './recipe-tidier';
-import { ServerCallFailed, messageFor } from './server-functions';
+import { ServerCallFailed, messageFor } from '../../shared/server-functions';
 
 type TidyProblem =
   | 'sign-in'

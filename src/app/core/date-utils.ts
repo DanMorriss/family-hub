@@ -41,3 +41,15 @@ export function addMonths(iso: string, months: number): string {
 export function daysBetween(a: string, b: string): number {
   return Math.round((parseIsoDate(b).getTime() - parseIsoDate(a).getTime()) / 86_400_000);
 }
+
+const DAY_MONTH = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
+const DAY_MONTH_YEAR = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
+/** A yyyy-mm-dd date in words, such as 9 Dec, or with the year 9 Dec 2026. */
+export function shortDate(iso: string, withYear = false): string {
+  return (withYear ? DAY_MONTH_YEAR : DAY_MONTH).format(parseIsoDate(iso));
+}

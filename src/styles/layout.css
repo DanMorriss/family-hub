@@ -84,3 +84,17 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+/* A list without bullets or indent, for lists laid out as rows. */
+.plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* A <details> to open and close: its summary is a comfortable target. */
+.disclosure > summary {
+  min-height: 2.75rem;
+  padding: 0.5rem 0;
+  cursor: pointer;
+}

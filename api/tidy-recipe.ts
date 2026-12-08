@@ -7,11 +7,11 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { AISLES, MAX_RECIPE_TEXT, UNITS } from '../src/app/core/models.ts';
+import { MODEL, claudeFromEnv } from './_lib/claude.ts';
 import { ApiError, json, refuseNonMembers } from './_lib/server.ts';
 
 export const maxDuration = 60;
 
-const MODEL = 'claude-opus-5-5';
 /** Base64 characters: the app sends photos resized to about 1600 px, well under this. */
 export const MAX_IMAGE = 3_500_000;
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
@@ -68,7 +68,7 @@ export interface TidyDeps {
 
 const defaultDeps: TidyDeps = {
   fetch: (input, init) => fetch(input, init),
-  claude: () => (process.env['ANTHROPIC_API_KEY'] ? new Anthropic() : null),
+  claude: claudeFromEnv,
 };
 
 /** Accepts only text or a base64 image of a known type, within the size limits. */

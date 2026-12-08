@@ -1,6 +1,6 @@
 import { Service, inject } from '@angular/core';
 import { ImportedRecipe, readRecipe } from '../../core/recipe-schema';
-import { ServerCallFailed, ServerFunctions } from './server-functions';
+import { ServerCallFailed, ServerFunctions } from '../../shared/server-functions';
 
 /** Fetches a recipe page through api/import-recipe.ts and reads the recipe from it. */
 @Service()

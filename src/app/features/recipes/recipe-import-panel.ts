@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { ImportedRecipe } from '../../core/recipe-schema';
 import { AccountService } from '../../sync/account.service';
 import { RecipeImporter } from './recipe-importer';
-import { messageFor } from './server-functions';
+import { messageFor } from '../../shared/server-functions';
 
 const PASTE_INSTEAD = 'Copy the ingredients from the page and use Paste a list below instead.';
 

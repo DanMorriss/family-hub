@@ -69,6 +69,11 @@ export interface Bill {
   pastProviders?: PastProvider[];
   /** The quote for its next term, until it's accepted or dropped. */
   quote?: BillQuote | null;
+  /**
+   * Who its emails come from (core/bill-email.ts senderKey): a domain such as aviva.co.uk, or a
+   * whole address at a domain anyone can have, such as gmail.com. Missing on a bill with none.
+   */
+  senders?: string[];
   /** Free text: one of SUGGESTED_BILL_CATEGORIES or the household's own. */
   category: string;
   frequency: BillFrequency;

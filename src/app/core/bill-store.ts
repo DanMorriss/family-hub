@@ -2,7 +2,7 @@ import { Service, computed, inject } from '@angular/core';
 import { Bill, BillPayment, BillQuote, DEFAULT_PAYDAY, Payday, paymentId } from './bill-models';
 import { nextTermEnd, noticeDeadline, priceOn, withPrice } from './bill-schedule';
 import { Occurrence, PAY_SOON_DAYS, categoryOf } from './bill-summary';
-import { addDays, parseIsoDate, toIsoDate } from './date-utils';
+import { addDays, shortDate, toIsoDate } from './date-utils';
 import { LocalRecords } from './local-records';
 import { formatPounds } from './money';
 import { TodoStore } from './todo-store';
@@ -16,7 +16,6 @@ export interface RemovedBill {
   payments: BillPayment[];
 }
 
-const DAY_MONTH = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
 const distinct = (values: string[]) =>
   [...new Set(values.map((v) => v.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
@@ -87,17 +86,48 @@ export class BillStore {
     );
   }
 
-  /** Undoes accepting a quote: its prices, contract end and quote as they were, keeping any other change since. */
+  /**
+   * Undoes accepting a quote: its prices, contract end and quote as they were, keeping any other
+   * change since.
+   */
   undoAccept(was: Bill): void {
     const bill = this.byId(was.id);
     if (!bill) return;
     const { prices, contractEnd, quote } = was;
-    this.records.put(bill.id, { ...bill, prices, contractEnd, quote, updatedAt: this.local.now() });
+    this.change(bill, { prices, contractEnd, quote });
   }
 
   /** Records the quote for its renewal, or drops it with null. */
   setQuote(bill: Bill, quote: BillQuote | null): void {
-    this.records.put(bill.id, { ...bill, quote, updatedAt: this.local.now() });
+    this.change(bill, { quote });
+  }
+
+  /** A new price from a day on, as changing its amount in the sheet makes. */
+  setPrice(bill: Bill, amount: number, from: string): void {
+    this.change(bill, { prices: withPrice(bill, amount, from) });
+  }
+
+  setContractEnd(bill: Bill, contractEnd: string): void {
+    this.change(bill, { contractEnd });
+  }
+
+  /** Emails from this sender (core/bill-email.ts senderKey) are this bill's, and no other's. */
+  addSender(bill: Bill, sender: string): void {
+    for (const other of this.bills()) {
+      if (other.id !== bill.id && other.senders?.includes(sender)) this.removeSender(other, sender);
+    }
+    const current = this.byId(bill.id) ?? bill;
+    if (!current.senders?.includes(sender)) {
+      this.change(current, { senders: [...(current.senders ?? []), sender] });
+    }
+  }
+
+  removeSender(bill: Bill, sender: string): void {
+    this.change(bill, { senders: (bill.senders ?? []).filter((s) => s !== sender) });
+  }
+
+  private change(bill: Bill, changes: Partial<Bill>): void {
+    this.records.put(bill.id, { ...bill, ...changes, updatedAt: this.local.now() });
   }
 
   /**
@@ -107,12 +137,10 @@ export class BillStore {
   acceptQuote(bill: Bill): Bill {
     const { quote } = bill;
     if (!quote) return bill;
-    this.records.put(bill.id, {
-      ...bill,
+    this.change(bill, {
       prices: withPrice(bill, quote.amount, quote.renewsOn),
       contractEnd: nextTermEnd(bill),
       quote: null,
-      updatedAt: this.local.now(),
     });
     return bill;
   }
@@ -127,7 +155,7 @@ export class BillStore {
   addShopTodo(bill: Bill, renewsOn: string): string {
     const deadline = noticeDeadline(bill);
     const notice = deadline && deadline >= this.today && deadline < renewsOn ? deadline : null;
-    const day = (iso: string) => DAY_MONTH.format(parseIsoDate(iso));
+    const day = (iso: string) => shortDate(iso);
     const todo = this.todos.add({
       title: `Shop around for ${bill.name} before ${day(notice ?? renewsOn)}`,
       body:
@@ -210,7 +238,7 @@ export class BillStore {
     const { bill, due, amount } = occurrence;
     const id = paymentId(bill.id, due);
     const todo = this.todos.add({
-      title: `Pay ${bill.name} ${formatPounds(amount)} by ${DAY_MONTH.format(parseIsoDate(due))}`,
+      title: `Pay ${bill.name} ${formatPounds(amount)} by ${shortDate(due)}`,
       // Not the account number: everyone in the household sees todos, children too
       body: bill.provider ? `To ${bill.provider}` : '',
       notes: '',

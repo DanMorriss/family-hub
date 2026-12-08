@@ -1,0 +1,85 @@
+<dialog
+  appSheet
+  [sheetOpen]="!!emailId()"
+  class="picker form-sheet email-sheet"
+  aria-labelledby="email-subject"
+  (close)="closed.emit()"
+>
+  <div class="sheet-grabber" aria-hidden="true"></div>
+  @if (row(); as r) {
+    <div class="picker-body">
+      <h2 id="email-subject" tabindex="-1" autofocus>{{ r.email.subject || '(No subject)' }}</h2>
+      <p class="muted from">
+        From {{ r.email.fromName }} &lt;{{ r.email.from }}&gt; · {{ sent() | date: 'EEE d MMM y' }}
+        @if (r.sender !== r.email.from) {
+          <br />Forwarded, originally from {{ r.sender }}
+        }
+      </p>
+
+      @if (r.reading; as reading) {
+        @if (reading.summary) {
+          <p class="notice summary">{{ reading.summary }}</p>
+        }
+      }
+
+      <div class="sheet-group">
+        <div class="form-row">
+          <div class="field">
+            <label for="email-bill">Bill</label>
+            <select id="email-bill" aria-describedby="email-bill-hint" (change)="choose($event)">
+              <option value="" [selected]="filing() === ''">Not filed under a bill</option>
+              @for (bill of bills.bills(); track bill.id) {
+                <option [value]="bill.id" [selected]="filing() === bill.id">{{ bill.name }}</option>
+              }
+            </select>
+          </div>
+          @if (filing() !== (r.bill?.id ?? '')) {
+            <div class="field">
+              <button type="button" class="button" (click)="file()">File it</button>
+            </div>
+          }
+        </div>
+        <p id="email-bill-hint" class="hint">
+          Every email from {{ r.filedBy ?? sender() }} goes under the same bill.
+        </p>
+        @if (!r.bill) {
+          <button type="button" class="link-button" (click)="setUpBill()">
+            Set up a new bill from this email
+          </button>
+        }
+      </div>
+
+      @if (suggestions().length) {
+        <section class="sheet-group" aria-labelledby="suggestions-heading">
+          <h3 id="suggestions-heading">Changes it suggests to {{ r.bill?.name }}</h3>
+          <ul class="plain-list suggestions">
+            @for (s of suggestions(); track s.text; let i = $index) {
+              <li>
+                <span>{{ s.text }}</span>
+                <button type="button" class="button" (click)="apply(s.suggestion, i, s.text)">
+                  Make this change<span class="visually-hidden">: {{ s.text }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <section class="sheet-group body" aria-label="The email" tabindex="0">
+        <app-email-text [email]="r.email" />
+        @if (r.email.truncated) {
+          <p class="muted">This email was too long to keep in full.</p>
+        }
+      </section>
+
+      <div class="sheet-actions">
+        <button type="button" class="button danger" (click)="remove()">Delete</button>
+        <button type="button" class="button" (click)="close()">Close</button>
+        @if (!r.email.handled) {
+          <button type="button" class="button primary" (click)="done()">Done</button>
+        }
+      </div>
+    </div>
+  }
+  <p class="visually-hidden" aria-live="polite">{{ spoken() }}</p>
+</dialog>
