@@ -145,4 +145,37 @@ vercel.json             hosting: security headers, including the Content-Securit
 
 ## Roadmap
 
-Everything planned so far is built. Ideas go here.
+Everything above is built. Planned next:
+
+### Bills
+
+A page for the household's outgoings: what goes out and when, when things renew, and how prices have changed. It covers regular bills (energy, water, council tax, broadband, phones), subscriptions and annual renewals (insurance, MOT, TV licence, breakdown cover), but not one-off payments. UK only, in pounds. To be built in three stages.
+
+**Stage 1: bills**
+
+- **A bill** records the provider, a category, the amount, how often it's paid, the due day and how it's paid (direct debit, standing order, card or by hand). It also keeps links to the provider's account page, their phone number, the account or reference number, and notes. Contract details: start and end dates, minimum term, notice period and exit fees. And who it belongs to and which account or card pays it.
+- **Categories:** suggestions such as Home, Utilities, Insurance, Subscriptions and Car, which the household can rename and add to.
+- **History:** a new price entry each time the price changes, with the old and new amounts and the % change. A log of each payment for bills that vary, such as energy.
+- **Needs paying:** direct debits and standing orders count as paid on their due date. Anything paid by hand shows "Needs paying" until someone ticks it off.
+- **Linked todos:** one tap makes a todo such as "Pay Thames Water £84 by 12 Dec", which can be given to someone in the family. Ticking off the todo or the bill ticks off the other.
+- **Main page:** bills grouped by category, with the monthly and yearly cost of each group. Above them:
+  - the household's total per month and per year, with annual bills spread across the months;
+  - the total against a year ago, and the bills that rose the most;
+  - a simple chart of the split by category;
+  - a payday view of what goes out between one payday and the next. The payday is one date a month, or the last working day, set for the household.
+- **Attention list,** in the app only (no push or email): payments due within 3 days, renewals within 4 weeks, and notice periods ending within a week.
+- **Adults only:** each signed-in member is marked adult or child. Whoever created the household is an adult and decides who else is. Bills sync only to adults, enforced in `supabase/schema.sql`, so a child's device never receives them. This is the app's first per-member permission, so the schema changes too, and the owner must run it in Supabase before the app deploys.
+
+**Stage 2: renewals**
+
+- Each renewal quote is set next to last year's price, e.g. "+£112 (+18%)".
+- A reminder comes before the renewal date and before the notice period ends, with an offer to add a "shop around" todo.
+- Switching provider keeps the bill and its history, e.g. "Car insurance: Admiral 2024, Aviva 2025".
+
+**Stage 3: emails from providers**
+
+- The household gets its own forwarding address, and mail filters (Gmail, Outlook or any other) auto-forward provider emails to it. The app never gets access to anyone's inbox.
+- Each email is matched to its bill by sender and listed on that bill with its subject, date and a link.
+- Claude reads out the amount, due date, renewal date and any price rise, as recipe import does in `api/tidy-recipe.ts`, and suggests changes that someone confirms before they're made.
+- Emails that need action are flagged, such as "Renewal quote arrived" or "Price going up". An email from a sender the app doesn't know yet comes with an offer to set it up as a new bill.
+- Still to choose: the service that receives the forwarded mail (such as Postmark, Cloudflare Email Routing or Mailgun) and the domain for the address. The service will need adding to the Content-Security-Policy in `vercel.json` if the browser talks to it.
