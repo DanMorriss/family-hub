@@ -110,6 +110,10 @@
   flex-shrink: 0;
   width: 2.75rem;
   height: 1.625rem;
+  /* Not a text box: none of the global input's height, padding or border */
+  min-height: 0;
+  padding: 0;
+  border: none;
   margin: 0;
   border-radius: 1rem;
   background: var(--border-strong);

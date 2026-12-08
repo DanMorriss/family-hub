@@ -24,7 +24,14 @@
     </p>
     <div class="actions">
       <button type="button" class="button" (click)="copy()">Copy list</button>
-      <button type="button" class="button" (click)="print()">Print</button>
+      <button
+        type="button"
+        class="button"
+        (click)="removeTicked()"
+        [disabled]="list.checkedCount() === 0"
+      >
+        Remove ticked items
+      </button>
       <button
         type="button"
         class="button"
@@ -97,15 +104,9 @@
               >
                 Move<span class="visually-hidden"> {{ item.name }}</span>
               </button>
-              @if (item.manual) {
-                <button
-                  type="button"
-                  class="link-button no-print"
-                  (click)="list.removeManual(item.id)"
-                >
-                  Remove<span class="visually-hidden"> {{ item.name }}</span>
-                </button>
-              }
+              <button type="button" class="link-button no-print" (click)="remove([item])">
+                Remove<span class="visually-hidden"> {{ item.name }}</span>
+              </button>
             </li>
           }
         </ul>

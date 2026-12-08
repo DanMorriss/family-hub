@@ -255,6 +255,20 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       await expectNoViolations(page());
     });
 
+    it('shopping list, after removing the ticked items, with Undo focused', async () => {
+      seedWeek();
+      await visit('/shopping-list');
+      page().querySelector<HTMLInputElement>('.checklist input')!.click();
+      await fixture.whenStable();
+      [...page().querySelectorAll<HTMLButtonElement>('.list-toolbar button')]
+        .find((b) => b.textContent?.includes('Remove ticked items'))!
+        .click();
+      await fixture.whenStable();
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(document.activeElement?.classList).toContain('undo-button');
+      await expectNoViolations(page());
+    });
+
     it('shopping list, choosing the aisle for an item', async () => {
       seedWeek();
       await visit('/shopping-list');

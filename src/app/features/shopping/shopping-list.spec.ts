@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { MealPlanStore } from '../../core/meal-plan-store';
 import { RecipeStore } from '../../core/recipe-store';
 import { ShoppingListService } from '../../core/shopping-list.service';
+import { UndoService } from '../../shared/undo';
 import {
   FakeWakeLock,
   fakeWakeLock as installWakeLock,
@@ -197,6 +198,38 @@ describe('Shopping list', () => {
       expect(dialog().open).toBe(false);
       expect(aisleOf('Apples')).toBe('Fruit & veg');
       expect(document.activeElement).toBe(moveButton('Apples'));
+    });
+  });
+
+  describe('removing', () => {
+    beforeEach(() => render());
+
+    const button = (text: string) =>
+      [...page().querySelectorAll<HTMLButtonElement>('button')].find(
+        (b) => b.textContent?.replace(/\s+/g, ' ').trim() === text,
+      )!;
+
+    it('removes one item, with Undo', async () => {
+      button('Remove Bananas').click();
+      await settle();
+      expect(rows()).toEqual(['Apples', 'Carrots']);
+      const undo = TestBed.inject(UndoService);
+      expect(undo.offer()?.message).toBe('Removed Bananas.');
+      undo.undo();
+      await settle();
+      expect(rows()).toEqual(['Apples', 'Bananas', 'Carrots']);
+    });
+
+    it('removes the ticked items at once, and has no Print button', async () => {
+      expect(button('Remove ticked items').disabled).toBe(true);
+      expect(button('Print')).toBeUndefined();
+      checkbox('Apples').click();
+      checkbox('Carrots').click();
+      await settle();
+      button('Remove ticked items').click();
+      await settle();
+      expect(rows()).toEqual(['Bananas']);
+      expect(TestBed.inject(UndoService).offer()?.message).toBe('Removed 2 ticked items.');
     });
   });
 

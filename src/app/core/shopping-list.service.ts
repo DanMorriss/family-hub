@@ -18,10 +18,23 @@ import {
 import { RecipeStore } from './recipe-store';
 import { StorageService } from './storage.service';
 
-/** A ticked item. Each tick is its own record, so two people ticking at once don't undo each other. */
+/**
+ * A ticked item, or with removed, one from a recipe taken off the week's list. Each is its own
+ * record, so two people ticking at once don't undo each other. (An older version of the app
+ * shows a removed item as ticked.)
+ */
 interface Tick {
   week: string;
   itemId: string;
+  removed?: boolean;
+}
+
+/** Items just removed, to put back. */
+export interface RemovedItems {
+  week: string;
+  extras: ManualItem[];
+  /** Recipe items, with whether each was ticked. */
+  fromRecipes: { id: string; checked: boolean }[];
 }
 
 const tickKey = (week: string, itemId: string) => `${week}|${itemId}`;
@@ -38,19 +51,21 @@ export class ShoppingListService {
   private readonly ticks = this.local.collection<Tick>('tick');
   private readonly extras = this.local.collection<ManualItem>('extra');
 
-  private readonly tickedThisWeek = computed(() => {
+  private readonly thisWeeks = computed(() => {
     const week = this.plan.weekStart();
-    return new Set(
-      this.ticks
-        .items()
-        .filter((t) => t.week === week)
-        .map((t) => t.itemId),
-    );
+    return this.ticks.items().filter((t) => t.week === week);
   });
+  private readonly tickedThisWeek = computed(
+    () => new Set(this.thisWeeks().flatMap((t) => (t.removed ? [] : [t.itemId]))),
+  );
+  private readonly removedThisWeek = computed(
+    () => new Set(this.thisWeeks().flatMap((t) => (t.removed ? [t.itemId] : []))),
+  );
 
   readonly items = computed<ShoppingItem[]>(() => {
     const week = this.plan.weekStart();
     const ticked = this.tickedThisWeek();
+    const removed = this.removedThisWeek();
 
     const contributions: Contribution[] = this.plan.mealsForWeek().flatMap((meal) => {
       const recipe = this.recipes.byId(meal.recipeId);
@@ -62,12 +77,14 @@ export class ShoppingListService {
       }));
     });
 
-    const fromRecipes = aggregateIngredients(contributions).map((item) => ({
-      ...item,
-      ...buyAmount(item.quantity, item.unit),
-      checked: ticked.has(item.id),
-      manual: false,
-    }));
+    const fromRecipes = aggregateIngredients(contributions)
+      .filter((item) => !removed.has(item.id))
+      .map((item) => ({
+        ...item,
+        ...buyAmount(item.quantity, item.unit),
+        checked: ticked.has(item.id),
+        manual: false,
+      }));
     const extras = this.extras
       .items()
       .filter((m) => m.weekStart === week)
@@ -153,8 +170,35 @@ export class ShoppingListService {
     this.extras.put(item.id, item);
   }
 
-  removeManual(id: string): void {
-    this.extras.remove(id);
+  /**
+   * Takes items off this week's list, giving back what's needed to put them back. An extra is
+   * deleted; a recipe's item stays off for the week, whatever its recipes need.
+   */
+  remove(items: ShoppingItem[]): RemovedItems {
+    const week = this.plan.weekStart();
+    const extras = items.flatMap((i) => (i.manual ? (this.extras.get(i.id) ?? []) : []));
+    const fromRecipes = items
+      .filter((i) => !i.manual)
+      .map((i) => ({ id: i.id, checked: i.checked }));
+    this.extras.apply(extras.map((m) => ({ id: m.id, data: null })));
+    this.ticks.apply(
+      fromRecipes.map(({ id }) => ({
+        id: tickKey(week, id),
+        data: { week, itemId: id, removed: true },
+      })),
+    );
+    return { week, extras, fromRecipes };
+  }
+
+  /** Puts removed items back as they were, ticked or not. */
+  restore({ week, extras, fromRecipes }: RemovedItems): void {
+    this.extras.apply(extras.map((m) => ({ id: m.id, data: m })));
+    this.ticks.apply(
+      fromRecipes.map(({ id, checked }) => ({
+        id: tickKey(week, id),
+        data: checked ? { week, itemId: id } : null,
+      })),
+    );
   }
 
   /** Ticks and extras saved before sync, as a list per week and one list. */

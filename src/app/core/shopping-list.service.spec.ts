@@ -47,6 +47,35 @@ describe('ShoppingListService', () => {
     expect(list.items()).toEqual([]);
   });
 
+  it('removes recipe items and extras alike for the week, and puts them back as they were', () => {
+    const soup = recipes.add({
+      name: 'Soup',
+      servings: 2,
+      steps: [],
+      ingredients: [
+        { name: 'leeks', quantity: 2, unit: null, aisle: 'produce' },
+        { name: 'stock', quantity: 1, unit: 'l', aisle: 'pantry' },
+      ],
+    });
+    planOnList(plan.days()[0], 'dinner', soup.id, 2);
+    list.addManual('Milk', 'dairy-eggs');
+    const item = (name: string) => list.items().find((i) => i.name === name)!;
+    list.toggle(item('leeks').id);
+
+    const removed = list.remove([item('leeks'), item('Milk')]);
+    expect(list.items().map((i) => i.name)).toEqual(['stock']);
+    expect(list.checkedCount()).toBe(0);
+    plan.nextWeek();
+    planOnList(plan.days()[0], 'dinner', soup.id, 2);
+    expect(list.items().map((i) => i.name)).toContain('leeks');
+    plan.previousWeek();
+
+    list.restore(removed);
+    expect(list.items().map((i) => `${i.name} ${i.checked}`)).toEqual(
+      expect.arrayContaining(['leeks true', 'Milk false', 'stock false']),
+    );
+  });
+
   it('keeps recipes planned before the choice on the list', () => {
     const soup = recipes.add({
       name: 'Soup',

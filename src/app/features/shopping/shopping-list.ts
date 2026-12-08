@@ -13,11 +13,12 @@ import { RouterLink } from '@angular/router';
 import { formatBuyAmount } from '../../core/buy-amount';
 import { MealPlanStore } from '../../core/meal-plan-store';
 import { AISLES, AISLE_LABELS, Aisle, ShoppingItem } from '../../core/models';
-import { ShoppingListService } from '../../core/shopping-list.service';
+import { RemovedItems, ShoppingListService } from '../../core/shopping-list.service';
 import { StorageService } from '../../core/storage.service';
 import { Flip } from '../../shared/flip';
 import { focusPageHeading } from '../../shared/focus-heading';
 import { QuantityPipe } from '../../shared/quantity.pipe';
+import { UndoService, focusUndo } from '../../shared/undo';
 import { keepScreenOn } from '../../shared/wake-lock';
 import { WeekNav } from '../../shared/week-nav';
 import { AislePicker } from './aisle-picker';
@@ -33,6 +34,7 @@ import { liveMessage } from '../../shared/live-message';
 export class ShoppingList {
   protected readonly plan = inject(MealPlanStore);
   protected readonly list = inject(ShoppingListService);
+  private readonly undo = inject(UndoService);
   protected readonly aisles = AISLES;
   protected readonly aisleLabels = AISLE_LABELS;
   /** Shown, and read out. */
@@ -135,8 +137,23 @@ export class ShoppingList {
     }
   }
 
-  protected print(): void {
-    window.print();
+  protected removeTicked(): void {
+    const ticked = this.list.items().filter((i) => i.checked);
+    this.remove(
+      ticked,
+      `Removed ${ticked.length} ticked ${ticked.length === 1 ? 'item' : 'items'}.`,
+    );
+  }
+
+  /** Takes items off the list, with Undo in place of asking first; Undo takes focus. */
+  protected remove(items: ShoppingItem[], message = `Removed ${items[0]?.name}.`): void {
+    if (!items.length) return;
+    let removed: RemovedItems | undefined;
+    this.reorder(() => (removed = this.list.remove(items)));
+    this.undo.show({ message, undo: () => removed && this.list.restore(removed) }, false);
+    afterNextRender(() => focusUndo(document) || focusPageHeading(document), {
+      injector: this.injector,
+    });
   }
 
   private tell(message: string): void {
