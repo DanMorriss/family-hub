@@ -1,7 +1,8 @@
 /* Phones: the tab bar */
 
-/* The tab bar's icons only show on phones */
-.tab-icon {
+/* The tab bar's icons, and its shorter labels, only show on phones */
+.tab-icon,
+.tab-short {
   display: none;
 }
 
@@ -28,6 +29,14 @@
 
   .site-header nav li {
     flex: 1;
+  }
+
+  .tab-long {
+    display: none;
+  }
+
+  .tab-short {
+    display: inline;
   }
 
   .site-header nav a,
