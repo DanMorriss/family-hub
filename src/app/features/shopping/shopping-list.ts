@@ -22,12 +22,11 @@ import { UndoService, focusUndo } from '../../shared/undo';
 import { keepScreenOn } from '../../shared/wake-lock';
 import { WeekNav } from '../../shared/week-nav';
 import { AislePicker } from './aisle-picker';
-import { ListMeals } from './list-meals';
 import { liveMessage } from '../../shared/live-message';
 
 @Component({
   selector: 'app-shopping-list',
-  imports: [AislePicker, DatePipe, FormField, ListMeals, RouterLink, QuantityPipe, WeekNav],
+  imports: [AislePicker, DatePipe, FormField, RouterLink, QuantityPipe, WeekNav],
   templateUrl: './shopping-list.html',
   styleUrl: './shopping-list.css',
 })

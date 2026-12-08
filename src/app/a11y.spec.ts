@@ -269,14 +269,36 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       await expectNoViolations(page());
     });
 
-    it('shopping list, choosing which of a recipe’s ingredients to add', async () => {
+    it('planner, choosing which of a recipe’s ingredients to add, some on the list', async () => {
       seedWeek();
-      await visit('/shopping-list');
-      [...page().querySelectorAll<HTMLButtonElement>('app-list-meals button')]
+      const toast = TestBed.inject(RecipeStore).add({
+        name: 'Cheese on toast',
+        servings: 2,
+        steps: [],
+        ingredients: [
+          { name: 'bread', quantity: 4, unit: null, aisle: 'bakery' },
+          { name: 'onions', quantity: 1, unit: null, aisle: 'produce' },
+        ],
+      });
+      const plan = TestBed.inject(MealPlanStore);
+      const day = plan.days()[1];
+      plan.addDish(day, 'lunch', toast.id, 2);
+      await visit('/planner');
+      page().querySelector<HTMLButtonElement>(`#slot-meal-${day}-lunch`)!.click();
+      await fixture.whenStable();
+      [...page().querySelectorAll<HTMLButtonElement>('dialog.meal-sheet button')]
         .find((b) => b.textContent?.includes('Add ingredients'))!
         .click();
+      const dialog = () => page().querySelector<HTMLDialogElement>('dialog.ingredients-sheet')!;
+      await vi.waitFor(() => expect(dialog().open).toBe(true));
       await fixture.whenStable();
-      expect(page().querySelector<HTMLDialogElement>('dialog.ingredients-sheet')!.open).toBe(true);
+      expect(dialog().querySelectorAll('ul').length).toBe(2);
+      // Checked once faded in, as contrast is measured on what's showing
+      await Promise.all(
+        dialog()
+          .getAnimations()
+          .map((a) => a.finished),
+      );
       await expectNoViolations(page());
     });
 

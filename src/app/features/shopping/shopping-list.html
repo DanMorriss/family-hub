@@ -10,8 +10,9 @@
 
 @if (list.items().length === 0) {
   <div class="empty-state">
-    @if (list.meals().length) {
-      <p>Nothing on the list yet. Add the ingredients for the week’s meals, below.</p>
+    @if (plan.mealsForWeek().length) {
+      <p>Nothing on the list yet. Open a meal on the planner to add its ingredients.</p>
+      <a class="button primary" routerLink="/planner">Go to the planner</a>
     } @else {
       <p>Nothing to buy for this week yet.</p>
       <a class="button primary" routerLink="/planner">Plan some meals</a>
@@ -114,8 +115,6 @@
     }
   </div>
 }
-
-<app-list-meals />
 
 <section class="panel add-extra no-print" aria-labelledby="add-extra-heading">
   <h2 id="add-extra-heading">Add something else</h2>

@@ -50,17 +50,25 @@
   font-variant-numeric: tabular-nums;
 }
 
-.meal-sheet-actions {
+.meal-sheet-actions,
+.meal-sheet-list {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.5rem;
 }
 
 .meal-sheet-actions .button,
+.meal-sheet-list .button,
 .meal-sheet-done {
   min-height: 2.75rem;
 }
 
-.meal-sheet-add {
+.meal-sheet-wide {
   grid-column: 1 / -1;
+}
+
+.meal-sheet-on-list {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-weight: 600;
 }

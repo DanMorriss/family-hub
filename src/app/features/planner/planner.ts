@@ -17,14 +17,26 @@ import { RecipeStore } from '../../core/recipe-store';
 import { PHONE, mediaQuery } from '../../shared/media';
 import { PageSwipe } from '../../shared/page-swipe';
 import { WeekNav } from '../../shared/week-nav';
+import { liveMessage } from '../../shared/live-message';
 import { DayTabs } from './day-tabs';
+import { ChosenIngredients, IngredientsSheet } from './ingredients-sheet';
 import { MealSheet } from './meal-sheet';
 import { NoteSheet } from './note-sheet';
 import { DishTarget, RecipePicker, SlotTarget } from './recipe-picker';
 
 @Component({
   selector: 'app-planner',
-  imports: [DatePipe, RouterLink, WeekNav, RecipePicker, MealSheet, NoteSheet, DayTabs, PageSwipe],
+  imports: [
+    DatePipe,
+    RouterLink,
+    WeekNav,
+    RecipePicker,
+    MealSheet,
+    NoteSheet,
+    DayTabs,
+    PageSwipe,
+    IngredientsSheet,
+  ],
   templateUrl: './planner.html',
   styleUrl: './planner.css',
 })
@@ -91,6 +103,32 @@ export class Planner {
 
   /** The picker to open once the meal sheet has closed, so only one dialog is open at a time. */
   private changing: SlotTarget | null = null;
+  /** Likewise, the recipe whose ingredients to choose. */
+  private choosing: DishTarget | null = null;
+  /** The planned recipe whose ingredients are being chosen for the shopping list. */
+  protected readonly ingredientsFor = signal<DishTarget | null>(null);
+  private readonly live = liveMessage();
+  protected readonly spoken = this.live.text;
+
+  protected chooseIngredients(): void {
+    this.choosing = this.mealTarget();
+    this.mealTarget.set(null);
+  }
+
+  protected chosen({ name, added }: ChosenIngredients): void {
+    this.live.say(
+      added
+        ? `Added ${added} ${added === 1 ? 'item' : 'items'} for ${name} to the shopping list.`
+        : `Left ${name}’s ingredients off the shopping list.`,
+    );
+  }
+
+  /** Focus goes back to the recipe in its meal. */
+  protected onIngredientsClosed(): void {
+    const target = this.ingredientsFor();
+    this.ingredientsFor.set(null);
+    if (target) this.focusDish(target);
+  }
 
   protected changeMeal(): void {
     this.changing = this.mealTarget();
@@ -108,7 +146,9 @@ export class Planner {
     this.mealTarget.set(null);
     // Focus is back on the meal by now, and the picker will return it there when it closes
     this.pickerTarget.set(this.changing);
+    this.ingredientsFor.set(this.choosing);
     this.changing = null;
+    this.choosing = null;
   }
 
   /** Focus goes back to the day's note (a tap on an iPhone doesn't focus it, so the sheet can't). */

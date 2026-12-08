@@ -4,17 +4,7 @@ import { buyAmount } from './buy-amount';
 import { Contribution, aggregateIngredients, normalizeName } from './ingredient-utils';
 import { LocalRecords } from './local-records';
 import { MealPlanStore } from './meal-plan-store';
-import {
-  AISLES,
-  AISLE_LABELS,
-  Aisle,
-  MEAL_LABELS,
-  MEAL_TYPES,
-  MealType,
-  ManualItem,
-  ShoppingItem,
-  onShoppingList,
-} from './models';
+import { AISLES, AISLE_LABELS, Aisle, ManualItem, ShoppingItem, onShoppingList } from './models';
 import { RecipeStore } from './recipe-store';
 import { StorageService } from './storage.service';
 
@@ -38,8 +28,6 @@ export interface RemovedItems {
 }
 
 const tickKey = (week: string, itemId: string) => `${week}|${itemId}`;
-/** Breakfast, lunch, then dinner. */
-const slot = (meal: MealType) => MEAL_TYPES.indexOf(meal);
 
 @Service()
 export class ShoppingListService {
@@ -62,23 +50,52 @@ export class ShoppingListService {
     () => new Set(this.thisWeeks().flatMap((t) => (t.removed ? [t.itemId] : []))),
   );
 
-  readonly items = computed<ShoppingItem[]>(() => {
+  readonly items = computed<ShoppingItem[]>(() => this.listWithout(null));
+
+  /**
+   * What's on the list already besides a planned recipe's ingredients, by `normalizeName`: what
+   * adding that recipe's would add to.
+   */
+  onListBesides(dishId: string): Map<string, ShoppingItem[]> {
+    const byName = new Map<string, ShoppingItem[]>();
+    for (const item of this.listWithout(dishId)) {
+      const key = normalizeName(item.name);
+      byName.set(key, [...(byName.get(key) ?? []), item]);
+    }
+    return byName;
+  }
+
+  /** This week's list, leaving out one planned recipe's ingredients, or none. */
+  private listWithout(dishId: string | null): ShoppingItem[] {
     const week = this.plan.weekStart();
     const ticked = this.tickedThisWeek();
     const removed = this.removedThisWeek();
 
-    const contributions: Contribution[] = this.plan.mealsForWeek().flatMap((meal) => {
+    const contributions: Contribution[] = [];
+    /** Not added to the same from elsewhere: only if nothing else has it. */
+    const ifNone: Contribution[] = [];
+    for (const meal of this.plan.mealsForWeek()) {
       const recipe = this.recipes.byId(meal.recipeId);
-      if (!recipe || !onShoppingList(meal)) return [];
+      if (!recipe || !onShoppingList(meal) || meal.id === dishId) continue;
       const leftOut = new Set(meal.leftOut);
-      return recipe.ingredients
-        .filter((ingredient) => !leftOut.has(normalizeName(ingredient.name)))
-        .map((ingredient) => ({
+      const notAdded = new Set(meal.notAdded);
+      for (const ingredient of recipe.ingredients) {
+        const key = normalizeName(ingredient.name);
+        if (leftOut.has(key)) continue;
+        const scale = meal.servings / recipe.servings;
+        (notAdded.has(key) ? ifNone : contributions).push({
           ingredient,
-          scale: meal.servings / recipe.servings,
+          scale,
           source: recipe.name,
-        }));
-    });
+        });
+      }
+    }
+    const extras = this.extras.items().filter((m) => m.weekStart === week);
+    const there = new Set([
+      ...contributions.map((c) => normalizeName(c.ingredient.name)),
+      ...extras.map((m) => normalizeName(m.name)),
+    ]);
+    contributions.push(...ifNone.filter((c) => !there.has(normalizeName(c.ingredient.name))));
 
     const fromRecipes = aggregateIngredients(contributions)
       .filter((item) => !removed.has(item.id))
@@ -88,43 +105,23 @@ export class ShoppingListService {
         checked: ticked.has(item.id),
         manual: false,
       }));
-    const extras = this.extras
-      .items()
-      .filter((m) => m.weekStart === week)
-      .map((m) => ({
-        id: m.id,
-        name: m.name,
-        quantity: null,
-        needed: null,
-        unit: null,
-        aisle: m.aisle,
-        sources: [],
-        checked: ticked.has(m.id),
-        manual: true,
-      }));
+    const extraItems = extras.map((m) => ({
+      id: m.id,
+      name: m.name,
+      quantity: null,
+      needed: null,
+      unit: null,
+      aisle: m.aisle,
+      sources: [],
+      checked: ticked.has(m.id),
+      manual: true,
+    }));
     // Where someone in the household has put it, over what the recipe or the guess said
-    return [...fromRecipes, ...extras].map((item) => ({
+    return [...fromRecipes, ...extraItems].map((item) => ({
       ...item,
       aisle: this.memory.aisleFor(item.name) ?? item.aisle,
     }));
-  });
-
-  /**
-   * The week's planned recipes, by day and meal, with whether their ingredients are on the list,
-   * for someone to add them or take them off.
-   */
-  readonly meals = computed(() =>
-    [...this.plan.mealsForWeek()]
-      .sort((a, b) => a.date.localeCompare(b.date) || slot(a.meal) - slot(b.meal))
-      .flatMap((dish) => {
-        const recipe = this.recipes.byId(dish.recipeId);
-        if (!recipe) return [];
-        const { id, date, meal } = dish;
-        return [
-          { id, date, meal: MEAL_LABELS[meal], name: recipe.name, onList: onShoppingList(dish) },
-        ];
-      }),
-  );
+  }
 
   /** Items by aisle, with what's ticked off sunk to the bottom, so what's left keeps shrinking. */
   readonly groups = computed(() =>
