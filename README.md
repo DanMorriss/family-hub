@@ -1,6 +1,6 @@
-# Meal Planner
+# Family Hub
 
-Plan a week of meals (Monday–Sunday, breakfast/lunch/dinner) from your own recipes, and get one combined shopping list.
+A helper for the whole household: plan a week of meals (Monday–Sunday, breakfast/lunch/dinner) from your own recipes, get one combined shopping list, and keep the family's todos in one place. It began as Meal Planner, still the name of the repo and the package.
 
 ## Run it
 

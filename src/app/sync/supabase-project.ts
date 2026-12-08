@@ -1,5 +1,5 @@
 /**
- * The Meal Planner's Supabase project, in Europe, for the app and the server functions in api/.
+ * Family Hub's Supabase project, in Europe, for the app and the server functions in api/.
  * The publishable key is meant to be public: what each account can reach is set on the server
  * (row-level security, in supabase/schema.sql). The secret key never goes in the app. Plain
  * values only, with no imports, so the server functions can use this file directly. The
