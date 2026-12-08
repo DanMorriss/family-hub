@@ -168,8 +168,9 @@ create table if not exists public.records (
     -- 'recipe', 'meal' (a meal's first planned recipe, id date|meal), 'dish' (another
     -- recipe in the same meal, id date|meal|<random>), 'tick' (a ticked shopping list item,
     -- id week|item), 'extra' (an item added to the list by hand), 'aisle' (the aisle an
-    -- ingredient is in, as someone set it; id the ingredient's normalised name) or 'note' (a
-    -- day's note, id the date)
+    -- ingredient is in, as someone set it; id the ingredient's normalised name), 'note' (a
+    -- day's note, id the date), 'todo' (a todo), 'category' (a todo category) or 'person' (a
+    -- family member todos can be given to)
     kind text not null,
     id text not null,
     -- When it last changed, and was deleted, in ms since the epoch
@@ -253,7 +254,10 @@ begin
     if exists (
         select from jsonb_array_elements(changes) as c
         where c ->> 'kind' is null
-            or c ->> 'kind' not in ('recipe', 'meal', 'tick', 'extra', 'aisle', 'note', 'dish')
+            or c ->> 'kind' not in (
+                'recipe', 'meal', 'tick', 'extra', 'aisle', 'note', 'dish', 'todo', 'category',
+                'person'
+            )
     ) then
         raise exception 'Unknown kind of record';
     end if;

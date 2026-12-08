@@ -1,0 +1,155 @@
+<div class="page-header">
+  <div>
+    <h1>Todos</h1>
+    <p class="subtitle">
+      {{ openCount() }} to do
+      @if (hiddenDone()) {
+        · {{ hiddenDone() }} completed
+      }
+    </p>
+  </div>
+  <div class="actions">
+    @if (doneCount()) {
+      <button type="button" class="button danger" (click)="deleteCompleted()">
+        Delete completed
+      </button>
+    }
+    <button type="button" class="button" (click)="categoriesOpen.set(true)">Categories</button>
+    <button type="button" class="button primary" (click)="openNew()">Add todo</button>
+  </div>
+</div>
+
+<app-todo-filters [(filters)]="filters" [people]="family.people()" [categories]="categories()" />
+
+<p class="visually-hidden" aria-live="polite">{{ spoken() }}</p>
+
+@if (!store.todos().length && !categories().length) {
+  <div class="empty-state">
+    <p>Nothing to do yet. Add a todo, or start with categories like Garden or School.</p>
+    <button type="button" class="button primary" (click)="openNew()">Add your first todo</button>
+  </div>
+} @else {
+  <div class="todo-sections">
+    @for (section of sections(); track section.id) {
+      @let open = !collapsed().has(section.id);
+      <section class="panel todo-section" [attr.aria-labelledby]="'cat-' + section.id">
+        <div class="section-head">
+          <h2 [id]="'cat-' + section.id" tabindex="-1">
+            <button
+              type="button"
+              class="collapse-toggle"
+              [attr.aria-expanded]="open"
+              [attr.aria-controls]="'cat-body-' + section.id"
+              (click)="toggleSection(section.id)"
+            >
+              <svg class="chevron" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                <path d="M7.5 4.5 13 10l-5.5 5.5" />
+              </svg>
+              {{ section.name }}
+              <span class="count"
+                ><span class="visually-hidden">,&ngsp;</span
+                >{{ section.important.length + section.others.length }}</span
+              >
+            </button>
+          </h2>
+          <button type="button" class="link-button" (click)="openNew(section.id)">
+            + Add<span class="visually-hidden"> a todo to {{ section.name }}</span>
+          </button>
+        </div>
+
+        <div class="section-body" [id]="'cat-body-' + section.id" [hidden]="!open">
+          @if (section.important.length) {
+            <h3 class="group-label important">Important</h3>
+            <ul
+              class="todo-list important"
+              appReorder
+              (reordered)="move(section.important, $event)"
+            >
+              @for (todo of section.important; track todo.id) {
+                <li [attr.data-reorder-id]="todo.id">
+                  <app-todo-row
+                    [todo]="todo"
+                    [assignee]="assignee(todo)"
+                    [draggable]="true"
+                    (toggled)="toggle(todo, section, section.important)"
+                    (opened)="sheetTarget.set(todo)"
+                  />
+                </li>
+              }
+            </ul>
+          }
+
+          @if (section.others.length) {
+            @if (section.important.length) {
+              <h3 class="group-label">Everything else</h3>
+            }
+            <ul class="todo-list" appReorder (reordered)="move(section.others, $event)">
+              @for (todo of section.others; track todo.id) {
+                <li [attr.data-reorder-id]="todo.id">
+                  <app-todo-row
+                    [todo]="todo"
+                    [assignee]="assignee(todo)"
+                    [draggable]="true"
+                    (toggled)="toggle(todo, section, section.others)"
+                    (opened)="sheetTarget.set(todo)"
+                  />
+                </li>
+              }
+            </ul>
+          }
+
+          @if (!section.important.length && !section.others.length) {
+            <p class="muted nothing">Nothing to do here.</p>
+          }
+
+          @if (section.done.length) {
+            <h3 class="group-label">Completed</h3>
+            <ul class="todo-list done">
+              @for (todo of section.done; track todo.id) {
+                <li class="done">
+                  <app-todo-row
+                    [todo]="todo"
+                    [assignee]="assignee(todo)"
+                    (toggled)="toggle(todo, section, section.done)"
+                    (opened)="sheetTarget.set(todo)"
+                  />
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </section>
+    } @empty {
+      <div class="empty-state">
+        <p>No todos match these filters.</p>
+        <button type="button" class="button" (click)="clearFilters()">Clear filters</button>
+      </div>
+    }
+  </div>
+}
+
+<app-todo-sheet
+  [target]="sheetTarget()"
+  (closed)="sheetClosed()"
+  (added)="added($event)"
+  (deleted)="deleted($event)"
+/>
+
+<dialog
+  appSheet
+  class="picker categories-sheet"
+  aria-labelledby="categories-title"
+  [sheetOpen]="categoriesOpen()"
+  (close)="categoriesOpen.set(false)"
+>
+  <div class="sheet-grabber" aria-hidden="true"></div>
+  <div class="picker-body">
+    <h2 id="categories-title">Categories</h2>
+    <p class="hint">Drag them into the order you want them on the list.</p>
+    <app-category-manager />
+    <div class="picker-footer">
+      <span></span>
+      <button type="button" class="button primary" (click)="categoriesOpen.set(false)">Done</button>
+    </div>
+  </div>
+</dialog>

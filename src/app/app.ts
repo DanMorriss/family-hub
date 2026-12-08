@@ -8,7 +8,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { filter, skip } from 'rxjs';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map, skip } from 'rxjs';
+import { REORDER_HINT, REORDER_HINT_ID } from './shared/drag-handle';
 import { focusPageHeading } from './shared/focus-heading';
 import { UndoService } from './shared/undo';
 import { UndoBar } from './shared/undo-bar';
@@ -42,15 +44,16 @@ const TABS = [
     ],
   },
   {
-    path: '/sharing',
-    label: 'Sharing',
-    icon: [
-      'M5.5 8a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0',
-      'M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5',
-      'M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.7 3.1 2.5 3.5 5.2',
-    ],
+    path: '/todos',
+    label: 'Todos',
+    icon: ['M4 5.5l1.5 1.5 3-3M4 12.5l1.5 1.5 3-3M4 19.5l1.5 1.5 3-3', 'M12 6h8M12 13h8M12 20h8'],
   },
 ];
+
+/** A cog, for Settings: eight teeth round a ring (24 × 24, drawn as a stroke). */
+const COG =
+  'M10.3 2.5h3.4l.5 2.6 1.6.9 2.5-.9 1.7 2.9-2 1.8v1.8l2 1.8-1.7 2.9-2.5-.9-1.6.9-.5 2.6h-3.4' +
+  'l-.5-2.6-1.6-.9-2.5.9-1.7-2.9 2-1.8v-1.8l-2-1.8 1.7-2.9 2.5.9 1.6-.9z';
 
 @Component({
   selector: 'app-root',
@@ -60,33 +63,61 @@ const TABS = [
     <header class="site-header">
       <div class="container header-inner">
         <a class="brand" routerLink="/planner">Meal Planner</a>
-        <!-- At the top on wide screens; a tab bar at the bottom on phones (styles.css) -->
-        <nav aria-label="Main">
-          <ul>
-            @for (tab of tabs; track tab.path) {
-              <li>
-                <a [routerLink]="tab.path" routerLinkActive="active" ariaCurrentWhenActive="page">
-                  <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    @for (d of tab.icon; track $index) {
-                      <path [attr.d]="d" />
-                    }
-                  </svg>
-                  <span>{{ tab.label }}</span>
-                </a>
-              </li>
-            }
-          </ul>
-        </nav>
+        <div class="header-end">
+          <!-- At the top on wide screens; a tab bar at the bottom on phones (styles.css) -->
+          <nav aria-label="Main">
+            <ul>
+              @for (tab of tabs; track tab.path) {
+                <li>
+                  <a [routerLink]="tab.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+                    <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      @for (d of tab.icon; track $index) {
+                        <path [attr.d]="d" />
+                      }
+                    </svg>
+                    <span>{{ tab.label }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </nav>
+          <a
+            class="settings-link"
+            routerLink="/settings"
+            [class.active]="onSettings()"
+            [attr.aria-current]="onSettings() ? 'page' : null"
+            aria-label="Settings"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path [attr.d]="cog" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </a>
+        </div>
       </div>
     </header>
     <main id="main" class="container" tabindex="-1">
       <router-outlet />
     </main>
     <app-undo-bar />
+    <!-- What every drag handle is described by (shared/drag-handle.ts) -->
+    <p [id]="reorderHintId" hidden>{{ reorderHint }}</p>
   `,
 })
 export class App {
   protected readonly tabs = TABS;
+  private readonly router = inject(Router);
+  /** On Settings, or /sharing (where sign-in emails link back to), which shows it too. */
+  protected readonly onSettings = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map((e) => /^\/(settings|sharing)\b/.test(e.urlAfterRedirects)),
+    ),
+    { initialValue: false },
+  );
+  protected readonly cog = COG;
+  protected readonly reorderHintId = REORDER_HINT_ID;
+  protected readonly reorderHint = REORDER_HINT;
   private readonly undoBar = viewChild.required(UndoBar);
 
   constructor() {
@@ -104,8 +135,8 @@ export class App {
     // After each in-app navigation, move focus to the new page's heading so
     // screen reader and keyboard users know the page changed; or, just after something was
     // deleted, to its Undo button.
-    const sub = inject(Router)
-      .events.pipe(
+    const sub = this.router.events
+      .pipe(
         filter((e) => e instanceof NavigationEnd),
         skip(1),
       )

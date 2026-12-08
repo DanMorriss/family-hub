@@ -22,12 +22,13 @@ Rules for coding agents are in `CLAUDE.md`. `.claude/hooks/guard-git.mjs` stops 
 
 ## How it works
 
-| Page                                 | What it does                                                                                                                                                                                                                                                                                                                                   |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Planner** (`/planner`)             | 7-day grid; on a phone, one day at a time with Mon–Sun tabs, opening on today. Click **+ Add** on a slot to choose a recipe; click a planned meal for its servings, to change it, remove it or add another recipe to the same meal (a curry and its rice). Each day can have a note ("Eating out"). Copy last week's meals onto an empty week. |
-| **Recipes** (`/recipes`)             | Add, view, edit and delete recipes; tap anywhere on a card to open one. Each ingredient has a quantity, unit, name and supermarket aisle. Start a new one from a recipe website's link, or paste a whole ingredients list. **Cook** shows it a step at a time, in large type.                                                                  |
-| **Shopping list** (`/shopping-list`) | Everything the week's meals need, combined and grouped by aisle. Tick items off as you shop, move an item to the aisle it's really in, add extras (bin bags…), copy or print.                                                                                                                                                                  |
-| **Sharing** (`/sharing`)             | Sign in with an emailed code or link, then start a household or join one with its code. Recipes, the plan, ticks and extras then sync between everyone's devices.                                                                                                                                                                              |
+| Page                                          | What it does                                                                                                                                                                                                                                                                                                                                   |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Planner** (`/planner`)                      | 7-day grid; on a phone, one day at a time with Mon–Sun tabs, opening on today. Click **+ Add** on a slot to choose a recipe; click a planned meal for its servings, to change it, remove it or add another recipe to the same meal (a curry and its rice). Each day can have a note ("Eating out"). Copy last week's meals onto an empty week. |
+| **Recipes** (`/recipes`)                      | Add, view, edit and delete recipes; tap anywhere on a card to open one. Each ingredient has a quantity, unit, name and supermarket aisle. Start a new one from a recipe website's link, or paste a whole ingredients list. **Cook** shows it a step at a time, in large type.                                                                  |
+| **Shopping list** (`/shopping-list`)          | Everything the week's meals need, combined and grouped by aisle. Tick items off as you shop, move an item to the aisle it's really in, add extras (bin bags…), copy or print.                                                                                                                                                                  |
+| **Todos** (`/todos`)                          | The household's todos, in categories. Anyone can add one, give it to someone in the family or no one, mark it important, and tick it off. Filter by who, category, important or a search; drag todos and categories into order.                                                                                                                |
+| **Settings** (cog in the header, `/settings`) | The family (who todos can be given to), todo categories, and **Sharing**: sign in with an emailed code or link, then start a household or join one with its code. Recipes, the plan, ticks, extras and todos then sync between everyone's devices.                                                                                             |
 
 ### How ingredients are combined (`src/app/core/ingredient-utils.ts`)
 
@@ -49,6 +50,16 @@ Rules for coding agents are in `CLAUDE.md`. `.claude/hooks/guard-git.mjs` stops 
 - **Several recipes in a meal:** a meal's sheet has **Add another recipe to this meal**, which opens the picker without the recipes already in it. Each recipe shows on its own line in the meal and has its own sheet, servings and Change and Remove. The shopping list adds them all up. Copying last week copies every recipe in each meal, and deleting a recipe takes it out of every meal it's in.
 - How they're stored (`core/meal-plan-store.ts`): each recipe in a meal is its own record. The first is a `meal` record with the id `date|meal`, as when a meal had one recipe. Any more are `dish` records with the id `date|meal|<random>`, so two phones adding a side at once both keep theirs. An older version of the app still on a phone doesn't know `dish` records, so it shows and changes only each meal's first recipe, and can't mistake a side for it.
 - **Day notes:** **+ Note** under a day's name opens a sheet to write a line or two (up to 200 characters); the note then shows there in italics, and tapping it changes or removes it (`core/day-notes.ts`, `features/planner/note-sheet.ts`). Notes sync as their own kind of record, `note`, one per date.
+
+### Todos
+
+- **A todo** has a title, and optionally a body, notes and links (a web address with an optional label; `https://` is added if it's left off). It shows when it was added and last changed; ticking it off records when it was done. It can be given to someone in the family, or to no one.
+- **Sections:** each category is a panel, in the order the household puts them, with Uncategorised last. Important todos sit at the top of their category, then everything else. Ticked-off todos go to a **Completed** group, shown only with **Show completed** on; otherwise ticking one off hides it, with Undo, and focus moves to the next todo.
+- **Collapsing and clearing up:** tap a category's heading to collapse it to just its name and count, or open it again; each device remembers which are collapsed. **Delete completed** removes every ticked-off todo at once, with Undo rather than "Are you sure?".
+- **Filters** (`features/todos/todo-filters.ts`): search (title, body, notes and links), who it's for (or not assigned), category, and important only. They're remembered on each device, as each person filters for themselves. Filtered, only categories with something to show appear.
+- **Order:** drag a todo by its handle to move it within its group (important, or everything else) in its category; categories are dragged the same way in Settings or the Todos page's **Categories** sheet. With a keyboard, focus the handle and press the up and down arrow keys. `shared/reorder.ts` does the dragging, with the rest sliding out of the way and everything gliding to its place (`shared/flip.ts`).
+- **How they're stored:** todos, categories and family members are records of their own kinds (`todo`, `category`, `person`) and sync like everything else. Order is a number per record (`core/rank.ts`): moving one gives it a number between its new neighbours', so only that record changes and two phones reordering at once both keep their move. Removing a category moves its todos to Uncategorised, and removing a person leaves their todos for anyone; Undo puts both back.
+- **Family** members are names, not accounts: children or anyone else can be given a todo without signing in.
 
 ### Cooking
 
@@ -73,7 +84,7 @@ Rules for coding agents are in `CLAUDE.md`. `.claude/hooks/guard-git.mjs` stops 
 
 ### Inviting people
 
-Only people you add can sign in. In Supabase, **Authentication → Users → Add user → Create new user**: enter their email, tick **Auto Confirm User**, and leave the password empty. They then sign in on the Sharing page with a code by email, and join your household with its join code. To remove someone, delete them there too. Anyone else who tries gets "That email hasn't been invited", and the server functions also refuse anyone who isn't in a household.
+Only people you add can sign in. In Supabase, **Authentication → Users → Add user → Create new user**: enter their email, tick **Auto Confirm User**, and leave the password empty. They then sign in under Sharing in Settings with a code by email, and join your household with its join code. To remove someone, delete them there too. Anyone else who tries gets "That email hasn't been invited", and the server functions also refuse anyone who isn't in a household.
 
 ### Adding recipes faster
 
@@ -111,6 +122,8 @@ src/app/
     recipe-store.ts     recipes (signals)
     meal-plan-store.ts  the plan (recipes per meal) + which week is showing
     day-notes.ts        a note per day
+    todo-store.ts       todos; todo-categories.ts, family.ts; todo-groups.ts (sections and filters)
+    rank.ts             order by a number per record, for drag and drop
     shopping-list.service.ts  builds the list from plan + recipes
     aisle-memory.ts     the aisle the household put each ingredient in
     ingredient-utils.ts merging / unit conversion (well tested)
@@ -119,10 +132,12 @@ src/app/
     planner/            week grid, day tabs, meal sheet, recipe picker, note sheet
     recipes/            list, detail, form (Signal Forms), cook mode, ingredient list
     shopping/           shopping list, aisle picker
-    sharing/            sign in, start or join a household
+    todos/              todos page, filters, todo row, todo sheet
+    settings/           settings: family, todo categories, sharing
+    sharing/            sign in, start or join a household (a section of Settings)
   sync/                 the Supabase backend and project (supabase-project.ts), sync rounds, account state
   testing/              fake backend, server and wake lock for tests
-  shared/               week navigation, quantity pipe, sheets, springs, page swipe, list motion, wake lock, undo
+  shared/               week navigation, quantity pipe, sheets, springs, page swipe, list motion, drag to reorder, name lists, todo categories, wake lock, undo
 src/styles/             global styles in parts (base, header, layout, buttons, forms, recipes, dialogs…)
 tools/css-size.mjs      the 300-line limit for stylesheets
 vercel.json             hosting: security headers, including the Content-Security-Policy

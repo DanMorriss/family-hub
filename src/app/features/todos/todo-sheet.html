@@ -1,0 +1,122 @@
+<dialog
+  appSheet
+  [sheetOpen]="!!target()"
+  class="picker todo-sheet"
+  aria-labelledby="todo-sheet-title"
+  (close)="closed.emit()"
+>
+  <div class="sheet-grabber" aria-hidden="true"></div>
+  <form #formEl class="picker-body" novalidate (submit)="save($event)">
+    <h2 id="todo-sheet-title">{{ existing() ? 'Todo' : 'New todo' }}</h2>
+
+    @let titleInvalid = f.title().invalid() && f.title().touched();
+    <div class="field">
+      <label for="todo-title">Title</label>
+      <input
+        id="todo-title"
+        autocomplete="off"
+        [formField]="f.title"
+        [attr.aria-invalid]="titleInvalid"
+        [attr.aria-describedby]="titleInvalid ? 'todo-title-error' : null"
+      />
+      @if (titleInvalid) {
+        <p id="todo-title-error" class="error">{{ f.title().errors()[0].message }}</p>
+      }
+    </div>
+
+    <div class="form-row">
+      <div class="field grow">
+        <label for="todo-category">Category</label>
+        <select id="todo-category" [formField]="f.categoryId">
+          <option value="">Uncategorised</option>
+          @for (category of categories(); track category.id) {
+            <option [value]="category.id">{{ category.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="field grow">
+        <label for="todo-assignee">Assigned to</label>
+        <select id="todo-assignee" [formField]="f.assigneeId">
+          <option value="">Not assigned</option>
+          @for (person of people(); track person.id) {
+            <option [value]="person.id">{{ person.name }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <label class="check-row">
+      <input type="checkbox" [formField]="f.important" />
+      Important
+      <span class="muted">(shown at the top of its category)</span>
+    </label>
+
+    <div class="field">
+      <label for="todo-body">Body <span class="muted">(optional)</span></label>
+      <textarea id="todo-body" rows="3" [formField]="f.body"></textarea>
+    </div>
+
+    <div class="field">
+      <label for="todo-notes">Notes <span class="muted">(optional)</span></label>
+      <textarea id="todo-notes" rows="2" [formField]="f.notes"></textarea>
+    </div>
+
+    <fieldset class="todo-links">
+      <legend>Links <span class="muted">(optional)</span></legend>
+      @for (link of f.links; track $index; let i = $index) {
+        @let urlInvalid = link.url().invalid() && link.url().touched();
+        <div class="link-row">
+          <div class="field grow">
+            <label [for]="'todo-link-url-' + i">Web address</label>
+            <input
+              type="url"
+              inputmode="url"
+              autocomplete="off"
+              [id]="'todo-link-url-' + i"
+              [formField]="link.url"
+              [attr.aria-invalid]="urlInvalid"
+              [attr.aria-describedby]="urlInvalid ? 'todo-link-error-' + i : null"
+            />
+          </div>
+          <div class="field grow">
+            <label [for]="'todo-link-label-' + i"
+              >Label <span class="muted">(optional)</span></label
+            >
+            <input autocomplete="off" [id]="'todo-link-label-' + i" [formField]="link.label" />
+          </div>
+          <button type="button" class="button remove-link" (click)="removeLink(i)">
+            Remove<span class="visually-hidden"> link {{ i + 1 }}</span>
+          </button>
+          @if (urlInvalid) {
+            <p class="error" [id]="'todo-link-error-' + i">{{ link.url().errors()[0].message }}</p>
+          }
+        </div>
+      }
+      @if (model().links.length < linksMax) {
+        <button id="todo-add-link" type="button" class="link-button" (click)="addLink()">
+          + Add a link
+        </button>
+      }
+    </fieldset>
+
+    @if (existing(); as todo) {
+      <p class="todo-dates">
+        Added {{ todo.createdAt | date: 'd MMM y, HH:mm' }}
+        <br />
+        Updated {{ todo.updatedAt | date: 'd MMM y, HH:mm' }}
+        @if (todo.completedAt) {
+          <br />
+          Done {{ todo.completedAt | date: 'd MMM y, HH:mm' }}
+        }
+      </p>
+    }
+
+    <div class="sheet-actions">
+      @if (existing()) {
+        <button type="button" class="button danger" (click)="remove()">Delete</button>
+      }
+      <button type="button" class="button" (click)="close()">Cancel</button>
+      <button type="submit" class="button primary">{{ existing() ? 'Save' : 'Add todo' }}</button>
+    </div>
+  </form>
+</dialog>

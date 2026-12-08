@@ -1,0 +1,106 @@
+.todo-sheet {
+  width: min(40rem, calc(100vw - 2rem));
+}
+
+.todo-sheet .picker-body {
+  gap: 0.25rem;
+}
+
+.todo-sheet .field {
+  margin-bottom: 0.75rem;
+}
+
+.todo-sheet textarea,
+.todo-sheet input:not([type='checkbox']),
+.todo-sheet select {
+  width: 100%;
+}
+
+.form-row {
+  flex-wrap: nowrap;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  margin-bottom: 0.75rem;
+  min-height: 2.75rem;
+}
+
+.check-row input {
+  width: 1.25rem;
+  height: 1.25rem;
+  min-height: 0;
+  margin: 0;
+}
+
+.check-row .muted,
+label .muted,
+legend .muted {
+  font-weight: 400;
+}
+
+.todo-links {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem 0.75rem;
+}
+
+.todo-links legend {
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 0 0.25rem;
+}
+
+.link-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0 0.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.5rem;
+}
+
+.link-row .field.grow {
+  min-width: 10rem;
+}
+
+.remove-link {
+  margin-bottom: 0.75rem;
+}
+
+.link-row .error {
+  flex-basis: 100%;
+  margin-top: -0.5rem;
+}
+
+.todo-dates {
+  color: var(--muted);
+  font-size: 0.875rem;
+  margin: 0 0 0.75rem;
+}
+
+.sheet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.sheet-actions .button {
+  min-height: 2.75rem;
+}
+
+.sheet-actions .danger {
+  margin-right: auto;
+}
+
+@media (max-width: 639.98px) {
+  .form-row {
+    flex-wrap: wrap;
+  }
+}
