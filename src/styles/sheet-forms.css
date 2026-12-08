@@ -1,7 +1,10 @@
 /* Forms in sheets: the todo and bill sheets */
 
-.form-sheet {
-  width: min(40rem, calc(100vw - 2rem));
+/* Wider than other sheets on larger screens; on a phone, the full width, as they all are */
+@media (min-width: 640px) {
+  .form-sheet {
+    width: min(40rem, calc(100vw - 2rem));
+  }
 }
 
 .form-sheet .picker-body {

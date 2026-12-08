@@ -45,6 +45,16 @@ export async function openBillsPage() {
     await settle();
   }
 
+  /** Chooses the option with this label, as someone would. */
+  async function choose(selector: string, label: string): Promise<void> {
+    const select = el<HTMLSelectElement>(selector);
+    const option = [...select.options].find((o) => o.textContent?.trim() === label);
+    if (!option) throw new Error(`No option ${label} in ${selector}`);
+    select.value = option.value;
+    select.dispatchEvent(new Event('change'));
+    await settle();
+  }
+
   await settle();
   return {
     page,
@@ -55,6 +65,7 @@ export async function openBillsPage() {
       [...within.querySelectorAll('button')].find((b) => b.textContent?.includes(text))!,
     settle,
     type,
+    choose,
     close: () => fixture.nativeElement.remove(),
   };
 }

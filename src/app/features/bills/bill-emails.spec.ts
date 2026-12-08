@@ -85,10 +85,7 @@ describe('Bills page: emails', () => {
 
   it('files an email from a new sender under a bill, with all its emails', async () => {
     await open('water');
-    const select = p.el<HTMLSelectElement>('#email-bill');
-    select.value = car;
-    select.dispatchEvent(new Event('change'));
-    await p.settle();
+    await p.choose('#email-bill', 'Car insurance');
     p.button('File it').click();
     await p.settle();
     expect(bills.byId(car)?.senders).toEqual(['aviva.co.uk', 'water.example']);
@@ -154,10 +151,7 @@ describe('Bills page: emails', () => {
     await p.settle();
     await open('sub');
     expect(p.el('#email-bill-hint').textContent).toContain('Every email from aviva.co.uk');
-    const select = p.el<HTMLSelectElement>('#email-bill');
-    select.value = '';
-    select.dispatchEvent(new Event('change'));
-    await p.settle();
+    await p.choose('#email-bill', 'Not filed under a bill');
     p.button('File it').click();
     await p.settle();
     expect(bills.byId(car)?.senders).toEqual([]);

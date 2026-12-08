@@ -413,6 +413,18 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       await expectNoViolations(page());
     });
 
+    it('bill sheet, adding a new category', async () => {
+      await visit('/bills');
+      page().querySelector<HTMLButtonElement>('.empty-state button')!.click();
+      await fixture.whenStable();
+      const select = page().querySelector<HTMLSelectElement>('#bill-category')!;
+      select.value = [...select.options].at(-1)!.value;
+      select.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+      expect(page().querySelector('#bill-category-new')).not.toBeNull();
+      await expectNoViolations(page());
+    });
+
     function seedRenewal(quote: boolean): string {
       const bills = TestBed.inject(BillStore);
       const { id: _id, createdAt: _c, updatedAt: _u, ...base } = testBill({ due: bills.today });
