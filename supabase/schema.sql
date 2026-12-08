@@ -10,8 +10,12 @@ create table if not exists public.households (
     name text not null check (length(name) between 1 and 60),
     -- What another person types to join, e.g. K7PM3QXR (shown as K7PM-3QXR)
     join_code text not null unique,
-    created_at timestamptz not null default now()
+    created_at timestamptz not null default now(),
+    -- The secret part of the household's address for provider emails (see Bill emails below)
+    email_token text unique
 );
+
+alter table public.households add column if not exists email_token text unique;
 
 -- Each account is in at most one household
 create table if not exists public.household_members (
@@ -56,7 +60,7 @@ grant execute on function public.i_am_adult() to authenticated;
 -- The kinds of record only adults see (the same list as ADULT_KINDS in the app)
 create or replace function public.adult_kinds() returns text[]
 language sql immutable set search_path = '' as $$
-    select array['bill', 'bill-payment', 'bill-setting'];
+    select array['bill', 'bill-payment', 'bill-setting', 'bill-email'];
 $$;
 
 alter table public.households enable row level security;
@@ -253,7 +257,8 @@ create table if not exists public.records (
     -- ingredient is in, as someone set it; id the ingredient's normalised name), 'note' (a
     -- day's note, id the date), 'todo' (a todo), 'category' (a todo category) or 'person' (a
     -- family member todos can be given to), and for adults only (adult_kinds()): 'bill',
-    -- 'bill-payment' (a time a bill was due, id bill|date) or 'bill-setting' (e.g. the payday)
+    -- 'bill-payment' (a time a bill was due, id bill|date), 'bill-setting' (e.g. the payday) or
+    -- 'bill-email' (an email from a provider, written by receive_bill_email() below)
     kind text not null,
     id text not null,
     -- When it last changed, and was deleted, in ms since the epoch
@@ -344,7 +349,7 @@ begin
         where c ->> 'kind' is null
             or c ->> 'kind' not in (
                 'recipe', 'meal', 'tick', 'extra', 'aisle', 'note', 'dish', 'todo', 'category',
-                'person', 'bill', 'bill-payment', 'bill-setting'
+                'person', 'bill', 'bill-payment', 'bill-setting', 'bill-email'
             )
     ) then
         raise exception 'Unknown kind of record';
@@ -423,3 +428,118 @@ exception when duplicate_object then
     null;
 end;
 $$;
+
+-- Bill emails ------------------------------------------------------------------------------
+
+-- Providers' emails reach a household at an address with its email_token in it, which only its
+-- adults see. Postmark receives them and passes each to api/inbound-email.ts, which stores it
+-- with the two functions after this one. Only that server function can call them: it signs in
+-- to Supabase with the project's secret key, as service_role.
+
+-- The household's email token, made the first time an adult asks
+create or replace function public.my_bill_email_token() returns text
+language plpgsql security definer set search_path = '' as $$
+declare
+    household uuid := public.my_household_id();
+    token text;
+begin
+    if household is null or not public.i_am_adult() then
+        raise exception 'Only adults can see this';
+    end if;
+    update public.households set email_token = encode(extensions.gen_random_bytes(12), 'hex')
+        where id = household and email_token is null;
+    select email_token into token from public.households where id = household;
+    return token;
+end;
+$$;
+
+revoke execute on function public.my_bill_email_token() from public, anon;
+grant execute on function public.my_bill_email_token() to authenticated;
+
+-- When a bill email was received, in ms since the epoch, or 0 if a device wrote something odd
+create or replace function public.bill_email_received(data jsonb) returns bigint
+language sql immutable set search_path = '' as $$
+    select case when jsonb_typeof(data -> 'receivedAt') = 'number'
+        then (data ->> 'receivedAt')::numeric::bigint else 0 end;
+$$;
+
+revoke execute on function public.bill_email_received(jsonb) from public, anon, authenticated;
+
+-- Stores an email for the household with this token, as a 'bill-email' record dated now; one
+-- already stored with the same id (Postmark trying again) is left as it is. Emails over a year
+-- old are deleted first, so devices drop them too. Gives {household: false} for a token no
+-- household has; otherwise whether it was stored, and how many came in the day before it, so
+-- the function can stop reading them (with Claude) if something floods the address. At most
+-- 100 a day are kept, and none once the household's storage is full (as push_records()).
+create or replace function public.receive_bill_email(token text, email_id text, email jsonb)
+returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+    household uuid;
+    server_now bigint := public.now_ms();
+    recent integer;
+    stored integer;
+begin
+    select id into household from public.households
+        where email_token = token and length(token) >= 20;
+    if household is null then
+        return jsonb_build_object('household', false);
+    end if;
+    if length(email_id) not between 1 and 200 or jsonb_typeof(email) <> 'object'
+        or pg_column_size(email) > 65536 then
+        raise exception 'Email too large';
+    end if;
+    -- As push_records(), one write at a time for each household
+    perform pg_advisory_xact_lock(hashtextextended(household::text, 0));
+    update public.records set updated_at = server_now, deleted_at = server_now, data = null
+        where household_id = household and kind = 'bill-email' and deleted_at is null
+            and public.bill_email_received(data) < server_now - 365::bigint * 86400000;
+    select count(*) into recent from public.records
+        where household_id = household and kind = 'bill-email'
+            and public.bill_email_received(data) > server_now - 86400000;
+    if recent >= 100 or (
+        select count(*) > 50000 or coalesce(sum(pg_column_size(data)), 0) > 50 * 1024 * 1024
+        from public.records where household_id = household
+    ) then
+        return jsonb_build_object('household', true, 'stored', false, 'recent', recent);
+    end if;
+    insert into public.records (household_id, kind, id, updated_at, deleted_at, data)
+    values (
+        household, 'bill-email', email_id, server_now, null,
+        email || jsonb_build_object('id', email_id, 'receivedAt', server_now)
+    )
+    on conflict (household_id, kind, id) do nothing;
+    get diagnostics stored = row_count;
+    return jsonb_build_object('household', true, 'stored', stored = 1, 'recent', recent);
+end;
+$$;
+
+revoke execute on function public.receive_bill_email(text, text, jsonb)
+    from public, anon, authenticated;
+grant execute on function public.receive_bill_email(text, text, jsonb) to service_role;
+
+-- Adds what Claude read in an email stored above, once: the app reads it with
+-- core/bill-email.ts readingFrom()
+create or replace function public.add_bill_email_reading(token text, email_id text, reading jsonb)
+returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+    household uuid;
+begin
+    select id into household from public.households
+        where email_token = token and length(token) >= 20;
+    if household is null or pg_column_size(reading) > 16384 then
+        return;
+    end if;
+    perform pg_advisory_xact_lock(hashtextextended(household::text, 0));
+    update public.records r
+        set data = r.data || jsonb_build_object('reading', reading),
+            updated_at = greatest(public.now_ms(), r.updated_at + 1)
+        where r.household_id = household and r.kind = 'bill-email' and r.id = email_id
+            and r.deleted_at is null and not r.data ? 'reading';
+end;
+$$;
+
+revoke execute on function public.add_bill_email_reading(text, text, jsonb)
+    from public, anon, authenticated;
+grant execute on function public.add_bill_email_reading(text, text, jsonb) to service_role;

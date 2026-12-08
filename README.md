@@ -72,7 +72,23 @@ Rules for coding agents are in `CLAUDE.md`. `.claude/hooks/guard-git.mjs` stops 
 - **Renewals** (`features/bills/bill-renewal.ts`): a bill with a contract end, or a yearly one, shows when it renews in its sheet. A renewal quote goes in there, with the day it starts, and sits next to the price now, such as "+£112.00 (+21%) on £540.00 now", in the sheet and in **Needs attention**. Accepting it, in the sheet or in **Needs attention**, sets the new price from that day and runs the contract a minimum term, or a year, from the renewal; Undo puts back the price, contract end and quote, keeping anything else changed since. **Shop around** adds a todo such as "Shop around for Car insurance before 21 Dec", by the notice deadline if that's still ahead and comes first, for the bill's person; once it's on the todo list the offer goes.
 - **Switching provider:** changing a bill's provider asks from when, and keeps the one before with its dates, so the sheet lists them, such as "Admiral to 1 Nov 2025" and "Aviva since 1 Nov 2025". The bill keeps its payments and prices, and any quote from the old provider is dropped.
 - **The page:** bills by category, A to Z, with each category's monthly cost; categories can be renamed. Beside them (above them on a phone): **Needs attention** (bills to pay by hand, renewals within 4 weeks and notice deadlines within a week, `core/bill-summary.ts`), **What goes out** (a month and a year, the change since a year ago, the biggest rises, and a bar for each category), and **Until payday**, from the last payday to the next. Payday is the household's: a day of the month, or the last working day, moved back to the Friday when it falls on a weekend.
-- **Adults only:** each member of a household is an adult or a child (`household_members.adult`). Whoever starts a household is an adult; whoever joins is a child until an adult changes that under Sharing in Settings, where joining warns that it deletes the bills on that device. No one can stop being an adult themselves, so there's always one; when the last one leaves, whoever has been in the household longest becomes one. Each sync hears from the server whether the device is an adult's, so a change made on another phone shows at the next sync. The server sends bill records (`bill`, `bill-payment`, `bill-setting`) only to adults and drops any a child sends, and a child's device clears any it has (`ADULT_KINDS` in `core/synced-collection.ts`). Without signing in, the bills are just this device's.
+- **Adults only:** each member of a household is an adult or a child (`household_members.adult`). Whoever starts a household is an adult; whoever joins is a child until an adult changes that under Sharing in Settings, where joining warns that it deletes the bills on that device. No one can stop being an adult themselves, so there's always one; when the last one leaves, whoever has been in the household longest becomes one. Each sync hears from the server whether the device is an adult's, so a change made on another phone shows at the next sync. The server sends bill records (`bill`, `bill-payment`, `bill-setting`, `bill-email`) only to adults and drops any a child sends, and a child's device clears any it has (`ADULT_KINDS` in `core/synced-collection.ts`). Without signing in, the bills are just this device's.
+
+### Bill emails
+
+- **The address:** each household has its own address for providers' emails, such as `abc123+9f2c…@inbound.postmarkapp.com`, which only its adults see: **Show the address** under **Emails** on the bills page (`api/email-address.ts`). The part after the `+` is the household's secret token (`households.email_token`). People forward their providers' emails there with a mail filter (Gmail) or rule (Outlook's _Redirect to_, which keeps the sender); the page explains how. The app never gets into anyone's inbox. Gmail's confirmation code for a new forwarding address shows up under **Emails** too.
+- **Arriving:** Postmark receives the mail and passes each email to `api/inbound-email.ts`, which stores it for the household as a `bill-email` record (`receive_bill_email()` in the schema), then asks Claude what it says: who it's from, a one-line summary, what it asks for (a renewal quote, a price change, a payment due or failed, a contract ending), and any amounts and dates. The app reads that answer with `core/bill-email.ts`. An email someone forwards by hand counts as from its original sender. Emails keep their text (or, without any, their HTML, stripped down), up to 16,000 characters, and no attachments. A year after arriving, the server deletes them; anyone can delete one sooner, with Undo.
+- **Filed under bills by sender:** a bill remembers who its emails come from (`senders`): a domain such as `aviva.co.uk`, or a whole address at a domain anyone can have, such as `gmail.com`. Every email from a sender goes under the same bill, and an email from a sender no bill has is a **New sender**, with **Set up a new bill from this email**, filled in from what it says, or a bill to file it under. A bill's sheet lists its emails, and the senders filed there, each of which can be stopped.
+- **The Emails panel** on the bills page lists those not yet dealt with, newest first, flagged with what they ask for (Renewal quote, Price change, Payment due, Payment problem, Contract ending, Needs action, or Not a bill). Opening one shows the summary, the email (its web addresses as links), and the changes it suggests to its bill, each made only when someone chooses: a renewal quote, a new price from a day, a contract end, or what a bill that varies came to. **Done** takes it off the list.
+- **Limits:** the server keeps at most 100 emails a day for a household and has Claude read at most 30, so a flood can't run up costs. Each reading costs a penny or two of API use.
+
+### Setting up bill emails
+
+1. Run `supabase/schema.sql` again in Supabase, before deploying: it adds the email token and the functions the server uses.
+2. In Supabase, **Project Settings → API Keys**, create a secret key (`sb_secret_…`; an older project's `service_role` key works too). It can do anything, so it goes only into Vercel.
+3. Make a free [Postmark](https://postmarkapp.com) account and a server. Under its **Default Inbound Stream → Settings**, copy the inbound address (`…@inbound.postmarkapp.com`), and set the webhook to `https://postmark:<a long random password>@<the site>/api/inbound-email`. The free plan takes 100 emails a month.
+4. In the Vercel project's environment variables (Production and Preview): `POSTMARK_INBOUND_ADDRESS` (the inbound address), `INBOUND_EMAIL_SECRET` (the password in the webhook, 16 characters or more), `SUPABASE_SECRET_KEY`, and `ANTHROPIC_API_KEY` as for recipes. Redeploy.
+5. On the bills page, **Show the address**, and set up forwarding as it explains. Postmark's **Send test** on the webhook goes nowhere, as its test has no household token: forward a real email instead.
 
 ### Cooking
 
@@ -125,7 +141,10 @@ Only people you add can sign in. In Supabase, **Authentication → Users → Add
 api/
   import-recipe.ts      Vercel Function: fetches a recipe page's data
   tidy-recipe.ts        Vercel Function: Claude reads pasted text or a photo
-  _lib/server.ts        what the functions share (sign-in check, JSON replies, ApiError)
+  inbound-email.ts      Vercel Function: Postmark's webhook, storing a provider's email and Claude's reading
+  email-address.ts      Vercel Function: the household's address for providers' emails, for an adult
+  _lib/server.ts        what the functions share (sign-in check, Supabase calls, JSON replies, ApiError)
+  _lib/claude.ts        the Claude model and client
 src/app/
   core/                 data + logic, no UI
     models.ts           Recipe, PlannedMeal, ShoppingItem, units, aisles
@@ -138,6 +157,7 @@ src/app/
     todo-store.ts       todos; todo-categories.ts, family.ts; todo-groups.ts (sections and filters)
     bill-store.ts       bills, their payments and payday; bill-models.ts
     bill-schedule.ts    due dates, prices on a day, renewals and quotes, payday; bill-summary.ts (totals, attention)
+    bill-email.ts       providers' emails: Claude's reading, senders, text and links, suggested changes; bill-email-store.ts
     money.ts            pence as pounds, and back
     rank.ts             order by a number per record, for drag and drop
     shopping-list.service.ts  builds the list from plan + recipes
@@ -149,12 +169,12 @@ src/app/
     recipes/            list, detail, form (Signal Forms), cook mode, ingredient list
     shopping/           shopping list, aisle picker
     todos/              todos page, filters, todo row, todo sheet
-    bills/              bills page, bill row and sheet, renewal, attention, overview, payday
+    bills/              bills page, bill row and sheet, renewal, attention, overview, payday, emails
     settings/           settings: family, todo categories, sharing
     sharing/            sign in, start or join a household, who's an adult (a section of Settings)
   sync/                 the Supabase backend and project (supabase-project.ts), sync rounds, account state
-  testing/              fake backend, server and wake lock for tests
-  shared/               week navigation, quantity pipe, sheets, springs, page swipe, list motion, drag to reorder, name lists, todo categories, wake lock, undo
+  testing/              fake backend, server and wake lock for tests; test bills, emails and the bills page
+  shared/               server functions, week navigation, quantity pipe, sheets, springs, page swipe, list motion, drag to reorder, name lists, todo categories, wake lock, undo
 src/styles/             global styles in parts (base, header, layout, buttons, forms, recipes, dialogs…)
 tools/css-size.mjs      the 300-line limit for stylesheets
 vercel.json             hosting: security headers, including the Content-Security-Policy
@@ -162,16 +182,4 @@ vercel.json             hosting: security headers, including the Content-Securit
 
 ## Roadmap
 
-Everything above is built. Planned next:
-
-### Bills
-
-The first two stages (bills, totals, needs paying, linked todos and adults only; then renewals, quotes and switching provider) are built: see **Bills** above. Still to come:
-
-**Stage 3: emails from providers**
-
-- The household gets its own forwarding address, and mail filters (Gmail, Outlook or any other) auto-forward provider emails to it. The app never gets access to anyone's inbox.
-- Each email is matched to its bill by sender and listed on that bill with its subject, date and a link.
-- Claude reads out the amount, due date, renewal date and any price rise, as recipe import does in `api/tidy-recipe.ts`, and suggests changes that someone confirms before they're made.
-- Emails that need action are flagged, such as "Renewal quote arrived" or "Price going up". An email from a sender the app doesn't know yet comes with an offer to set it up as a new bill.
-- Still to choose: the service that receives the forwarded mail (such as Postmark, Cloudflare Email Routing or Mailgun) and the domain for the address. The service will need adding to the Content-Security-Policy in `vercel.json` if the browser talks to it.
+Everything above is built, bills included. Nothing more is planned yet: add ideas here.

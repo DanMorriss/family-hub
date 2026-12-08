@@ -68,7 +68,7 @@ describe('data saved before sync', () => {
       .all()
       .map((c) => c.pendingRecords().length);
     // recipe, meal, tick, extra; nothing was saved for aisles, notes, dishes or todos before sync
-    expect(pending).toEqual([1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(pending).toEqual([1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     expect(localStorage.getItem(PREFIX + 'recipes')).toBeNull();
     expect(localStorage.getItem(PREFIX + 'checked')).toBeNull();
   });
@@ -81,7 +81,7 @@ describe('where sync has got to', () => {
     localStorage.setItem(
       'meal-planner:v1:sync-kinds',
       JSON.stringify({
-        home: 'aisle,bill,bill-payment,bill-setting,category,dish,extra,meal,note,person,recipe,tick,todo',
+        home: 'aisle,bill,bill-email,bill-payment,bill-setting,category,dish,extra,meal,note,person,recipe,tick,todo',
       }),
     );
     expect(local().seqFor('home', true)).toBe(42);

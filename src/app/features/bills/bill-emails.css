@@ -1,0 +1,36 @@
+h2 {
+  font-size: 1.2rem;
+  margin: 0 0 0.25rem;
+}
+
+ul {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+  padding: 0.25rem 0 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.email-link {
+  min-height: 2.75rem;
+  font-weight: 600;
+  text-align: left;
+  flex-basis: 100%;
+}
+
+.tag {
+  font-size: 0.8125rem;
+}
+
+app-bill-email-address {
+  display: block;
+  border-top: 1px solid var(--border);
+  padding-top: 0.75rem;
+}

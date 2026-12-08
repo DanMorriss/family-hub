@@ -1,34 +1,13 @@
-import { Component } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { BillDraft, BillStore } from '../../core/bill-store';
+import { TestBed } from '@angular/core/testing';
+import { BillStore } from '../../core/bill-store';
 import { priceOn } from '../../core/bill-schedule';
 import { addDays, addMonths } from '../../core/date-utils';
 import { TodoStore } from '../../core/todo-store';
-import { UndoBar } from '../../shared/undo-bar';
 import { AccountService } from '../../sync/account.service';
-import { testBill } from '../../testing/bills';
-import { Bills } from './bills';
-
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-/** The page with the Undo bar beside it, as the app shell has. */
-@Component({
-  imports: [Bills, UndoBar],
-  template: `<main>
-      <h1 hidden>Shell</h1>
-      <app-bills />
-    </main>
-    <app-undo-bar />`,
-})
-class Host {}
-
-function draft(changes: Partial<BillDraft>): BillDraft {
-  const { id: _id, createdAt: _c, updatedAt: _u, ...rest } = testBill();
-  return { ...rest, ...changes };
-}
+import { BillsPage, billDraft as draft, openBillsPage } from '../../testing/bills-page';
 
 describe('Bills page', () => {
-  let fixture: ComponentFixture<Host>;
+  let p: BillsPage;
   let store: BillStore;
 
   beforeEach(async () => {
@@ -38,33 +17,18 @@ describe('Bills page', () => {
       draft({ name: 'Window cleaner', category: 'Home', method: 'manual', due: store.today }),
     );
     store.add(draft({ name: 'Paper round', category: '', method: 'manual', due: store.today }));
-    fixture = TestBed.createComponent(Host);
-    document.body.append(fixture.nativeElement);
-    await settle();
+    p = await openBillsPage();
   });
 
-  afterEach(() => fixture.nativeElement.remove());
+  afterEach(() => p.close());
 
-  const page = () => fixture.nativeElement as HTMLElement;
-  const el = <T extends HTMLElement>(selector: string) => page().querySelector<T>(selector)!;
-  const all = (selector: string) =>
-    [...page().querySelectorAll(selector)].map((e) => e.textContent?.replace(/\s+/g, ' ').trim());
-  const button = (text: string, within = page()) =>
-    [...within.querySelectorAll('button')].find((b) => b.textContent?.includes(text))!;
+  const page = () => p.page();
+  const el = <T extends HTMLElement>(selector: string) => p.el<T>(selector);
+  const all = (selector: string) => p.all(selector);
+  const button = (text: string, within = page()) => p.button(text, within);
+  const settle = () => p.settle();
+  const type = (selector: string, value: string) => p.type(selector, value);
   const idOf = (name: string) => store.bills().find((b) => b.name === name)!.id;
-
-  async function settle(): Promise<void> {
-    await fixture.whenStable();
-    await wait(0);
-    await fixture.whenStable();
-  }
-
-  async function type(selector: string, value: string): Promise<void> {
-    const input = el<HTMLInputElement>(selector);
-    input.value = value;
-    input.dispatchEvent(new Event('input'));
-    await settle();
-  }
 
   it('shows the bills by category, with those to pay by hand marked', () => {
     expect(all('.bill-section h2')).toEqual(['Home £100.00 a month', 'Other £50.00 a month']);

@@ -17,11 +17,16 @@ import { focusPageHeading } from '../../shared/focus-heading';
 import { Sheet } from '../../shared/sheet';
 import { UndoService, focusUndo } from '../../shared/undo';
 import { AccountService } from '../../sync/account.service';
+import { BillEmail } from '../../core/bill-email-models';
+import { BillEmailStore } from '../../core/bill-email-store';
 import { BillAttention } from './bill-attention';
+import { BillEmailSheet } from './bill-email-sheet';
+import { BillEmails } from './bill-emails';
 import { BillOverview } from './bill-overview';
 import { BillPayday } from './bill-payday';
 import { BillRow } from './bill-row';
 import { BillSheet, BillSheetTarget } from './bill-sheet';
+import { EmailView } from './email-view';
 import { PoundsPipe } from './pounds.pipe';
 
 /**
@@ -32,6 +37,8 @@ import { PoundsPipe } from './pounds.pipe';
   selector: 'app-bills',
   imports: [
     BillAttention,
+    BillEmailSheet,
+    BillEmails,
     BillOverview,
     BillPayday,
     BillRow,
@@ -46,6 +53,8 @@ import { PoundsPipe } from './pounds.pipe';
 export class Bills {
   protected readonly store = inject(BillStore);
   protected readonly account = inject(AccountService);
+  protected readonly emails = inject(EmailView);
+  private readonly emailStore = inject(BillEmailStore);
   private readonly family = inject(Family);
   private readonly undo = inject(UndoService);
   private readonly doc = inject(DOCUMENT);
@@ -74,6 +83,8 @@ export class Bills {
   });
 
   protected readonly sheetTarget = signal<BillSheetTarget>(null);
+  /** The email open in its sheet. */
+  protected readonly emailOpen = signal<string | null>(null);
   /** The category being renamed. */
   protected readonly renaming = signal<string | null>(null);
   /** Starts as the category's name each time the dialog opens. */
@@ -99,11 +110,7 @@ export class Bills {
   protected deleted(bill: Bill): void {
     const removed = this.store.remove(bill.id);
     if (!removed) return;
-    this.undo.show(
-      { message: `Deleted ${bill.name}.`, undo: () => this.store.restore(removed) },
-      false,
-    );
-    this.afterRender(() => focusUndo(this.doc) || focusPageHeading(this.doc));
+    this.offerUndo(`Deleted ${bill.name}.`, () => this.store.restore(removed));
   }
 
   /** Focus goes back to the bill, unless something else (Undo) has it already. */
@@ -117,6 +124,34 @@ export class Bills {
       if (own) own.focus();
       else focusPageHeading(this.doc);
     });
+  }
+
+  /**
+   * Focus goes back to the email, or once it's dealt with, to the next waiting, or the panel,
+   * unless something else (Undo, or a bill to set up) has it already.
+   */
+  protected emailClosed(): void {
+    const id = this.emailOpen();
+    this.emailOpen.set(null);
+    this.afterRender(() => {
+      const active = this.doc.activeElement;
+      if (active && active !== this.doc.body) return;
+      const own = id && this.doc.getElementById(`open-email-${id}`);
+      const next = this.doc.querySelector<HTMLElement>('.email-link');
+      (own || next || this.doc.getElementById('emails-heading'))?.focus();
+    });
+  }
+
+  protected emailDeleted(email: BillEmail): void {
+    const removed = this.emailStore.remove(email.id);
+    if (!removed) return;
+    this.offerUndo('Deleted the email.', () => this.emailStore.restore(removed));
+  }
+
+  /** Its sheet has closed, so Undo takes focus. */
+  private offerUndo(message: string, undo: () => void): void {
+    this.undo.show({ message, undo }, false);
+    this.afterRender(() => focusUndo(this.doc) || focusPageHeading(this.doc));
   }
 
   /** Focus stays on the category's Rename button, wherever the new name puts it. */

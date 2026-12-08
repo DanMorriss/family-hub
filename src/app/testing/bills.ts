@@ -1,4 +1,5 @@
 import { Bill } from '../core/bill-models';
+import { BillEmail } from '../core/bill-email-models';
 
 /** A bill for tests: £50 a month by direct debit, due on the 1st, unless told otherwise. */
 export function testBill(changes: Partial<Bill> = {}): Bill {
@@ -25,6 +26,31 @@ export function testBill(changes: Partial<Bill> = {}): Bill {
     paidFrom: '',
     createdAt: new Date(2026, 0, 1).getTime(),
     updatedAt: new Date(2026, 0, 1).getTime(),
+    ...changes,
+  };
+}
+
+/** An email for tests: from Aviva about a renewal quote, as Claude read it. */
+export function testEmail(changes: Partial<BillEmail> = {}): BillEmail {
+  return {
+    id: 'e1',
+    from: 'renewals@aviva.co.uk',
+    fromName: 'Aviva',
+    subject: 'Your renewal',
+    sentAt: 'Tue, 8 Dec 2026 09:12:00 +0000',
+    receivedAt: new Date(2026, 11, 8, 9, 12).getTime(),
+    text: 'Your car insurance renews on 20 December for £652.00.',
+    reading: {
+      is_bill_email: true,
+      provider: 'Aviva',
+      summary: 'Your car insurance renews on 20 December for £652.00 a year.',
+      action: 'renewal-quote',
+      forwarded_from: null,
+      amount: null,
+      due_date: null,
+      renewal_date: '2026-12-20',
+      new_price: { amount: 652, per: 'year', from: '2026-12-20' },
+    },
     ...changes,
   };
 }

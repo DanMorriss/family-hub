@@ -26,15 +26,19 @@ import { parsePounds } from '../../core/money';
 import { Sheet } from '../../shared/sheet';
 import { BillHistory } from './bill-history';
 import { BillRenewal } from './bill-renewal';
-import { Draft, billSchema, switchesProvider, toBill, toDraft } from './bill-draft';
+import { BillEmailList } from './bill-email-list';
+import { BillFromEmail, Draft, billSchema, switchesProvider, toBill, toDraft } from './bill-draft';
 
-/** What the sheet is for: a bill to change, a new one (in a category, or none), or nothing. */
-export type BillSheetTarget = Bill | { newIn: string } | null;
+/**
+ * What the sheet is for: a bill to change, a new one (in a category, or none, perhaps as an
+ * email describes it), or nothing.
+ */
+export type BillSheetTarget = Bill | { newIn: string; fromEmail?: BillFromEmail } | null;
 
 /** Adds a bill, or shows one to change or delete, with its prices and payments. */
 @Component({
   selector: 'app-bill-sheet',
-  imports: [BillHistory, BillRenewal, FormField, Sheet],
+  imports: [BillEmailList, BillHistory, BillRenewal, FormField, Sheet],
   templateUrl: './bill-sheet.html',
   styleUrl: './bill-sheet.css',
 })
@@ -75,7 +79,11 @@ export class BillSheet {
     computation: (target, previous) => {
       if (!target) return previous?.value ?? toDraft(null, this.store.today);
       if ('id' in target) return toDraft(target, this.store.today);
-      return { ...toDraft(null, this.store.today), category: target.newIn };
+      return {
+        ...toDraft(null, this.store.today),
+        category: target.newIn,
+        ...target.fromEmail?.draft,
+      };
     },
   });
   protected readonly f = form(this.model, billSchema);
@@ -110,11 +118,20 @@ export class BillSheet {
     const saved = await submit(this.f, async () => {
       const draft = toBill(this.model(), existing, this.store.today);
       if (existing) this.store.update(existing.id, draft, existing);
-      else this.added.emit(this.store.add(draft));
+      else this.added.emit(this.addNew(draft));
       return undefined;
     });
     if (saved) this.close();
     else this.focus('[aria-invalid="true"]');
+  }
+
+  /** A bill set up from an email gets that sender's emails. */
+  private addNew(draft: ReturnType<typeof toBill>): Bill {
+    const bill = this.store.add(draft);
+    const target = this.shown();
+    const sender = target && 'newIn' in target ? target.fromEmail?.sender : undefined;
+    if (sender) this.store.addSender(bill, sender);
+    return this.store.byId(bill.id) ?? bill;
   }
 
   protected remove(): void {

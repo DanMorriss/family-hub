@@ -7,6 +7,8 @@ import {
   BillPrice,
   PaymentMethod,
 } from '../../core/bill-models';
+import { BillEmail } from '../../core/bill-email-models';
+import { EmailReading, PERIOD_FREQUENCY } from '../../core/bill-email';
 import { dueDatesBetween, nextDue, priceOn, withPrice } from '../../core/bill-schedule';
 import { BillDraft } from '../../core/bill-store';
 import { POUNDS_PATTERN, parsePounds, poundsForInput } from '../../core/money';
@@ -151,6 +153,31 @@ function switchedProvider(draft: Draft, bill: Bill, today: string): Partial<Bill
   const was = { name: bill.provider, from: bill.providerSince ?? null, to: on };
   // The quote was the old provider's
   return { pastProviders: [...(bill.pastProviders ?? []), was], providerSince: on, quote: null };
+}
+
+/** A new bill to set up from an email: what it says, and who its emails come from. */
+export interface BillFromEmail {
+  draft: Partial<Draft>;
+  sender: string;
+}
+
+/** A new bill as an email describes it, for someone to check and add. */
+export function draftFromEmail(
+  email: BillEmail,
+  reading: EmailReading | null,
+  today: string,
+): Partial<Draft> {
+  const provider = reading?.provider ?? email.fromName;
+  const price = reading?.newPrice;
+  const amount = price?.amount ?? reading?.amount ?? null;
+  return {
+    name: provider.slice(0, BILL_NAME_MAX),
+    provider: provider.slice(0, BILL_NAME_MAX),
+    ...(amount !== null ? { amount: poundsForInput(amount) } : {}),
+    ...(price ? { frequency: PERIOD_FREQUENCY[price.per] } : {}),
+    due: reading?.dueDate ?? price?.from ?? today,
+    contractEnd: reading?.renewalDate ?? '',
+  };
 }
 
 export function toBill(draft: Draft, bill: Bill | null, today: string): BillDraft {

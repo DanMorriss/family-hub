@@ -87,17 +87,48 @@ export class BillStore {
     );
   }
 
-  /** Undoes accepting a quote: its prices, contract end and quote as they were, keeping any other change since. */
+  /**
+   * Undoes accepting a quote: its prices, contract end and quote as they were, keeping any other
+   * change since.
+   */
   undoAccept(was: Bill): void {
     const bill = this.byId(was.id);
     if (!bill) return;
     const { prices, contractEnd, quote } = was;
-    this.records.put(bill.id, { ...bill, prices, contractEnd, quote, updatedAt: this.local.now() });
+    this.change(bill, { prices, contractEnd, quote });
   }
 
   /** Records the quote for its renewal, or drops it with null. */
   setQuote(bill: Bill, quote: BillQuote | null): void {
-    this.records.put(bill.id, { ...bill, quote, updatedAt: this.local.now() });
+    this.change(bill, { quote });
+  }
+
+  /** A new price from a day on, as changing its amount in the sheet makes. */
+  setPrice(bill: Bill, amount: number, from: string): void {
+    this.change(bill, { prices: withPrice(bill, amount, from) });
+  }
+
+  setContractEnd(bill: Bill, contractEnd: string): void {
+    this.change(bill, { contractEnd });
+  }
+
+  /** Emails from this sender (core/bill-email.ts senderKey) are this bill's, and no other's. */
+  addSender(bill: Bill, sender: string): void {
+    for (const other of this.bills()) {
+      if (other.id !== bill.id && other.senders?.includes(sender)) this.removeSender(other, sender);
+    }
+    const current = this.byId(bill.id) ?? bill;
+    if (!current.senders?.includes(sender)) {
+      this.change(current, { senders: [...(current.senders ?? []), sender] });
+    }
+  }
+
+  removeSender(bill: Bill, sender: string): void {
+    this.change(bill, { senders: (bill.senders ?? []).filter((s) => s !== sender) });
+  }
+
+  private change(bill: Bill, changes: Partial<Bill>): void {
+    this.records.put(bill.id, { ...bill, ...changes, updatedAt: this.local.now() });
   }
 
   /**
@@ -107,12 +138,10 @@ export class BillStore {
   acceptQuote(bill: Bill): Bill {
     const { quote } = bill;
     if (!quote) return bill;
-    this.records.put(bill.id, {
-      ...bill,
+    this.change(bill, {
       prices: withPrice(bill, quote.amount, quote.renewsOn),
       contractEnd: nextTermEnd(bill),
       quote: null,
-      updatedAt: this.local.now(),
     });
     return bill;
   }

@@ -5,6 +5,7 @@ import { cdp, page as browser } from 'vitest/browser';
 import { App } from './app';
 import { routes } from './app.routes';
 import { BillStore } from './core/bill-store';
+import { LocalRecords } from './core/local-records';
 import { DayNotes } from './core/day-notes';
 import { Family } from './core/family';
 import { MealPlanStore } from './core/meal-plan-store';
@@ -14,7 +15,8 @@ import { TodoCategories } from './core/todo-categories';
 import { TodoStore } from './core/todo-store';
 import { AccountService } from './sync/account.service';
 import { SHARING_AVAILABLE } from './sync/backend';
-import { testBill } from './testing/bills';
+import { ServerFunctions } from './shared/server-functions';
+import { testBill, testEmail } from './testing/bills';
 import { FakeBackend, provideFakeBackend } from './testing/fake-backend';
 
 /**
@@ -459,6 +461,69 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       await fixture.whenStable();
       expect(page().querySelector('#quote-amount-error')).not.toBeNull();
       expect(page().querySelector('#bill-switched-on')).not.toBeNull();
+      await expectNoViolations(page());
+    });
+
+    /** A renewal quote from a bill's provider, and a bill from a sender not yet known. */
+    function seedEmails(): string {
+      const id = seedRenewal(false);
+      const bills = TestBed.inject(BillStore);
+      bills.addSender(bills.byId(id)!, 'aviva.co.uk');
+      const emails = TestBed.inject(LocalRecords).collection('bill-email');
+      emails.put('quote', testEmail({ id: 'quote' }));
+      emails.put(
+        'other',
+        testEmail({
+          id: 'other',
+          from: 'bills@water.example',
+          subject: 'Payment failed',
+          text: 'Pay at https://water.example/pay today.',
+          reading: { is_bill_email: true, summary: 'A payment failed.', action: 'payment-problem' },
+        }),
+      );
+      return id;
+    }
+
+    it('bills, emails waiting and the forwarding address', async () => {
+      seedEmails();
+      vi.spyOn(TestBed.inject(ServerFunctions), 'post').mockResolvedValue({
+        address: 'abc+token@inbound.postmarkapp.com',
+      });
+      await visit('/bills');
+      page().querySelector<HTMLButtonElement>('#show-email-address')!.click();
+      await fixture.whenStable();
+      page().querySelector('app-bill-email-address details')!.setAttribute('open', '');
+      expect(page().querySelectorAll('app-bill-emails ul > li').length).toBe(2);
+      expect(page().querySelector('#email-address')).not.toBeNull();
+      await expectNoViolations(page());
+    });
+
+    it('email sheet, with changes to make and a link', async () => {
+      seedEmails();
+      await visit('/bills');
+      page().querySelector<HTMLButtonElement>('#open-email-quote')!.click();
+      await fixture.whenStable();
+      expect(page().querySelector('.suggestions')).not.toBeNull();
+      await expectNoViolations(page());
+    });
+
+    it('email sheet, from a sender not filed under a bill', async () => {
+      seedEmails();
+      await visit('/bills');
+      page().querySelector<HTMLButtonElement>('#open-email-other')!.click();
+      await fixture.whenStable();
+      expect(
+        page().querySelector('.email-sheet a[href="https://water.example/pay"]'),
+      ).not.toBeNull();
+      await expectNoViolations(page());
+    });
+
+    it("bill sheet, with the bill's emails, one open", async () => {
+      const id = seedEmails();
+      await visit('/bills');
+      page().querySelector<HTMLButtonElement>(`#open-bill-${id}`)!.click();
+      await fixture.whenStable();
+      page().querySelector('app-bill-email-list details')!.setAttribute('open', '');
       await expectNoViolations(page());
     });
 

@@ -20,7 +20,7 @@
   <div class="notice">
     <p>Only the household’s adults can see its bills.</p>
   </div>
-} @else if (!store.bills().length) {
+} @else if (!store.bills().length && !emails.waiting().length) {
   <div class="empty-state">
     <p>
       No bills yet. Add what goes out regularly: energy, council tax, broadband, subscriptions and
@@ -32,6 +32,7 @@
   <div class="bills-layout">
     <div class="bills-side">
       <app-bill-attention [items]="attention()" (opened)="sheetTarget.set($event)" />
+      <app-bill-emails (opened)="emailOpen.set($event)" />
       <app-bill-overview [totals]="totals()" [categories]="categories()" />
       <app-bill-payday />
     </div>
@@ -82,6 +83,13 @@
   (closed)="sheetClosed()"
   (added)="added($event)"
   (deleted)="deleted($event)"
+/>
+
+<app-bill-email-sheet
+  [emailId]="emailOpen()"
+  (closed)="emailClosed()"
+  (deleted)="emailDeleted($event)"
+  (newBill)="sheetTarget.set({ newIn: '', fromEmail: $event })"
 />
 
 <dialog
