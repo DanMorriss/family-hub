@@ -23,6 +23,9 @@ export function billDraft(changes: Partial<BillDraft>): BillDraft {
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Until the browser has drawn twice: a frame for styles to apply, and one after it. */
+const nextFrames = () =>
+  new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
 /** The bills page, in the document, with ways to find and work things in it. */
 export async function openBillsPage() {
@@ -31,10 +34,17 @@ export async function openBillsPage() {
   const page = () => fixture.nativeElement as HTMLElement;
   const el = <T extends HTMLElement>(selector: string) => page().querySelector<T>(selector)!;
 
-  /** Until the page, and anything it does after rendering, has settled. */
+  /**
+   * Until the page, and anything it does after rendering, has settled. That includes the frames
+   * after: Signal Forms reads a date field's value back into its form when the field's validity
+   * animation starts (AnimationInputValidityMonitor), a frame or so after it shows. Run on
+   * sooner, a test can change the form in between, and that late read puts back what the field
+   * showed before, as a person, a frame behind, never could.
+   */
   async function settle(): Promise<void> {
     await fixture.whenStable();
     await wait(0);
+    await nextFrames();
     await fixture.whenStable();
   }
 
