@@ -171,8 +171,16 @@ describe('Planner', () => {
     });
 
     it('stops a slide where it is caught, without tapping what is under the finger', async () => {
-      el(`#${tab(plan.days()[0])}`)!.click();
-      await settle();
+      // From Sunday, so there's a slide whatever day it is today. A slow machine can finish one
+      // before the finger lands, so slide back and forth until one is caught on its way.
+      await goTo(6);
+      for (let tries = 0; tries < 5; tries++) {
+        const to = tries % 2 ? 6 : 0;
+        el(`#${tab(plan.days()[to])}`)!.click();
+        await settle();
+        if (Math.abs(rowX() - -to * step()) > 1) break;
+      }
+      // Still moving: caught before another frame
       finger('pointerdown');
       finger('pointerup');
       el(`#slot-add-${plan.days()[1]}-breakfast`)!.click();
