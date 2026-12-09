@@ -35,6 +35,12 @@ const DOCUMENT_LEVEL_RULES = [
 ];
 
 async function expectNoViolations(root: Element): Promise<void> {
+  // Checked once whatever is fading or sliding in (a sheet, the Undo bar) has arrived, as
+  // contrast is measured on what's showing. Endless animations are left running.
+  const arriving = document
+    .getAnimations()
+    .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity);
+  await Promise.all(arriving.map((a) => a.finished.catch(() => undefined)));
   const result = await axe.run(root, {
     runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'],
     rules: Object.fromEntries(DOCUMENT_LEVEL_RULES.map((id) => [id, { enabled: false }])),
@@ -168,8 +174,6 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
         await fixture.whenStable();
         const dialog = page().querySelector<HTMLDialogElement>('dialog.meal-sheet')!;
         expect(dialog.open).toBe(true);
-        // Checked once faded in, as contrast is measured on what's showing
-        await Promise.all(dialog.getAnimations().map((a) => a.finished));
         await expectNoViolations(page());
       });
     });
@@ -293,12 +297,6 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       await vi.waitFor(() => expect(dialog().open).toBe(true));
       await fixture.whenStable();
       expect(dialog().querySelectorAll('ul').length).toBe(2);
-      // Checked once faded in, as contrast is measured on what's showing
-      await Promise.all(
-        dialog()
-          .getAnimations()
-          .map((a) => a.finished),
-      );
       await expectNoViolations(page());
     });
 
