@@ -199,6 +199,76 @@ describe('Shopping list', () => {
     });
   });
 
+  describe('editing an item', () => {
+    beforeEach(async () => {
+      fakeWakeLock();
+      await render();
+    });
+
+    const editButton = (name: string) =>
+      [...page().querySelectorAll<HTMLButtonElement>('[data-edit]')].find((b) =>
+        b.textContent?.includes(name),
+      )!;
+    const dialog = () => page().querySelector('app-item-editor dialog') as HTMLDialogElement;
+    const field = () => dialog().querySelector('input')!;
+    const dialogButton = (text: string) =>
+      [...dialog().querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!;
+
+    it('changes its name and amount, and keeps focus on it', async () => {
+      editButton('Bananas').focus();
+      editButton('Bananas').click();
+      await settle();
+      expect(dialog().open).toBe(true);
+      expect(document.activeElement).toBe(field());
+      expect(field().value).toBe('Bananas');
+
+      field().value = '6 plantains';
+      field().dispatchEvent(new Event('input'));
+      dialogButton('Save').click();
+      await settle();
+
+      expect(dialog().open).toBe(false);
+      expect(rows()).toEqual(['Apples', 'plantains', 'Carrots']);
+      expect(page().querySelectorAll('.item-qty')[0]?.textContent).toContain('6');
+      expect(document.activeElement).toBe(editButton('plantains'));
+      expect(page().querySelector('.status')?.textContent).toContain(
+        'Changed Bananas to 6 plantains.',
+      );
+
+      TestBed.inject(UndoService).undo();
+      await settle();
+      expect(rows()).toEqual(['Apples', 'Bananas', 'Carrots']);
+    });
+
+    it('asks for something rather than saving nothing, focus back in the field', async () => {
+      editButton('Apples').click();
+      await settle();
+      field().value = '   ';
+      field().dispatchEvent(new Event('input'));
+      dialogButton('Save').click();
+      await settle();
+
+      expect(dialog().open).toBe(true);
+      expect(field().getAttribute('aria-invalid')).toBe('true');
+      expect(dialog().querySelector('.error')?.textContent).toContain('Enter the item.');
+      expect(document.activeElement).toBe(field());
+    });
+
+    it('leaves it as it was on Cancel, with focus back on its button', async () => {
+      editButton('Carrots').focus();
+      editButton('Carrots').click();
+      await settle();
+      field().value = 'Parsnips';
+      field().dispatchEvent(new Event('input'));
+      dialogButton('Cancel').click();
+      await settle();
+
+      expect(dialog().open).toBe(false);
+      expect(rows()).toEqual(['Apples', 'Bananas', 'Carrots']);
+      expect(document.activeElement).toBe(editButton('Carrots'));
+    });
+  });
+
   describe('removing', () => {
     beforeEach(() => render());
 

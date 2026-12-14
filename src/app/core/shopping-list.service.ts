@@ -2,9 +2,18 @@ import { Service, computed, inject } from '@angular/core';
 import { AisleMemory } from './aisle-memory';
 import { buyAmount } from './buy-amount';
 import { Contribution, aggregateIngredients, normalizeName } from './ingredient-utils';
+import { parseIngredientLine } from './ingredient-parser';
 import { LocalRecords } from './local-records';
 import { MealPlanStore } from './meal-plan-store';
-import { AISLES, AISLE_LABELS, Aisle, ManualItem, ShoppingItem, onShoppingList } from './models';
+import {
+  AISLES,
+  AISLE_LABELS,
+  Aisle,
+  ManualItem,
+  ShoppingItem,
+  Unit,
+  onShoppingList,
+} from './models';
 import { RecipeStore } from './recipe-store';
 import { StorageService } from './storage.service';
 
@@ -28,6 +37,23 @@ export interface RemovedItems {
 }
 
 const tickKey = (week: string, itemId: string) => `${week}|${itemId}`;
+
+/** A number first, then a space or a metric unit stuck to it ("500g"), but not "7up". */
+const AMOUNT_FIRST = /^\s*[\d½⅓⅔¼¾⅛][\d.,/½⅓⅔¼¾⅛]*(?:\s|(?:g|kg|ml|l)\b)/i;
+/** Units the recipe parser turns into grams and millilitres: typed by hand, kept as written. */
+const CONVERTED_UNIT = /^[\d\s.,/½⅓⅔¼¾⅛-]+(?:oz|ounces?|lbs?|pounds?|pints?)\b/i;
+
+/**
+ * "2 tins chopped tomatoes" as a name and an amount. Anything else is all name, as typed:
+ * "A loaf of bread", "7up", "2 pints milk".
+ */
+function readItem(text: string): { name: string; quantity: number | null; unit: Unit | null } {
+  const parsed =
+    AMOUNT_FIRST.test(text) && !CONVERTED_UNIT.test(text) ? parseIngredientLine(text) : null;
+  return parsed
+    ? { name: parsed.name, quantity: parsed.quantity, unit: parsed.unit }
+    : { name: text.trim(), quantity: null, unit: null };
+}
 
 @Service()
 export class ShoppingListService {
@@ -108,9 +134,10 @@ export class ShoppingListService {
     const extraItems = extras.map((m) => ({
       id: m.id,
       name: m.name,
-      quantity: null,
+      // As typed: not rounded up to buy, as a recipe's amounts are
+      quantity: m.quantity ?? null,
       needed: null,
-      unit: null,
+      unit: m.unit ?? null,
       aisle: m.aisle,
       sources: [],
       checked: ticked.has(m.id),
@@ -159,15 +186,57 @@ export class ShoppingListService {
     this.memory.remember(item.name, aisle);
   }
 
-  addManual(name: string, aisle: Aisle): void {
+  /** Adds "milk", or "2 tins chopped tomatoes" with its amount, to this week's list. */
+  addManual(text: string, aisle: Aisle): void {
+    const item = this.newExtra(text, aisle);
+    this.rememberAisle(item.name, aisle);
+    this.extras.put(item.id, item);
+  }
+
+  /**
+   * Changes an item's name and amount, from text such as "2 tins chopped tomatoes", returning
+   * its id, which changes for a recipe's item: that's taken off the week's list and an extra put
+   * in its place, so it no longer follows the recipes. Either way it stays in its aisle, ticked
+   * or not. `undo` puts it back as it was.
+   */
+  edit(item: ShoppingItem, text: string): { id: string; undo: () => void } {
+    if (item.manual) {
+      const before = this.extras.get(item.id);
+      if (!before) return { id: item.id, undo: () => undefined };
+      const after = { ...before, ...readItem(text) };
+      this.rememberAisle(after.name, item.aisle);
+      this.extras.put(item.id, after);
+      return { id: item.id, undo: () => this.extras.put(item.id, before) };
+    }
+    const week = this.plan.weekStart();
+    const extra = this.newExtra(text, item.aisle);
+    this.rememberAisle(extra.name, item.aisle);
+    this.extras.put(extra.id, extra);
+    this.ticks.apply([
+      { id: tickKey(week, item.id), data: { week, itemId: item.id, removed: true } },
+      ...(item.checked ? [{ id: tickKey(week, extra.id), data: { week, itemId: extra.id } }] : []),
+    ]);
+    return {
+      id: extra.id,
+      undo: () => {
+        this.extras.remove(extra.id);
+        if (item.checked) this.ticks.remove(tickKey(week, extra.id));
+        this.restore({ week, extras: [], fromRecipes: [{ id: item.id, checked: item.checked }] });
+      },
+    };
+  }
+
+  private rememberAisle(name: string, aisle: Aisle): void {
     if (aisle !== 'other') this.memory.remember(name, aisle);
-    const item: ManualItem = {
+  }
+
+  private newExtra(text: string, aisle: Aisle): ManualItem {
+    return {
       id: `manual|${crypto.randomUUID()}`,
       weekStart: this.plan.weekStart(),
-      name: name.trim(),
+      ...readItem(text),
       aisle,
     };
-    this.extras.put(item.id, item);
   }
 
   /**

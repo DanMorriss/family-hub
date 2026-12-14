@@ -97,17 +97,38 @@
                   }
                 </span>
               </label>
-              <button
-                type="button"
-                class="link-button no-print"
-                [attr.data-move]="item.id"
-                (click)="moving.set(item)"
-              >
-                Move<span class="visually-hidden"> {{ item.name }}</span>
-              </button>
-              <button type="button" class="link-button no-print" (click)="remove([item])">
-                Remove<span class="visually-hidden"> {{ item.name }}</span>
-              </button>
+              <div class="item-actions no-print">
+                <button
+                  type="button"
+                  class="icon-button"
+                  title="Move to another aisle"
+                  [attr.data-move]="item.id"
+                  (click)="moving.set(item)"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />
+                  </svg>
+                  <span class="visually-hidden">Move {{ item.name }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="icon-button"
+                  title="Edit"
+                  [attr.data-edit]="item.id"
+                  (click)="editing.set(item)"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4ZM13.5 6.5l4 4" />
+                  </svg>
+                  <span class="visually-hidden">Edit {{ item.name }}</span>
+                </button>
+                <button type="button" class="icon-button" title="Remove" (click)="remove([item])">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+                  </svg>
+                  <span class="visually-hidden">Remove {{ item.name }}</span>
+                </button>
+              </div>
             </li>
           }
         </ul>
@@ -149,3 +170,4 @@
 </section>
 
 <app-aisle-picker [item]="moving()" (picked)="moveTo($event)" (closed)="moving.set(null)" />
+<app-item-editor [item]="editing()" (saved)="edit($event)" (closed)="editing.set(null)" />
