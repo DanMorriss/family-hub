@@ -114,6 +114,9 @@ export interface ManualItem {
   weekStart: string;
   name: string;
   aisle: Aisle;
+  /** How many, if given ("2 tins tomatoes"); missing from items saved before amounts. */
+  quantity?: number | null;
+  unit?: Unit | null;
 }
 
 export interface ShoppingItem {

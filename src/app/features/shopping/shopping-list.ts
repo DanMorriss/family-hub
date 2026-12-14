@@ -22,11 +22,12 @@ import { UndoService, focusUndo } from '../../shared/undo';
 import { keepScreenOn } from '../../shared/wake-lock';
 import { WeekNav } from '../../shared/week-nav';
 import { AislePicker } from './aisle-picker';
+import { ItemEditor } from './item-editor';
 import { liveMessage } from '../../shared/live-message';
 
 @Component({
   selector: 'app-shopping-list',
-  imports: [AislePicker, DatePipe, FormField, RouterLink, QuantityPipe, WeekNav],
+  imports: [AislePicker, DatePipe, ItemEditor, FormField, RouterLink, QuantityPipe, WeekNav],
   templateUrl: './shopping-list.html',
   styleUrl: './shopping-list.css',
 })
@@ -44,6 +45,8 @@ export class ShoppingList {
 
   /** The item whose aisle is being chosen. */
   protected readonly moving = signal<ShoppingItem | null>(null);
+  /** The item being edited. */
+  protected readonly editing = signal<ShoppingItem | null>(null);
 
   private readonly rows = viewChildren('row', { read: ElementRef<HTMLElement> });
   private readonly injector = inject(Injector);
@@ -81,16 +84,34 @@ export class ShoppingList {
     this.moving.set(null);
     if (!item || aisle === item.aisle) return;
     this.reorder(() => this.list.moveToAisle(item, aisle));
+    this.focusAfter('data-move', item.id);
+    this.tell(`Moved ${item.name} to ${AISLE_LABELS[aisle]}.`);
+  }
+
+  /** Saves the item as typed, then focuses its Edit button, wherever it is now. */
+  protected edit(text: string): void {
+    const item = this.editing();
+    this.editing.set(null);
+    if (!item) return;
+    let edited = { id: item.id, undo: () => {} };
+    this.reorder(() => (edited = this.list.edit(item, text)));
+    this.focusAfter('data-edit', edited.id);
+    const message = `Changed ${item.name} to ${text}.`;
+    this.tell(message);
+    this.undo.show({ message, undo: () => this.reorder(edited.undo) }, false);
+  }
+
+  /** Once the list has redrawn, focuses an item's button, or the page heading if it's gone. */
+  private focusAfter(attribute: 'data-move' | 'data-edit', id: string): void {
     afterNextRender(
       () => {
         // Gone meanwhile (its meal taken off the plan on another phone): the page heading
-        const button = document.querySelector<HTMLElement>(`[data-move="${CSS.escape(item.id)}"]`);
+        const button = document.querySelector<HTMLElement>(`[${attribute}="${CSS.escape(id)}"]`);
         if (button) button.focus();
         else focusPageHeading(document);
       },
       { injector: this.injector },
     );
-    this.tell(`Moved ${item.name} to ${AISLE_LABELS[aisle]}.`);
   }
 
   protected uncheckAll(): void {

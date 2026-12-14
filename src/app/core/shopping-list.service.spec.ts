@@ -69,6 +69,74 @@ describe('ShoppingListService', () => {
     );
   });
 
+  it('reads an amount in an extra, and edits one in place, still ticked', () => {
+    list.addManual('2 tins chopped tomatoes', 'pantry');
+    const [tomatoes] = list.items();
+    expect([tomatoes.name, tomatoes.quantity, tomatoes.unit]).toEqual([
+      'chopped tomatoes',
+      2,
+      'tin',
+    ]);
+    list.toggle(tomatoes.id);
+
+    const edited = list.edit(tomatoes, 'Passata');
+    expect(edited.id).toBe(tomatoes.id);
+    expect(list.items().map((i) => [i.name, i.quantity, i.aisle, i.checked])).toEqual([
+      ['Passata', null, 'pantry', true],
+    ]);
+    edited.undo();
+    expect(list.items().map((i) => [i.name, i.quantity, i.checked])).toEqual([
+      ['chopped tomatoes', 2, true],
+    ]);
+  });
+
+  it('keeps an extra as typed unless it starts with an amount it can read as written', () => {
+    for (const text of ['A loaf of bread', '7up', '2 pints milk', '1 lb mince', '500g mince']) {
+      list.addManual(text, 'other');
+    }
+    list.addManual('1.5 tins beans', 'other');
+    expect(list.items().map((i) => [i.name, i.quantity, i.unit, i.needed])).toEqual([
+      ['A loaf of bread', null, null, null],
+      ['7up', null, null, null],
+      ['2 pints milk', null, null, null],
+      ['1 lb mince', null, null, null],
+      ['mince', 500, 'g', null],
+      ['beans', 1.5, 'tin', null],
+    ]);
+  });
+
+  it("puts an extra in place of a recipe's item edited, in its aisle and ticked as it was", () => {
+    const soup = recipes.add({
+      name: 'Soup',
+      servings: 2,
+      steps: [],
+      ingredients: [
+        { name: 'leeks', quantity: 2, unit: null, aisle: 'produce' },
+        { name: 'stock', quantity: 1, unit: 'l', aisle: 'pantry' },
+      ],
+    });
+    const dinner = plan.addDish(plan.days()[0], 'dinner', soup.id, 2);
+    plan.setOnList([dinner], true);
+    list.toggle(list.items().find((i) => i.name === 'leeks')!.id);
+    const leeks = list.items().find((i) => i.name === 'leeks')!;
+
+    const edited = list.edit(leeks, '3 leeks');
+    expect(edited.id).not.toBe(leeks.id);
+    expect(list.items().map((i) => [i.name, i.quantity, i.aisle, i.checked, i.manual])).toEqual([
+      ['stock', 1, 'pantry', false, false],
+      ['leeks', 3, 'produce', true, true],
+    ]);
+    edited.undo();
+    expect(list.items().map((i) => [i.name, i.quantity, i.checked, i.manual])).toEqual([
+      ['leeks', 2, true, false],
+      ['stock', 1, false, false],
+    ]);
+    // Once edited, it no longer follows the recipe
+    list.edit(list.items()[0], '3 leeks');
+    plan.setOnList([dinner], false);
+    expect(list.items().map((i) => i.name)).toEqual(['leeks']);
+  });
+
   it('leaves off the ingredients chosen, and takes a recipe off with all of them', () => {
     const soup = recipes.add({
       name: 'Soup',

@@ -309,6 +309,22 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       await expectNoViolations(page());
     });
 
+    it("shopping list, editing a recipe's item, after a failed save", async () => {
+      seedWeek();
+      await visit('/shopping-list');
+      page().querySelector<HTMLButtonElement>('[data-edit]')!.click();
+      await fixture.whenStable();
+      const dialog = page().querySelector<HTMLDialogElement>('app-item-editor dialog')!;
+      expect(dialog.open).toBe(true);
+      const field = dialog.querySelector('input')!;
+      field.value = '';
+      field.dispatchEvent(new Event('input'));
+      dialog.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+      await fixture.whenStable();
+      expect(dialog.querySelector('.error')).not.toBeNull();
+      await expectNoViolations(page());
+    });
+
     function seedTodos(): void {
       const family = TestBed.inject(Family);
       const sam = family.add('Sam')!;
