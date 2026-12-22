@@ -5,6 +5,7 @@ import { routes } from '../../app.routes';
 import { Recipe } from '../../core/models';
 import { RecipeStore } from '../../core/recipe-store';
 import { ShoppingListService } from '../../core/shopping-list.service';
+import { closingSheet } from '../../testing/sheets';
 
 describe('Adding a recipe to the shopping list', () => {
   let fixture: ComponentFixture<App>;
@@ -64,11 +65,7 @@ describe('Adding a recipe to the shopping list', () => {
       .querySelector('input')!
       .click();
     await settle();
-    const closed = new Promise((resolve) =>
-      dialog().addEventListener('close', resolve, { once: true }),
-    );
-    buttons('Add 1 item')[0].click();
-    await closed;
+    await closingSheet(page(), () => buttons('Add 1 item')[0].click());
     await settle();
 
     expect(dialog().open).toBe(false);

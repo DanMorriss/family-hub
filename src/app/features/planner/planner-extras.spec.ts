@@ -4,6 +4,7 @@ import { page } from 'vitest/browser';
 import { DayNotes } from '../../core/day-notes';
 import { MealPlanStore } from '../../core/meal-plan-store';
 import { RecipeStore } from '../../core/recipe-store';
+import { closingSheet } from '../../testing/sheets';
 import { Planner } from './planner';
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -49,16 +50,14 @@ describe('Planner, more than one recipe and day notes', () => {
     await fixture.whenStable();
   }
 
-  /** Waits for one sheet to close and the next to open. */
-  async function handOver(): Promise<void> {
-    await settle();
-    await wait(50);
+  /** Presses a button that closes a sheet, and waits for it to close and the next to open. */
+  async function handOver(press: HTMLElement): Promise<void> {
+    await closingSheet(fixture.nativeElement, () => press.click());
     await settle();
   }
 
   async function pick(name: string): Promise<void> {
-    button('.picker-list', name)!.click();
-    await settle();
+    await handOver(button('.picker-list', name)!);
   }
 
   async function addCurryThenRice(): Promise<void> {
@@ -67,8 +66,7 @@ describe('Planner, more than one recipe and day notes', () => {
     await pick('Curry');
     el(`#slot-meal-${today}-dinner`)!.click();
     await settle();
-    button('.meal-sheet', '+ Add another')!.click();
-    await handOver();
+    await handOver(button('.meal-sheet', '+ Add another')!);
   }
 
   it('adds another recipe to a meal from its sheet, and focuses it', async () => {
@@ -106,8 +104,7 @@ describe('Planner, more than one recipe and day notes', () => {
     await settle();
     expect(plan.dishes(today, 'dinner').map((d) => d.servings)).toEqual([2, 3]);
 
-    button('.meal-sheet', 'Change recipe')!.click();
-    await handOver();
+    await handOver(button('.meal-sheet', 'Change recipe')!);
     expect(el('#picker-title')!.textContent).toContain('Choose dinner');
     // Curry is the meal's other recipe, so it can't be chosen in Rice's place
     expect(button('.picker-list', 'Curry')).toBeUndefined();
@@ -149,8 +146,7 @@ describe('Planner, more than one recipe and day notes', () => {
 
     field.value = 'Eating out';
     field.dispatchEvent(new Event('input'));
-    button('.note-sheet', 'Save')!.click();
-    await handOver();
+    await handOver(button('.note-sheet', 'Save')!);
     expect(TestBed.inject(DayNotes).note(today)).toBe('Eating out');
     expect(open('dialog.note-sheet')).toBe(false);
     expect(note().textContent).toContain('Eating out');
@@ -159,8 +155,7 @@ describe('Planner, more than one recipe and day notes', () => {
     note().click();
     await settle();
     expect((el('#note-text') as HTMLTextAreaElement).value).toBe('Eating out');
-    button('.note-sheet', 'Remove note')!.click();
-    await handOver();
+    await handOver(button('.note-sheet', 'Remove note')!);
     expect(TestBed.inject(DayNotes).note(today)).toBe('');
     expect(note().textContent).not.toContain('Eating out');
     expect(document.activeElement).toBe(note());
@@ -174,8 +169,7 @@ describe('Planner, more than one recipe and day notes', () => {
     const field = el('#note-text') as HTMLTextAreaElement;
     field.value = 'Something else';
     field.dispatchEvent(new Event('input'));
-    button('.note-sheet', 'Cancel')!.click();
-    await handOver();
+    await handOver(button('.note-sheet', 'Cancel')!);
     expect(TestBed.inject(DayNotes).note(today)).toBe('Mum visiting');
   });
 });
