@@ -125,7 +125,7 @@
 />
 
 <app-ingredients-sheet
-  [dishId]="ingredientsFor()?.dishId ?? null"
+  [target]="ingredientsFor()?.dishId ?? null"
   (chosen)="chosen($event)"
   (closed)="onIngredientsClosed()"
 />

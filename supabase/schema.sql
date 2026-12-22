@@ -248,8 +248,8 @@ create sequence if not exists public.records_seq;
 create table if not exists public.records (
     household_id uuid not null references public.households (id) on delete cascade,
     -- 'recipe', 'meal' (a meal's first planned recipe, id date|meal), 'dish' (another
-    -- recipe in the same meal, id date|meal|<random>), 'tick' (a ticked shopping list item,
-    -- id week|item), 'extra' (an item added to the list by hand), 'aisle' (the aisle an
+    -- recipe in the same meal, id date|meal|<random>), 'tick' (a shopping list item ticked or
+    -- removed), 'extra' (an item or a whole recipe added to the list), 'aisle' (the aisle an
     -- ingredient is in, as someone set it; id the ingredient's normalised name), 'note' (a
     -- day's note, id the date), 'todo' (a todo), 'category' (a todo category) or 'person' (a
     -- family member todos can be given to), and for adults only (adult_kinds()): 'bill',

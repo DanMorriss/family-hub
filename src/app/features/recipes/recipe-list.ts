@@ -1,10 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { RecipeStore } from '../../core/recipe-store';
+import { IngredientsSheet } from '../../shared/ingredients-sheet';
 
 @Component({
   selector: 'app-recipe-list',
-  imports: [RouterLink],
+  imports: [IngredientsSheet, RouterLink],
   template: `
     <div class="page-header">
       <h1>Recipes</h1>
@@ -34,6 +35,11 @@ import { RecipeStore } from '../../core/recipe-store';
               Serves {{ recipe.servings }} · {{ recipe.ingredients.length }}
               {{ recipe.ingredients.length === 1 ? 'ingredient' : 'ingredients' }}
             </p>
+            @if (recipe.ingredients.length) {
+              <button type="button" class="button card-action" (click)="adding.set(recipe.id)">
+                Add to shopping list<span class="visually-hidden">: {{ recipe.name }}</span>
+              </button>
+            }
           </li>
         } @empty {
           <li class="muted">No recipes match "{{ query() }}".</li>
@@ -47,10 +53,13 @@ import { RecipeStore } from '../../core/recipe-store';
         <a class="button primary" routerLink="/recipes/new">Add your first recipe</a>
       </div>
     }
+    <app-ingredients-sheet [target]="adding()" (closed)="adding.set(null)" />
   `,
 })
 export class RecipeList {
   protected readonly store = inject(RecipeStore);
+  /** The recipe whose ingredients are being added to the shopping list. */
+  protected readonly adding = signal<string | null>(null);
   protected readonly query = signal('');
   protected readonly filtered = computed(() => {
     const q = this.query().trim().toLowerCase();

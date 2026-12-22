@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   Component,
   ElementRef,
@@ -11,7 +10,6 @@ import {
 import { FormField, form, required, submit } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { formatBuyAmount } from '../../core/buy-amount';
-import { MealPlanStore } from '../../core/meal-plan-store';
 import { AISLES, AISLE_LABELS, Aisle, ShoppingItem } from '../../core/models';
 import { RemovedItems, ShoppingListService } from '../../core/shopping-list.service';
 import { StorageService } from '../../core/storage.service';
@@ -20,19 +18,18 @@ import { focusPageHeading } from '../../shared/focus-heading';
 import { QuantityPipe } from '../../shared/quantity.pipe';
 import { UndoService, focusUndo } from '../../shared/undo';
 import { keepScreenOn } from '../../shared/wake-lock';
-import { WeekNav } from '../../shared/week-nav';
+import { AddedRecipes } from './added-recipes';
 import { AislePicker } from './aisle-picker';
 import { ItemEditor } from './item-editor';
 import { liveMessage } from '../../shared/live-message';
 
 @Component({
   selector: 'app-shopping-list',
-  imports: [AislePicker, DatePipe, ItemEditor, FormField, RouterLink, QuantityPipe, WeekNav],
+  imports: [AddedRecipes, AislePicker, ItemEditor, FormField, RouterLink, QuantityPipe],
   templateUrl: './shopping-list.html',
   styleUrl: './shopping-list.css',
 })
 export class ShoppingList {
-  protected readonly plan = inject(MealPlanStore);
   protected readonly list = inject(ShoppingListService);
   private readonly undo = inject(UndoService);
   protected readonly aisles = AISLES;
@@ -70,6 +67,12 @@ export class ShoppingList {
     const before = this.position(item.id);
     this.reorder(() => this.list.toggle(item.id), checkbox);
     const after = this.position(item.id);
+    if (after.index < 0) {
+      // Unticked, it's now part of another row ("salt" with "salt 200 g"), so its own has gone
+      afterNextRender(() => focusPageHeading(document), { injector: this.injector });
+      this.live.say(`${item.name} is back on the list, added to what else needs it.`);
+      return;
+    }
     if (after.index === before.index) return;
     this.live.say(
       item.checked

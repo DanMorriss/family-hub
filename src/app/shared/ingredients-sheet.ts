@@ -10,13 +10,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';
-import { formatQuantity, normalizeName } from '../../core/ingredient-utils';
-import { MealPlanStore } from '../../core/meal-plan-store';
-import { MEAL_LABELS, ShoppingItem, Unit } from '../../core/models';
-import { RecipeStore } from '../../core/recipe-store';
-import { ShoppingListService } from '../../core/shopping-list.service';
-import { QuantityPipe } from '../../shared/quantity.pipe';
-import { Sheet } from '../../shared/sheet';
+import { formatQuantity, normalizeName } from '../core/ingredient-utils';
+import { MealPlanStore } from '../core/meal-plan-store';
+import { MEAL_LABELS, ShoppingItem, Unit, onShoppingList } from '../core/models';
+import { RecipeStore } from '../core/recipe-store';
+import { ShoppingListService } from '../core/shopping-list.service';
+import { QuantityPipe } from './quantity.pipe';
+import { Sheet } from './sheet';
+import { UndoService } from './undo';
 
 /** One of the recipe's ingredients, and whether it goes on the list. */
 interface Choice {
@@ -44,15 +45,16 @@ function onListText(items: ShoppingItem[]): string {
   return items.every((i) => i.checked) ? `${said}, ticked off` : said;
 }
 
-/** What was chosen for a planned recipe: how many of its ingredients went on the list. */
+/** What was chosen for a recipe: how many of its ingredients went on the list. */
 export interface ChosenIngredients {
   name: string;
   added: number;
 }
 
 /**
- * A planned recipe's ingredients, for the amounts it's planned for, each ticked to go on the
- * shopping list: untick what's in already. Open while `dishId` is set.
+ * The ingredients of a planned recipe, for the amounts it's planned for, or of one to add on its
+ * own, each ticked to go on the shopping list: untick what's in already. Open while `target` is
+ * set. Adding one on its own offers Undo.
  */
 @Component({
   selector: 'app-ingredients-sheet',
@@ -60,7 +62,7 @@ export interface ChosenIngredients {
   template: `
     <dialog
       appSheet
-      [sheetOpen]="!!dishId()"
+      [sheetOpen]="!!target()"
       class="picker ingredients-sheet"
       aria-labelledby="ingredients-title"
       aria-describedby="ingredients-hint"
@@ -71,7 +73,11 @@ export interface ChosenIngredients {
         <form class="picker-body" novalidate (submit)="save($event)">
           <h2 id="ingredients-title">{{ s.name }}</h2>
           <p id="ingredients-hint" class="muted">
-            {{ s.date | date: 'EEEE' }} {{ s.meal }}, for {{ s.servings }}.
+            @if (s.dish; as d) {
+              {{ d.date | date: 'EEEE' }} {{ s.meal }}, for {{ s.servings }}.
+            } @else {
+              For {{ s.servings }}, as the recipe is written.
+            }
             @if (!allOnList()) {
               Untick what you have.
             }
@@ -178,27 +184,34 @@ export interface ChosenIngredients {
   `,
 })
 export class IngredientsSheet {
-  /** The planned recipe; null to close. */
-  readonly dishId = input<string | null>(null);
+  /** The planned recipe's id, or a recipe's to add it on its own; null to close. */
+  readonly target = input<string | null>(null);
   readonly chosen = output<ChosenIngredients>();
   readonly closed = output<void>();
 
   private readonly plan = inject(MealPlanStore);
   private readonly list = inject(ShoppingListService);
   private readonly recipes = inject(RecipeStore);
+  private readonly undo = inject(UndoService);
   private readonly sheet = viewChild.required(Sheet);
 
   /** The last one shown stays while the sheet moves away. */
   private readonly shownId = linkedSignal<string | null, string | null>({
-    source: this.dishId,
+    source: this.target,
     computation: (id, previous) => id ?? previous?.value ?? null,
   });
   protected readonly shown = computed(() => {
     const id = this.shownId();
     const dish = id ? this.plan.dish(id) : undefined;
-    const recipe = dish && this.recipes.byId(dish.recipeId);
-    if (!dish || !recipe) return null;
-    return { ...dish, name: recipe.name, recipe, meal: MEAL_LABELS[dish.meal].toLowerCase() };
+    const recipe = this.recipes.byId(dish?.recipeId ?? id ?? '');
+    if (!recipe) return null;
+    return {
+      name: recipe.name,
+      recipe,
+      servings: dish?.servings ?? recipe.servings,
+      dish,
+      meal: dish && MEAL_LABELS[dish.meal].toLowerCase(),
+    };
   });
 
   /**
@@ -206,15 +219,15 @@ export class IngredientsSheet {
    * list already: someone chooses whether to add to them.
    */
   protected readonly model = linkedSignal<string | null, Choice[]>({
-    source: this.dishId,
+    source: this.target,
     computation: (id, previous) => {
       const s = this.shown();
       if (!id || !s) return previous?.value ?? [];
-      const adding = s.onList === false;
-      const leftOut = new Set(adding ? [] : (s.leftOut ?? []));
-      const notAdded = new Set(adding ? [] : (s.notAdded ?? []));
+      const adding = !s.dish || !onShoppingList(s.dish);
+      const leftOut = new Set(adding ? [] : (s.dish?.leftOut ?? []));
+      const notAdded = new Set(adding ? [] : (s.dish?.notAdded ?? []));
       const scale = s.servings / s.recipe.servings;
-      const onList = untracked(() => this.list.onListBesides(s.id));
+      const onList = untracked(() => this.list.onListBesides(s.dish?.id ?? null));
       // Each row a new object: Signal Forms tracks rows by identity (CLAUDE.md)
       return s.recipe.ingredients.map((ingredient) => {
         const key = normalizeName(ingredient.name);
@@ -249,10 +262,23 @@ export class IngredientsSheet {
     const unticked = (there: boolean) => [
       ...new Set(choices.filter((c) => !c.add && !!c.onList === there).map((c) => c.key)),
     ];
-    const all = new Set(choices.map((c) => c.key)).size;
-    this.plan.chooseIngredients(s.id, unticked(false), all, unticked(true));
-    this.chosen.emit({ name: s.name, added: choices.filter((c) => c.add).length });
+    const added = choices.filter((c) => c.add).length;
+    if (s.dish) {
+      const all = new Set(choices.map((c) => c.key)).size;
+      this.plan.chooseIngredients(s.dish.id, unticked(false), all, unticked(true));
+    }
+    this.chosen.emit({ name: s.name, added });
+    // First, so the Undo bar isn't behind it as it's announced
     this.close();
+    if (s.dish || !added) return;
+    const recipe = this.list.addRecipe(s.recipe, unticked(false), unticked(true));
+    this.undo.show(
+      {
+        message: `Added ${s.name} to the shopping list.`,
+        undo: () => this.list.removeRecipe(recipe),
+      },
+      false,
+    );
   }
 
   protected close(): void {

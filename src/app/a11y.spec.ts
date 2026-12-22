@@ -232,6 +232,24 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       await expectNoViolations(page());
     });
 
+    it('shopping list, with a recipe added on its own', async () => {
+      const recipe = TestBed.inject(RecipeStore).byId(seedWeek())!;
+      TestBed.inject(ShoppingListService).addRecipe(recipe);
+      await visit('/shopping-list');
+      expect(page().querySelector('app-added-recipes section')).not.toBeNull();
+      await expectNoViolations(page());
+    });
+
+    it('recipes, choosing which ingredients to add to the shopping list', async () => {
+      seedWeek();
+      await visit('/recipes');
+      page().querySelector<HTMLButtonElement>('.card-action')!.click();
+      await fixture.whenStable();
+      const dialog = page().querySelector<HTMLDialogElement>('dialog.ingredients-sheet')!;
+      expect(dialog.open).toBe(true);
+      await expectNoViolations(page());
+    });
+
     it('shopping list, with amounts rounded up to buy', async () => {
       const recipe = TestBed.inject(RecipeStore).add({
         name: 'Banana bread',

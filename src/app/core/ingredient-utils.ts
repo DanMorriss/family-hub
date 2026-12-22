@@ -73,6 +73,11 @@ function toBase(quantity: number, unit: Unit | null): number {
   return quantity * ((unit && (WEIGHT[unit] ?? VOLUME[unit])) || 1);
 }
 
+/** The id of the shopping list item an ingredient goes in, when it's on its own. */
+export function ingredientId(ingredient: Ingredient): string {
+  return `${normalizeName(ingredient.name)}|${dimensionOf(ingredient)}`;
+}
+
 export interface Contribution {
   ingredient: Ingredient;
   /** Planned servings ÷ recipe servings. */
@@ -81,18 +86,20 @@ export interface Contribution {
 }
 
 /** An ingredient on the shopping list: every recipe's need for it, added together. */
-export interface AggregatedItem extends Ingredient {
+export interface AggregatedItem<C extends Contribution = Contribution> extends Ingredient {
   id: string;
   /** The recipes it's for. */
   sources: string[];
+  /** What was added together to make it. */
+  from: C[];
 }
 
-interface Bucket {
+interface Bucket<C> {
   base: number;
   units: Set<Unit | null>;
   names: string[];
   aisle: Aisle;
-  sources: Set<string>;
+  from: C[];
 }
 
 /**
@@ -100,21 +107,24 @@ interface Bucket {
  * Same ingredient + compatible units are summed (g with kg, tsp with ml, …).
  * Weight and volume can't be converted without knowing density, so they stay separate lines.
  */
-export function aggregateIngredients(contributions: Contribution[]): AggregatedItem[] {
-  const byName = new Map<string, Map<Dimension, Bucket>>();
+export function aggregateIngredients<C extends Contribution>(
+  contributions: C[],
+): AggregatedItem<C>[] {
+  const byName = new Map<string, Map<Dimension, Bucket<C>>>();
 
-  for (const { ingredient, scale, source } of contributions) {
+  for (const contribution of contributions) {
+    const { ingredient, scale } = contribution;
     if (!ingredient.name.trim()) continue;
     const key = normalizeName(ingredient.name);
     const dim = dimensionOf(ingredient);
-    const dims = byName.get(key) ?? new Map<Dimension, Bucket>();
+    const dims = byName.get(key) ?? new Map<Dimension, Bucket<C>>();
     byName.set(key, dims);
-    const bucket = dims.get(dim) ?? {
+    const bucket: Bucket<C> = dims.get(dim) ?? {
       base: 0,
       units: new Set(),
       names: [],
       aisle: ingredient.aisle,
-      sources: new Set(),
+      from: [],
     };
     dims.set(dim, bucket);
 
@@ -123,18 +133,18 @@ export function aggregateIngredients(contributions: Contribution[]): AggregatedI
     }
     bucket.units.add(ingredient.unit);
     bucket.names.push(cleanName(ingredient.name));
-    bucket.sources.add(source);
+    bucket.from.push(contribution);
     if (bucket.aisle === 'other') bucket.aisle = ingredient.aisle;
   }
 
-  const items: AggregatedItem[] = [];
+  const items: AggregatedItem<C>[] = [];
   for (const [key, dims] of byName) {
     // "Salt to taste" adds nothing once another recipe already needs a measured amount of salt.
     if (dims.size > 1 && dims.has('none')) {
       const none = dims.get('none')!;
       dims.delete('none');
       const first = dims.values().next().value!;
-      none.sources.forEach((s) => first.sources.add(s));
+      first.from.push(...none.from);
     }
     for (const [dim, bucket] of dims) {
       const { quantity, unit } = displayAmount(dim, bucket);
@@ -144,7 +154,8 @@ export function aggregateIngredients(contributions: Contribution[]): AggregatedI
         quantity,
         unit,
         aisle: bucket.aisle,
-        sources: [...bucket.sources],
+        sources: [...new Set(bucket.from.map((c) => c.source))],
+        from: bucket.from,
       });
     }
   }
@@ -153,7 +164,7 @@ export function aggregateIngredients(contributions: Contribution[]): AggregatedI
 
 function displayAmount(
   dim: Dimension,
-  bucket: Bucket,
+  bucket: Bucket<unknown>,
 ): { quantity: number | null; unit: Unit | null } {
   if (dim === 'none') return { quantity: null, unit: null };
   if (dim.startsWith('count:')) {

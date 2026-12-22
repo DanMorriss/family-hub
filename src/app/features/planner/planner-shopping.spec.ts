@@ -114,6 +114,17 @@ describe('Planner, adding ingredients to the shopping list', () => {
     );
   });
 
+  it('does not offer it for a meal of a week gone by, which the list leaves out', async () => {
+    plan.previousWeek();
+    const [monday] = plan.days();
+    plan.addDish(monday, 'dinner', plan.dishes(today, 'dinner')[0].recipeId, 2);
+    await settle();
+    el(`#slot-meal-${monday}-dinner`)!.click();
+    await settle();
+    expect(open('dialog.meal-sheet')).toBe(true);
+    expect(el('.meal-sheet-list')).toBeNull();
+  });
+
   it('changes them or takes them off from the sheet, focus moving to the button left', async () => {
     plan.chooseIngredients(plan.dishes(today, 'dinner')[0].id, [], 3, ['stock']);
     await settle();

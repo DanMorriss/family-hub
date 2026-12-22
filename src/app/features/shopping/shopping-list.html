@@ -1,22 +1,19 @@
 <div class="page-header">
   <div>
     <h1>Shopping list</h1>
-    <p class="subtitle">For the week of {{ plan.weekStart() | date: 'EEEE d MMMM' }}</p>
+    <p class="subtitle">Everything you've added, for every week.</p>
   </div>
-  <app-week-nav />
 </div>
 
 <p class="visually-hidden" aria-live="polite">{{ spoken() }}</p>
 
 @if (list.items().length === 0) {
   <div class="empty-state">
-    @if (plan.mealsForWeek().length) {
-      <p>Nothing on the list yet. Open a meal on the planner to add its ingredients.</p>
+    <p>Nothing on the list. Add ingredients from a meal on the planner, or from a recipe.</p>
+    <div class="actions empty-actions">
       <a class="button primary" routerLink="/planner">Go to the planner</a>
-    } @else {
-      <p>Nothing to buy for this week yet.</p>
-      <a class="button primary" routerLink="/planner">Plan some meals</a>
-    }
+      <a class="button" routerLink="/recipes">Go to recipes</a>
+    </div>
   </div>
 } @else {
   <div class="list-toolbar no-print">
@@ -33,12 +30,7 @@
       >
         Remove ticked items
       </button>
-      <button
-        type="button"
-        class="button"
-        (click)="uncheckAll()"
-        [disabled]="list.checkedCount() === 0"
-      >
+      <button type="button" class="button" (click)="uncheckAll()" [disabled]="!list.canUntick()">
         Untick all
       </button>
     </div>
@@ -136,6 +128,8 @@
     }
   </div>
 }
+
+<app-added-recipes class="no-print" />
 
 <section class="panel add-extra no-print" aria-labelledby="add-extra-heading">
   <h2 id="add-extra-heading">Add something else</h2>

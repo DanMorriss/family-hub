@@ -109,14 +109,37 @@ export interface DayNote {
   text: string;
 }
 
+/** Something added to the shopping list by hand. */
 export interface ManualItem {
   id: string;
+  /** The Monday of the week it was added in. */
   weekStart: string;
   name: string;
   aisle: Aisle;
   /** How many, if given ("2 tins tomatoes"); missing from items saved before amounts. */
   quantity?: number | null;
   unit?: Unit | null;
+}
+
+/**
+ * A recipe added to the shopping list without planning it. It keeps its own copy of the
+ * ingredients chosen, so editing the recipe later doesn't bring back what's been bought.
+ */
+export interface AddedRecipe extends ManualItem {
+  servings: number;
+  ingredients: Ingredient[];
+  /** As a planned recipe's. */
+  notAdded?: string[];
+}
+
+/** Part of what a recipe needs: from so many servings up to so many. */
+export interface TickRange {
+  /** Which planned or added recipe's ingredient, or the id of an extra. */
+  key: string;
+  from: number;
+  to: number;
+  /** What a tick from when the list was split by week would be under. */
+  weekItem: [week: string, itemId: string];
 }
 
 export interface ShoppingItem {
@@ -131,6 +154,10 @@ export interface ShoppingItem {
   sources: string[];
   checked: boolean;
   manual: boolean;
+  /** What ticking it buys, of each recipe that needs it. */
+  ranges: TickRange[];
+  /** What was ticked before, of the same item, and isn't shown while this is. */
+  earlier: TickRange[];
 }
 
 /** The longest a category's or a family member's name can be. */

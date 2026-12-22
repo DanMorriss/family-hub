@@ -6,6 +6,10 @@
   margin-bottom: 0.5rem;
 }
 
+.empty-actions {
+  justify-content: center;
+}
+
 .progress {
   margin: 0 auto 0 0;
 }
@@ -176,8 +180,7 @@
 }
 
 @media print {
-  .no-print,
-  app-week-nav {
+  .no-print {
     display: none !important;
   }
 

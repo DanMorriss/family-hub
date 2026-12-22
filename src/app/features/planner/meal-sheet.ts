@@ -88,7 +88,7 @@ interface Shown extends DishTarget {
             </button>
           </div>
           <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
-          @if (t.recipe) {
+          @if (t.recipe && t.date >= plan.thisWeek) {
             <div class="meal-sheet-list">
               @if (onList()) {
                 <p class="meal-sheet-on-list">
@@ -134,7 +134,7 @@ export class MealSheet {
   readonly remove = output<void>();
   readonly closed = output<void>();
 
-  private readonly plan = inject(MealPlanStore);
+  protected readonly plan = inject(MealPlanStore);
   private readonly recipes = inject(RecipeStore);
   private readonly sheet = viewChild.required(Sheet);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

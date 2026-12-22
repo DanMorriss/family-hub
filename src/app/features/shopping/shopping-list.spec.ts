@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { RecipeStore } from '../../core/recipe-store';
 import { ShoppingListService } from '../../core/shopping-list.service';
 import { UndoService } from '../../shared/undo';
 import {
@@ -79,6 +80,39 @@ describe('Shopping list', () => {
       expect(rows()).toEqual(['Apples', 'Bananas', 'Carrots']);
       expect(document.activeElement).toBe(apples);
       expect(apples.checked).toBe(false);
+    });
+
+    it('puts focus on the heading when an unticked row joins another', async () => {
+      // The heading is looked for in <main>, which is the app shell's
+      const main = document.createElement('main');
+      page().replaceWith(main);
+      main.append(page());
+      onTestFinished(() => main.remove());
+      const recipes = TestBed.inject(RecipeStore);
+      const salt = (quantity: number | null) =>
+        recipes.add({
+          name: 'Salty',
+          servings: 1,
+          steps: [],
+          ingredients: [
+            { name: 'salt', quantity, unit: quantity === null ? null : 'g', aisle: 'pantry' },
+          ],
+        });
+      list.addRecipe(salt(null));
+      await settle();
+      checkbox('salt').click();
+      await settle();
+      list.addRecipe(salt(200));
+      await settle();
+      const ticked = page().querySelector<HTMLInputElement>('.checklist .checked input')!;
+      ticked.focus();
+      ticked.click();
+      await settle();
+      expect(rows().filter((name) => name === 'salt')).toHaveLength(1);
+      expect(document.activeElement?.tagName).toBe('H1');
+      expect(page().querySelector('[aria-live]')?.textContent).toContain(
+        'salt is back on the list',
+      );
     });
 
     it('moves everything back with Untick all', async () => {
