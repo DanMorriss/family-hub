@@ -26,7 +26,7 @@ import { Sheet } from '../../shared/sheet';
       <div class="sheet-grabber" aria-hidden="true"></div>
       <div class="picker-body">
         <h2 id="aisle-picker-title">Which aisle is {{ shown()?.name }} in?</h2>
-        <p id="aisle-picker-hint" class="muted">It'll be there every week.</p>
+        <p id="aisle-picker-hint" class="muted">It'll be there every time.</p>
         <ul class="picker-list">
           @for (aisle of aisles; track aisle) {
             <li>

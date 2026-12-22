@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { MealPlanStore } from '../../core/meal-plan-store';
 import { RecipeStore } from '../../core/recipe-store';
 import { ShoppingListService } from '../../core/shopping-list.service';
+import { closingSheet } from '../../testing/sheets';
 import { Planner } from './planner';
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -64,10 +65,9 @@ describe('Planner, adding ingredients to the shopping list', () => {
     await fixture.whenStable();
   }
 
-  /** Waits for one sheet to close and the next to open. */
-  async function handOver(): Promise<void> {
-    await settle();
-    await wait(50);
+  /** Presses a button that closes a sheet, and waits for it to close and the next to open. */
+  async function handOver(press: HTMLElement): Promise<void> {
+    await closingSheet(fixture.nativeElement, () => press.click());
     await settle();
   }
 
@@ -81,8 +81,7 @@ describe('Planner, adding ingredients to the shopping list', () => {
 
   it('asks about each ingredient already on the list before adding to it', async () => {
     const soup = await openSoup();
-    button('.meal-sheet', 'Add ingredients to the shopping list')!.click();
-    await handOver();
+    await handOver(button('.meal-sheet', 'Add ingredients to the shopping list')!);
     expect(open('dialog.meal-sheet')).toBe(false);
     expect(open('dialog.ingredients-sheet')).toBe(true);
 
@@ -103,8 +102,7 @@ describe('Planner, adding ingredients to the shopping list', () => {
       (b) => (b as HTMLButtonElement).type === 'submit',
     )!;
     expect(add.textContent?.trim()).toBe('Add 2 items');
-    add.click();
-    await handOver();
+    await handOver(add);
     expect(onList()).toEqual(expect.arrayContaining(['Carrots 3', 'Leeks 3', 'stock']));
     expect(onList()).not.toContain('Stock 500');
     expect(plan.dishes(today, 'dinner')[0]).toMatchObject({ leftOut: [], notAdded: ['stock'] });
@@ -114,6 +112,17 @@ describe('Planner, adding ingredients to the shopping list', () => {
     );
   });
 
+  it('does not offer it for a meal of a week gone by, which the list leaves out', async () => {
+    plan.previousWeek();
+    const [monday] = plan.days();
+    plan.addDish(monday, 'dinner', plan.dishes(today, 'dinner')[0].recipeId, 2);
+    await settle();
+    el(`#slot-meal-${monday}-dinner`)!.click();
+    await settle();
+    expect(open('dialog.meal-sheet')).toBe(true);
+    expect(el('.meal-sheet-list')).toBeNull();
+  });
+
   it('changes them or takes them off from the sheet, focus moving to the button left', async () => {
     plan.chooseIngredients(plan.dishes(today, 'dinner')[0].id, [], 3, ['stock']);
     await settle();
@@ -121,12 +130,10 @@ describe('Planner, adding ingredients to the shopping list', () => {
     expect(el('.meal-sheet-on-list')!.textContent).toContain('on the shopping list');
 
     // Opened again, it shows what was chosen: Leeks added to, Stock left off
-    button('.meal-sheet', 'Change ingredients')!.click();
-    await handOver();
+    await handOver(button('.meal-sheet', 'Change ingredients')!);
     expect(choice('Leeks').checked).toBe(true);
     expect(choice('Stock').checked).toBe(false);
-    button('dialog.ingredients-sheet', 'Cancel')!.click();
-    await handOver();
+    await handOver(button('dialog.ingredients-sheet', 'Cancel')!);
 
     await openSoup();
     button('.meal-sheet', 'Take off the list')!.click();

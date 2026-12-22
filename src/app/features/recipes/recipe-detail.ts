@@ -1,14 +1,15 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MealPlanStore } from '../../core/meal-plan-store';
 import { Dish, Recipe } from '../../core/models';
 import { RecipeStore } from '../../core/recipe-store';
 import { IngredientItems } from './ingredient-items';
+import { IngredientsSheet } from '../../shared/ingredients-sheet';
 import { UndoService } from '../../shared/undo';
 
 @Component({
   selector: 'app-recipe-detail',
-  imports: [RouterLink, IngredientItems],
+  imports: [RouterLink, IngredientItems, IngredientsSheet],
   template: `
     @if (recipe(); as r) {
       <p>
@@ -30,6 +31,11 @@ import { UndoService } from '../../shared/undo';
         <div class="actions">
           @if (r.steps.length) {
             <a class="button primary" [routerLink]="['/recipes', r.id, 'cook']">Cook</a>
+          }
+          @if (r.ingredients.length) {
+            <button type="button" class="button" (click)="adding.set(r.id)">
+              Add to shopping list<span class="visually-hidden">: {{ r.name }}</span>
+            </button>
           }
           <a class="button" [routerLink]="['/recipes', r.id, 'edit']">Edit</a>
         </div>
@@ -57,6 +63,7 @@ import { UndoService } from '../../shared/undo';
       <div class="recipe-footer">
         <button type="button" class="button danger" (click)="delete(r)">Delete recipe</button>
       </div>
+      <app-ingredients-sheet [target]="adding()" (closed)="adding.set(null)" />
     } @else {
       <h1>Recipe not found</h1>
       <p>It may have been deleted. <a routerLink="/recipes">Back to recipes</a></p>
@@ -66,6 +73,8 @@ import { UndoService } from '../../shared/undo';
 export class RecipeDetail {
   readonly id = input.required<string>();
 
+  /** Set while its ingredients are being added to the shopping list. */
+  protected readonly adding = signal<string | null>(null);
   private readonly store = inject(RecipeStore);
   private readonly plan = inject(MealPlanStore);
   private readonly router = inject(Router);

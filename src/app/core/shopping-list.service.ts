@@ -1,42 +1,30 @@
 import { Service, computed, inject } from '@angular/core';
 import { AisleMemory } from './aisle-memory';
 import { buyAmount } from './buy-amount';
-import { Contribution, aggregateIngredients, normalizeName } from './ingredient-utils';
+import { aggregateIngredients, normalizeName } from './ingredient-utils';
 import { parseIngredientLine } from './ingredient-parser';
 import { LocalRecords } from './local-records';
 import { MealPlanStore } from './meal-plan-store';
 import {
   AISLES,
   AISLE_LABELS,
+  AddedRecipe,
   Aisle,
   ManualItem,
+  Recipe,
   ShoppingItem,
   Unit,
-  onShoppingList,
 } from './models';
-import { RecipeStore } from './recipe-store';
+import { ListedNeed, ShoppingNeeds, isAddedRecipe } from './shopping-needs';
+import { ShoppingTicks } from './shopping-ticks';
 import { StorageService } from './storage.service';
-
-/**
- * A ticked item, or with removed, one from a recipe taken off the week's list. Each is its own
- * record, so two people ticking at once don't undo each other. (An older version of the app
- * shows a removed item as ticked.)
- */
-interface Tick {
-  week: string;
-  itemId: string;
-  removed?: boolean;
-}
 
 /** Items just removed, to put back. */
 export interface RemovedItems {
-  week: string;
   extras: ManualItem[];
-  /** Recipe items, with whether each was ticked. */
-  fromRecipes: { id: string; checked: boolean }[];
+  /** The marks that keep the rest off (ShoppingTicks.remove()). */
+  marks: string[];
 }
-
-const tickKey = (week: string, itemId: string) => `${week}|${itemId}`;
 
 /** A number first, then a space or a metric unit stuck to it ("500g"), but not "7up". */
 const AMOUNT_FIRST = /^\s*[\d½⅓⅔¼¾⅛][\d.,/½⅓⅔¼¾⅛]*(?:\s|(?:g|kg|ml|l)\b)/i;
@@ -55,34 +43,28 @@ function readItem(text: string): { name: string; quantity: number | null; unit: 
     : { name: text.trim(), quantity: null, unit: null };
 }
 
+/**
+ * One shopping list for everything to buy: ingredients added from meals planned for this week
+ * or later, from recipes on their own, and extras. What's ticked stays, at the bottom of its
+ * aisle, until the week it was ticked in is over.
+ */
 @Service()
 export class ShoppingListService {
   private readonly plan = inject(MealPlanStore);
-  private readonly recipes = inject(RecipeStore);
-  private readonly local = inject(LocalRecords);
+  private readonly needs = inject(ShoppingNeeds);
+  private readonly ticks = inject(ShoppingTicks);
   private readonly memory = inject(AisleMemory);
 
-  private readonly ticks = this.local.collection<Tick>('tick');
-  private readonly extras = this.local.collection<ManualItem>('extra');
-
-  private readonly thisWeeks = computed(() => {
-    const week = this.plan.weekStart();
-    return this.ticks.items().filter((t) => t.week === week);
-  });
-  private readonly tickedThisWeek = computed(
-    () => new Set(this.thisWeeks().flatMap((t) => (t.removed ? [] : [t.itemId]))),
-  );
-  private readonly removedThisWeek = computed(
-    () => new Set(this.thisWeeks().flatMap((t) => (t.removed ? [t.itemId] : []))),
-  );
+  /** Extras, and added recipes: an older version of the app shows those as an extra, by name. */
+  private readonly extras = inject(LocalRecords).collection<ManualItem>('extra');
 
   readonly items = computed<ShoppingItem[]>(() => this.listWithout(null));
 
   /**
    * What's on the list already besides a planned recipe's ingredients, by `normalizeName`: what
-   * adding that recipe's would add to.
+   * adding that recipe's would add to. With null, everything on it.
    */
-  onListBesides(dishId: string): Map<string, ShoppingItem[]> {
+  onListBesides(dishId: string | null): Map<string, ShoppingItem[]> {
     const byName = new Map<string, ShoppingItem[]>();
     for (const item of this.listWithout(dishId)) {
       const key = normalizeName(item.name);
@@ -91,63 +73,67 @@ export class ShoppingListService {
     return byName;
   }
 
-  /** This week's list, leaving out one planned recipe's ingredients, or none. */
+  /** The list, leaving out one planned recipe's ingredients, or none. */
   private listWithout(dishId: string | null): ShoppingItem[] {
-    const week = this.plan.weekStart();
-    const ticked = this.tickedThisWeek();
-    const removed = this.removedThisWeek();
-
-    const contributions: Contribution[] = [];
-    /** Not added to the same from elsewhere: only if nothing else has it. */
-    const ifNone: Contribution[] = [];
-    for (const meal of this.plan.mealsForWeek()) {
-      const recipe = this.recipes.byId(meal.recipeId);
-      if (!recipe || !onShoppingList(meal) || meal.id === dishId) continue;
-      const leftOut = new Set(meal.leftOut);
-      const notAdded = new Set(meal.notAdded);
-      for (const ingredient of recipe.ingredients) {
-        const key = normalizeName(ingredient.name);
-        if (leftOut.has(key)) continue;
-        const scale = meal.servings / recipe.servings;
-        (notAdded.has(key) ? ifNone : contributions).push({
-          ingredient,
-          scale,
-          source: recipe.name,
-        });
-      }
-    }
-    const extras = this.extras.items().filter((m) => m.weekStart === week);
-    const there = new Set([
-      ...contributions.map((c) => normalizeName(c.ingredient.name)),
-      ...extras.map((m) => normalizeName(m.name)),
-    ]);
-    contributions.push(...ifNone.filter((c) => !there.has(normalizeName(c.ingredient.name))));
-
-    const fromRecipes = aggregateIngredients(contributions)
-      .filter((item) => !removed.has(item.id))
-      .map((item) => ({
-        ...item,
-        ...buyAmount(item.quantity, item.unit),
-        checked: ticked.has(item.id),
-        manual: false,
-      }));
-    const extraItems = extras.map((m) => ({
-      id: m.id,
-      name: m.name,
-      // As typed: not rounded up to buy, as a recipe's amounts are
-      quantity: m.quantity ?? null,
-      needed: null,
-      unit: m.unit ?? null,
-      aisle: m.aisle,
-      sources: [],
-      checked: ticked.has(m.id),
-      manual: true,
-    }));
+    const extras = this.extras.items().flatMap((m): ShoppingItem[] => {
+      const [portion] = isAddedRecipe(m) ? [] : this.ticks.portions(m.id, 1, [m.weekStart, m.id]);
+      if (!portion) return [];
+      return [
+        {
+          id: m.id,
+          name: m.name,
+          // As typed: not rounded up to buy, as a recipe's amounts are
+          quantity: m.quantity ?? null,
+          needed: null,
+          unit: m.unit ?? null,
+          aisle: m.aisle,
+          sources: [],
+          checked: portion.at !== null,
+          manual: true,
+          ranges: [portion.range],
+          earlier: [],
+        },
+      ];
+    });
     // Where someone in the household has put it, over what the recipe or the guess said
-    return [...fromRecipes, ...extraItems].map((item) => ({
+    return [...this.fromRecipes(this.needs.listed(dishId)), ...extras].map((item) => ({
       ...item,
       aisle: this.memory.aisleFor(item.name) ?? item.aisle,
     }));
+  }
+
+  /**
+   * Ingredients still to buy, added up across every week. Then the ticked ones, added up with
+   * what was ticked along with them, so a tick leaves its row as it was and unticking takes back
+   * only that. An earlier tick of something that's on the list again isn't shown.
+   */
+  private fromRecipes(needs: ListedNeed[]): ShoppingItem[] {
+    const batches = new Map<number, ListedNeed[]>();
+    // What's still to buy comes first, then the latest ticks
+    for (const need of needs) {
+      const at = need.at ?? Infinity;
+      batches.set(at, [...(batches.get(at) ?? []), need]);
+    }
+    const rows = new Map<string, ShoppingItem>();
+    for (const [at, batch] of [...batches].sort(([a], [b]) => b - a)) {
+      for (const { from, ...item } of aggregateIngredients(batch)) {
+        const ranges = from.map((need) => need.range);
+        const shown = rows.get(item.id);
+        if (shown) {
+          shown.earlier.push(...ranges);
+          continue;
+        }
+        rows.set(item.id, {
+          ...item,
+          ...buyAmount(item.quantity, item.unit),
+          checked: at !== Infinity,
+          manual: false,
+          ranges,
+          earlier: [],
+        });
+      }
+    }
+    return [...rows.values()].sort((a, b) => a.name.localeCompare(b.name));
   }
 
   /** Items by aisle, with what's ticked off sunk to the bottom, so what's left keeps shrinking. */
@@ -164,29 +150,44 @@ export class ShoppingListService {
 
   readonly checkedCount = computed(() => this.items().filter((i) => i.checked).length);
 
+  /** The recipes added on their own that something on the list is for. */
+  readonly addedRecipes = computed(() => {
+    const keys = this.items().flatMap((i) => i.ranges.map((r) => r.key));
+    return this.extras
+      .items()
+      .filter(isAddedRecipe)
+      .filter((r) => keys.some((key) => key.startsWith(`${r.id}|`)));
+  });
+
+  /** Everything ticked, with earlier ticks of what's on the list again, which aren't shown. */
+  private readonly ticked = computed(() =>
+    this.items().flatMap((i) => [...(i.checked ? i.ranges : []), ...i.earlier]),
+  );
+  readonly canUntick = computed(() => this.ticked().length > 0);
+
   constructor() {
-    this.migrateLegacy(inject(StorageService));
+    // Extras saved before sync, as one list
+    const manual = inject(StorageService).takeLegacy<ManualItem[]>('manual-items');
+    if (manual?.length) this.extras.apply(manual.map((m) => ({ id: m.id, data: m })));
   }
 
   toggle(itemId: string): void {
-    const week = this.plan.weekStart();
-    if (this.tickedThisWeek().has(itemId)) this.ticks.remove(tickKey(week, itemId));
-    else this.ticks.put(tickKey(week, itemId), { week, itemId });
+    const item = this.items().find((i) => i.id === itemId);
+    if (!item) return;
+    if (item.checked) this.ticks.untick(item.ranges);
+    else this.ticks.tick(item.id, item.ranges);
   }
 
   uncheckAll(): void {
-    const week = this.plan.weekStart();
-    this.ticks.apply(
-      [...this.tickedThisWeek()].map((itemId) => ({ id: tickKey(week, itemId), data: null })),
-    );
+    this.ticks.untick(this.ticked());
   }
 
-  /** Puts an item in another aisle, this week and from now on. */
+  /** Puts an item in another aisle, now and from now on. */
   moveToAisle(item: ShoppingItem, aisle: Aisle): void {
     this.memory.remember(item.name, aisle);
   }
 
-  /** Adds "milk", or "2 tins chopped tomatoes" with its amount, to this week's list. */
+  /** Adds "milk", or "2 tins chopped tomatoes" with its amount, to the list. */
   addManual(text: string, aisle: Aisle): void {
     const item = this.newExtra(text, aisle);
     this.rememberAisle(item.name, aisle);
@@ -195,7 +196,7 @@ export class ShoppingListService {
 
   /**
    * Changes an item's name and amount, from text such as "2 tins chopped tomatoes", returning
-   * its id, which changes for a recipe's item: that's taken off the week's list and an extra put
+   * its id, which changes for a recipe's item: that's taken off the list and an extra put
    * in its place, so it no longer follows the recipes. Either way it stays in its aisle, ticked
    * or not. `undo` puts it back as it was.
    */
@@ -208,20 +209,16 @@ export class ShoppingListService {
       this.extras.put(item.id, after);
       return { id: item.id, undo: () => this.extras.put(item.id, before) };
     }
-    const week = this.plan.weekStart();
     const extra = this.newExtra(text, item.aisle);
     this.rememberAisle(extra.name, item.aisle);
+    const removed = this.remove([item]);
     this.extras.put(extra.id, extra);
-    this.ticks.apply([
-      { id: tickKey(week, item.id), data: { week, itemId: item.id, removed: true } },
-      ...(item.checked ? [{ id: tickKey(week, extra.id), data: { week, itemId: extra.id } }] : []),
-    ]);
+    if (item.checked) this.toggle(extra.id);
     return {
       id: extra.id,
       undo: () => {
         this.extras.remove(extra.id);
-        if (item.checked) this.ticks.remove(tickKey(week, extra.id));
-        this.restore({ week, extras: [], fromRecipes: [{ id: item.id, checked: item.checked }] });
+        this.restore(removed);
       },
     };
   }
@@ -233,54 +230,53 @@ export class ShoppingListService {
   private newExtra(text: string, aisle: Aisle): ManualItem {
     return {
       id: `manual|${crypto.randomUUID()}`,
-      weekStart: this.plan.weekStart(),
+      weekStart: this.plan.thisWeek,
       ...readItem(text),
       aisle,
     };
   }
 
   /**
-   * Takes items off this week's list, giving back what's needed to put them back. An extra is
-   * deleted; a recipe's item stays off for the week, whatever its recipes need.
+   * Adds a recipe's ingredients without planning it, for the servings it's written for, but for
+   * those left out. Those in `notAdded` go on only if nothing else on the list has them.
+   */
+  addRecipe(recipe: Recipe, leftOut: string[] = [], notAdded: string[] = []): AddedRecipe {
+    const added: AddedRecipe = {
+      id: `recipe|${crypto.randomUUID()}`,
+      weekStart: this.plan.thisWeek,
+      name: recipe.name,
+      aisle: 'other',
+      servings: recipe.servings,
+      ingredients: recipe.ingredients.filter((i) => !leftOut.includes(normalizeName(i.name))),
+      notAdded,
+    };
+    this.extras.put(added.id, added);
+    return added;
+  }
+
+  removeRecipe(added: AddedRecipe): void {
+    this.extras.remove(added.id);
+  }
+
+  /**
+   * Takes items off the list, giving back what's needed to put them back. An extra still
+   * to buy is deleted. Anything else is marked, so a recipe's item stays off unless something
+   * needs more of it later, and an extra that's been bought still counts as having been.
    */
   remove(items: ShoppingItem[]): RemovedItems {
-    const week = this.plan.weekStart();
-    const extras = items.flatMap((i) => (i.manual ? (this.extras.get(i.id) ?? []) : []));
-    const fromRecipes = items
-      .filter((i) => !i.manual)
-      .map((i) => ({ id: i.id, checked: i.checked }));
+    const extras = items.flatMap((i) =>
+      i.manual && !i.checked ? (this.extras.get(i.id) ?? []) : [],
+    );
     this.extras.apply(extras.map((m) => ({ id: m.id, data: null })));
-    this.ticks.apply(
-      fromRecipes.map(({ id }) => ({
-        id: tickKey(week, id),
-        data: { week, itemId: id, removed: true },
-      })),
-    );
-    return { week, extras, fromRecipes };
+    const marks = items
+      .filter((i) => !i.manual || i.checked)
+      .map((i) => this.ticks.remove(i.id, [...i.earlier, ...i.ranges]));
+    return { extras, marks };
   }
 
-  /** Puts removed items back as they were, ticked or not. */
-  restore({ week, extras, fromRecipes }: RemovedItems): void {
+  /** Puts removed items, or an added recipe, back as they were, ticked or not. */
+  restore({ extras, marks }: RemovedItems): void {
     this.extras.apply(extras.map((m) => ({ id: m.id, data: m })));
-    this.ticks.apply(
-      fromRecipes.map(({ id, checked }) => ({
-        id: tickKey(week, id),
-        data: checked ? { week, itemId: id } : null,
-      })),
-    );
-  }
-
-  /** Ticks and extras saved before sync, as a list per week and one list. */
-  private migrateLegacy(storage: StorageService): void {
-    const checked = storage.takeLegacy<Record<string, string[]>>('checked');
-    if (checked) {
-      this.ticks.apply(
-        Object.entries(checked).flatMap(([week, ids]) =>
-          ids.map((itemId) => ({ id: tickKey(week, itemId), data: { week, itemId } })),
-        ),
-      );
-    }
-    const manual = storage.takeLegacy<ManualItem[]>('manual-items');
-    if (manual?.length) this.extras.apply(manual.map((m) => ({ id: m.id, data: m })));
+    this.ticks.restore(marks);
   }
 }

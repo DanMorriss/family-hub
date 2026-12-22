@@ -19,7 +19,7 @@ import { PageSwipe } from '../../shared/page-swipe';
 import { WeekNav } from '../../shared/week-nav';
 import { liveMessage } from '../../shared/live-message';
 import { DayTabs } from './day-tabs';
-import { ChosenIngredients, IngredientsSheet } from './ingredients-sheet';
+import { ChosenIngredients, IngredientsSheet } from '../../shared/ingredients-sheet';
 import { MealSheet } from './meal-sheet';
 import { NoteSheet } from './note-sheet';
 import { DishTarget, RecipePicker, SlotTarget } from './recipe-picker';

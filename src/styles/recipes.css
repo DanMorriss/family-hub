@@ -31,13 +31,19 @@
 }
 
 /* The card's link covers the whole card, so a tap anywhere on it opens the recipe. It stays the
-   only thing to tab to or for a screen reader to read as a link. Anything clickable added to a
-   card later needs position: relative and z-index: 1 to sit above it. */
+   only link on it. Anything else clickable on a card (.card-action) sits above it. */
 .card-title a::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
+}
+
+.card-action {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  margin-top: 0.75rem;
 }
 
 .card:has(.card-title a:focus-visible) {
@@ -49,7 +55,7 @@
   outline: none;
 }
 
-.card:has(.card-title a):active {
+.card:has(.card-title a):active:not(:has(button:active)) {
   transform: scale(0.98);
   background: var(--primary-soft);
 }
@@ -61,7 +67,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card:has(.card-title a):active {
+  .card:has(.card-title a):active:not(:has(button:active)) {
     transform: none;
   }
 }

@@ -1,8 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { AisleMemory } from './aisle-memory';
+import { addDays } from './date-utils';
 import { normalizeName } from './ingredient-utils';
 import { LocalRecords } from './local-records';
 import { MealPlanStore } from './meal-plan-store';
+import { Recipe } from './models';
 import { RecipeStore } from './recipe-store';
 import { ShoppingListService } from './shopping-list.service';
 
@@ -40,7 +42,7 @@ describe('ShoppingListService', () => {
     expect(list.items()).toEqual([]);
   });
 
-  it('removes recipe items and extras alike for the week, and puts them back as they were', () => {
+  it('removes recipe items and extras alike, and puts them back as they were', () => {
     const soup = recipes.add({
       name: 'Soup',
       servings: 2,
@@ -58,10 +60,6 @@ describe('ShoppingListService', () => {
     const removed = list.remove([item('leeks'), item('Milk')]);
     expect(list.items().map((i) => i.name)).toEqual(['stock']);
     expect(list.checkedCount()).toBe(0);
-    plan.nextWeek();
-    planOnList(plan.days()[0], 'dinner', soup.id, 2);
-    expect(list.items().map((i) => i.name)).toContain('leeks');
-    plan.previousWeek();
 
     list.restore(removed);
     expect(list.items().map((i) => `${i.name} ${i.checked}`)).toEqual(
@@ -228,7 +226,7 @@ describe('ShoppingListService', () => {
     expect(listed()).toEqual(['Stock 1', 'leek null']);
   });
 
-  it('combines ingredients from this week only, scaled by servings', () => {
+  it('combines ingredients, scaled by servings', () => {
     const pasta = recipes.add({
       name: 'Pasta',
       servings: 2,
@@ -241,23 +239,276 @@ describe('ShoppingListService', () => {
     const [monday, tuesday] = plan.days();
     planOnList(monday, 'dinner', pasta.id, 2);
     planOnList(tuesday, 'dinner', pasta.id, 4);
-    planOnList('2000-01-01', 'dinner', pasta.id, 2); // another week
+    planOnList('2000-01-01', 'dinner', pasta.id, 2); // long gone
 
     const spaghetti = list.items().find((i) => i.name === 'spaghetti');
     expect(spaghetti?.quantity).toBe(600);
     expect(list.groups().map((g) => g.label)).toEqual(['Fruit & veg', 'Cupboard']);
   });
 
-  it('remembers ticked items and keeps them per week', () => {
-    list.addManual('Bin bags', 'household');
-    const id = list.items()[0].id;
-    list.toggle(id);
-    expect(list.checkedCount()).toBe(1);
+  describe('one list for every week', () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    let now: number;
+    let soup: Recipe;
+    const leeks = () => list.items().filter((i) => i.name.startsWith('leek'));
 
-    plan.nextWeek();
-    expect(list.items()).toEqual([]);
-    plan.previousWeek();
-    expect(list.items()[0].checked).toBe(true);
+    beforeEach(() => {
+      now = Date.now();
+      vi.spyOn(Date, 'now').mockImplementation(() => now);
+      soup = recipes.add({
+        name: 'Soup',
+        servings: 2,
+        steps: [],
+        ingredients: [{ name: 'leeks', quantity: 2, unit: null, aisle: 'produce' }],
+      });
+    });
+
+    afterEach(() => vi.restoreAllMocks());
+
+    const planned = (weeks: number) => addDays(plan.thisWeek, weeks * 7);
+
+    it('adds up this week and later ones, whichever week the plan shows', () => {
+      planOnList(planned(0), 'dinner', soup.id, 2);
+      planOnList(planned(1), 'dinner', soup.id, 4);
+      planOnList(planned(-1), 'dinner', soup.id, 2);
+      expect(leeks()).toMatchObject([{ quantity: 6, sources: ['Soup'] }]);
+      plan.nextWeek();
+      expect(leeks()).toMatchObject([{ quantity: 6 }]);
+    });
+
+    it('lists only what is left once another week needs something already bought', () => {
+      planOnList(planned(0), 'dinner', soup.id, 2);
+      list.toggle(leeks()[0].id);
+      expect(leeks()).toMatchObject([{ quantity: 2, checked: true }]);
+
+      now += 1000;
+      planOnList(planned(1), 'dinner', soup.id, 4);
+      expect(leeks()).toMatchObject([{ quantity: 4, checked: false }]);
+
+      // Ticking keeps the row as it was, and unticking brings back only that
+      list.toggle(leeks()[0].id);
+      expect(leeks()).toMatchObject([{ quantity: 4, checked: true }]);
+      list.toggle(leeks()[0].id);
+      expect(leeks()).toMatchObject([{ quantity: 4, checked: false }]);
+    });
+
+    it('ticks only the row ticked, with a to-taste need about', () => {
+      const add = (weeks: number, quantity: number | null, unit: 'tbsp' | 'g' | null) => {
+        const ingredients = [{ name: 'butter', quantity, unit, aisle: 'dairy-eggs' as const }];
+        const recipe = recipes.add({ name: `${unit}`, servings: 2, steps: [], ingredients });
+        planOnList(planned(weeks), 'dinner', recipe.id, 2);
+      };
+      add(0, 2, 'tbsp');
+      add(1, 250, 'g');
+      add(1, null, null);
+      const row = (unit: string) => list.items().find((i) => i.unit === unit)!;
+      list.toggle(row('tbsp').id);
+      expect(row('tbsp').checked).toBe(true);
+      expect(row('g').checked).toBe(false);
+      list.toggle(row('g').id);
+      list.toggle(row('tbsp').id);
+      expect(row('g').checked).toBe(true);
+    });
+
+    it('lists what is planned after ticking ahead, once that week comes', () => {
+      planOnList(planned(1), 'dinner', soup.id, 2);
+      const { id } = plan.dishes(planned(1), 'dinner')[0];
+      now -= 8 * DAY;
+      list.toggle(leeks()[0].id);
+      now += 8 * DAY;
+      expect(leeks()).toEqual([]);
+
+      planOnList(planned(1), 'lunch', soup.id, 4);
+      expect(leeks()).toMatchObject([{ quantity: 4, checked: false }]);
+      // More servings of the one already bought: only the extra
+      plan.setServings(id, 3);
+      expect(leeks()).toMatchObject([{ quantity: 5, checked: false }]);
+    });
+
+    it('unticks everything, with an older tick behind something on the list again', () => {
+      planOnList(planned(0), 'dinner', soup.id, 2);
+      list.toggle(leeks()[0].id);
+      now += 1000;
+      planOnList(planned(1), 'dinner', soup.id, 4);
+      expect(list.checkedCount()).toBe(0);
+      expect(list.canUntick()).toBe(true);
+      list.uncheckAll();
+      expect(leeks()).toMatchObject([{ quantity: 6, checked: false }]);
+      expect(list.canUntick()).toBe(false);
+    });
+
+    it('honours an added recipe ticked as one extra by an older version', () => {
+      const { id, weekStart } = list.addRecipe(soup);
+      TestBed.inject(LocalRecords)
+        .collection('tick')
+        .put(`${weekStart}|${id}`, { week: weekStart, itemId: id });
+      expect(leeks()).toMatchObject([{ checked: true }]);
+    });
+
+    it('honours ticks saved when the list was split by week', () => {
+      planOnList(planned(0), 'dinner', soup.id, 2);
+      const itemId = leeks()[0].id;
+      TestBed.inject(LocalRecords)
+        .collection('tick')
+        .put(`${plan.thisWeek}|${itemId}`, { week: plan.thisWeek, itemId });
+      expect(leeks()).toMatchObject([{ checked: true }]);
+      list.toggle(itemId);
+      expect(leeks()).toMatchObject([{ checked: false }]);
+    });
+
+    it('carries over extras from earlier weeks until they are ticked', () => {
+      const extras = TestBed.inject(LocalRecords).collection('extra');
+      const weekStart = planned(-3);
+      extras.put('manual|1', { id: 'manual|1', weekStart, name: 'Bin bags', aisle: 'household' });
+      expect(list.items()).toMatchObject([{ name: 'Bin bags', checked: false }]);
+      // Still there to untick straight after, though it was added weeks ago
+      list.toggle('manual|1');
+      expect(list.items()).toMatchObject([{ name: 'Bin bags', checked: true }]);
+    });
+
+    it('drops what was ticked in an earlier week', () => {
+      list.addManual('Bin bags', 'household');
+      list.addRecipe(soup);
+      planOnList(planned(1), 'dinner', soup.id, 2);
+      now -= 8 * DAY;
+      list.items().forEach((i) => list.toggle(i.id));
+      expect(list.items()).toEqual([]);
+      expect(list.addedRecipes()).toEqual([]);
+    });
+
+    it('adds a recipe on its own, with what is planned, and takes it off again', () => {
+      planOnList(planned(0), 'dinner', soup.id, 2);
+      const added = list.addRecipe(soup);
+      expect(leeks()).toMatchObject([{ quantity: 4, manual: false }]);
+      expect(list.addedRecipes()).toEqual([added]);
+
+      list.removeRecipe(added);
+      expect(leeks()).toMatchObject([{ quantity: 2 }]);
+      expect(list.addedRecipes()).toEqual([]);
+      list.restore({ extras: [added], marks: [] });
+      expect(leeks()).toMatchObject([{ quantity: 4 }]);
+    });
+
+    it('keeps an added recipe as it was, whatever happens to the recipe', () => {
+      list.addRecipe(soup);
+      list.toggle(leeks()[0].id);
+      recipes.update({
+        ...soup,
+        ingredients: [{ name: 'baby leeks', quantity: 9, unit: null, aisle: 'produce' }],
+      });
+      expect(list.items()).toMatchObject([{ name: 'leeks', quantity: 2, checked: true }]);
+      recipes.remove(soup.id);
+      expect(list.items()).toHaveLength(1);
+    });
+
+    it('keeps a removed item off, whether ticked or not, until more is needed', () => {
+      planOnList(planned(0), 'dinner', soup.id, 2);
+      list.toggle(leeks()[0].id);
+      now += 1000;
+      planOnList(planned(1), 'dinner', soup.id, 4);
+      // The two ticked before go too, rather than showing in its place
+      const removed = list.remove(leeks());
+      expect(leeks()).toEqual([]);
+      now += 1000;
+      planOnList(planned(1), 'lunch', soup.id, 1);
+      expect(leeks()).toMatchObject([{ quantity: 1, checked: false }]);
+      list.restore(removed);
+      expect(leeks()).toMatchObject([{ quantity: 5, checked: false }]);
+    });
+
+    it('removes everything ticked before of a row, over several ticks', () => {
+      const id = plan.addDish(planned(0), 'dinner', soup.id, 2);
+      plan.setOnList([id], true);
+      list.toggle(leeks()[0].id);
+      now += 1000;
+      plan.setServings(id, 4);
+      list.toggle(leeks()[0].id);
+      now += 1000;
+      planOnList(planned(1), 'dinner', soup.id, 2);
+      list.remove(leeks());
+      expect(leeks()).toEqual([]);
+    });
+
+    describe('with an ingredient not added, as it was on the list already', () => {
+      const names = () => list.items().map((i) => i.name);
+      const addSoupBesides = () => {
+        const stew = { ...soup, name: 'Stew' };
+        stew.ingredients = ['leeks', 'beans'].map((name) => ({ ...soup.ingredients[0], name }));
+        list.addRecipe(stew, [], ['leek']);
+      };
+      const oldLeeks = (weeks: number) =>
+        TestBed.inject(LocalRecords)
+          .collection('extra')
+          .put('manual|1', {
+            id: 'manual|1',
+            weekStart: planned(weeks),
+            name: 'leeks',
+            aisle: 'produce',
+          });
+
+      it('leaves it off while the other is still to buy, however old', () => {
+        oldLeeks(-10);
+        addSoupBesides();
+        expect(names()).toEqual(['beans', 'leeks']);
+        expect(leeks()).toMatchObject([{ manual: true }]);
+      });
+
+      it('leaves it off once the other is bought and removed', () => {
+        list.addManual('leeks', 'produce');
+        addSoupBesides();
+        list.toggle(leeks()[0].id);
+        const removed = list.remove(leeks());
+        expect(names()).toEqual(['beans']);
+        list.restore(removed);
+        expect(leeks()).toMatchObject([{ manual: true, checked: true }]);
+      });
+
+      it('does not bring it back weeks later', () => {
+        const extras = TestBed.inject(LocalRecords).collection<object>('extra');
+        oldLeeks(-6);
+        now -= 40 * DAY;
+        list.toggle('manual|1');
+        now += 40 * DAY;
+        addSoupBesides();
+        for (const [id, data] of extras.entries()) {
+          extras.put(id, { ...data, weekStart: planned(-6) });
+        }
+        expect(names()).toEqual(['beans']);
+      });
+    });
+
+    it('honours an item removed when the list was split by week', () => {
+      planOnList(planned(0), 'dinner', soup.id, 2);
+      const itemId = leeks()[0].id;
+      const week = plan.thisWeek;
+      TestBed.inject(LocalRecords)
+        .collection('tick')
+        .put(`${week}|${itemId}`, { week, itemId, removed: true });
+      expect(leeks()).toEqual([]);
+    });
+
+    it('does not bring back what was not added, once the week it was bought for is over', () => {
+      planOnList(planned(-1), 'dinner', soup.id, 2);
+      const dinner = plan.addDish(planned(0), 'dinner', soup.id, 2);
+      plan.chooseIngredients(dinner, [], 1, ['leek']);
+      expect(leeks()).toEqual([]);
+      plan.setOnList([plan.dishes(planned(-1), 'dinner')[0].id], false);
+      expect(leeks()).toMatchObject([{ quantity: 2 }]);
+    });
+
+    it('adds a recipe on its own without what was left out or is there already', () => {
+      const pie = recipes.add({
+        ...soup,
+        name: 'Pie',
+        ingredients: ['leeks', 'flour', 'eggs'].map((name) => ({ ...soup.ingredients[0], name })),
+      });
+      list.addManual('leeks', 'produce');
+      list.addRecipe(pie, ['egg'], ['leek']);
+      const names = () => list.items().map((i) => `${i.name} ${i.quantity}`);
+      expect(names()).toEqual(['flour 2', 'leeks null']);
+      list.remove(list.items().filter((i) => i.manual));
+      expect(names()).toEqual(['flour 2', 'leeks 2']);
+    });
   });
 
   it('sinks ticked items to the bottom of their aisle, and brings them back when unticked', () => {
@@ -311,7 +562,7 @@ describe('ShoppingListService', () => {
     expect(list.items()).toEqual([]);
   });
 
-  it('keeps an item in the aisle someone moved it to, this week and later', () => {
+  it('keeps an item in the aisle someone moved it to, now and later', () => {
     const porridge = recipes.add({
       name: 'Porridge',
       servings: 1,
@@ -336,7 +587,7 @@ describe('ShoppingListService', () => {
     });
     plan.nextWeek();
     planOnList(plan.days()[0], 'breakfast', smoothie.id, 1);
-    expect(list.items()[0].aisle).toBe('dairy-eggs');
+    expect(list.items().map((i) => i.aisle)).toEqual(['dairy-eggs']);
   });
 
   it('remembers the aisle chosen for something added by hand', () => {

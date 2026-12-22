@@ -22,7 +22,7 @@ export class MealPlanStore {
   private readonly more = inject(LocalRecords).collection<PlannedMeal>('dish');
 
   readonly today = toIsoDate(new Date());
-  private readonly thisWeek = startOfWeek(new Date());
+  readonly thisWeek = startOfWeek(new Date());
 
   readonly weekStart = signal(this.thisWeek);
   readonly days = computed(() => weekDates(this.weekStart()));
@@ -40,6 +40,8 @@ export class MealPlanStore {
     }
     return slots;
   });
+
+  readonly everyDish = computed(() => [...this.bySlot().values()].flat());
 
   readonly mealsForWeek = computed(() => this.mealsIn(this.days()));
 
@@ -129,7 +131,7 @@ export class MealPlanStore {
 
   /** Takes a deleted recipe off the plan, giving back the dishes it was in, for an undo. */
   removeRecipe(recipeId: string): Dish[] {
-    const dishes = [...this.bySlot().values()].flat().filter((d) => d.recipeId === recipeId);
+    const dishes = this.everyDish().filter((d) => d.recipeId === recipeId);
     this.save(dishes.map(({ id }) => ({ id, data: null })));
     return dishes;
   }
@@ -178,7 +180,7 @@ export class MealPlanStore {
 
   private mealsIn(days: string[]): Dish[] {
     const set = new Set(days);
-    return [...this.bySlot().values()].flat().filter((d) => set.has(d.date));
+    return this.everyDish().filter((d) => set.has(d.date));
   }
 }
 
