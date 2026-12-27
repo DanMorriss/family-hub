@@ -8,57 +8,17 @@ import {
   inject,
   viewChild,
 } from '@angular/core';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, skip } from 'rxjs';
 import { REORDER_HINT, REORDER_HINT_ID } from './shared/drag-handle';
 import { focusPageHeading } from './shared/focus-heading';
 import { UndoService } from './shared/undo';
 import { UndoBar } from './shared/undo-bar';
+import { SectionTabs } from './section-tabs';
+import { SECTIONS, isWithin } from './sections';
 import { AccountService } from './sync/account.service';
 import { SyncService } from './sync/sync.service';
-
-/** The main pages, with line icons for the phone's tab bar (24 × 24, drawn as strokes). */
-const TABS = [
-  {
-    path: '/planner',
-    label: 'Planner',
-    icon: [
-      'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z',
-      'M3 10h18M8 3v4M16 3v4',
-    ],
-  },
-  {
-    path: '/recipes',
-    label: 'Recipes',
-    icon: [
-      'M12 6.5C10 5 7 4.5 4 5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5z',
-      'M12 6.5v14',
-    ],
-  },
-  {
-    path: '/shopping-list',
-    label: 'Shopping list',
-    // One word fits under its icon in the phone's tab bar
-    short: 'Shopping',
-    icon: [
-      'M3 4h2.2l2.3 11h11L21 8H6',
-      'M7.5 19.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M15.5 19.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0',
-    ],
-  },
-  {
-    path: '/todos',
-    label: 'Todos',
-    icon: ['M4 5.5l1.5 1.5 3-3M4 12.5l1.5 1.5 3-3M4 19.5l1.5 1.5 3-3', 'M12 6h8M12 13h8M12 20h8'],
-  },
-  {
-    path: '/bills',
-    label: 'Bills',
-    adultsOnly: true,
-    // A receipt with a torn bottom edge
-    icon: ['M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5z', 'M9 8h6M9 12h6M9 16h3'],
-  },
-];
 
 /** A cog, for Settings: eight teeth round a ring (24 × 24, drawn as a stroke). */
 const COG =
@@ -67,7 +27,7 @@ const COG =
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, UndoBar],
+  imports: [RouterOutlet, RouterLink, SectionTabs, UndoBar],
   template: `
     <a class="skip-link" href="#main">Skip to main content</a>
     <header class="site-header">
@@ -79,7 +39,11 @@ const COG =
             <ul>
               @for (tab of tabs(); track tab.path) {
                 <li>
-                  <a [routerLink]="tab.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+                  <a
+                    [routerLink]="tab.path"
+                    [class.active]="tab === section()"
+                    [attr.aria-current]="tab === section() ? sectionCurrent() : null"
+                  >
                     <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                       @for (d of tab.icon; track $index) {
                         <path [attr.d]="d" />
@@ -111,6 +75,9 @@ const COG =
         </div>
       </div>
     </header>
+    @if (sectionPages(); as pages) {
+      <app-section-tabs [label]="section()!.label" [pages]="pages" [current]="path()" />
+    }
     <main id="main" class="container" tabindex="-1">
       <router-outlet />
     </main>
@@ -123,16 +90,34 @@ export class App {
   private readonly account = inject(AccountService);
   /** Bills only for the household's adults. */
   protected readonly tabs = computed(() =>
-    TABS.filter((tab) => !('adultsOnly' in tab) || this.account.adult()),
+    SECTIONS.filter((section) => !section.adultsOnly || this.account.adult()),
   );
   private readonly router = inject(Router);
-  /** On Settings, or /sharing (where sign-in emails link back to), which shows it too. */
-  protected readonly onSettings = toSignal(
+  /** The page showing, e.g. /recipes, without any ?query or #fragment. */
+  protected readonly path = toSignal(
     this.router.events.pipe(
       filter((e) => e instanceof NavigationEnd),
-      map((e) => /^\/(settings|sharing)\b/.test(e.urlAfterRedirects)),
+      map((e) => e.urlAfterRedirects.split(/[?#]/)[0]),
     ),
-    { initialValue: false },
+    { initialValue: '' },
+  );
+  protected readonly section = computed(() =>
+    this.tabs().find((section) =>
+      (section.pages ?? [section]).some((page) => isWithin(this.path(), page.path)),
+    ),
+  );
+  /** aria-current for the section's tab: 'page' only when that's the very page it opens. */
+  protected readonly sectionCurrent = computed(() =>
+    this.section()?.path === this.path() ? 'page' : 'true',
+  );
+  /** The section's pages, on one of them; a page further in (a recipe) has its own way back. */
+  protected readonly sectionPages = computed(() => {
+    const pages = this.section()?.pages;
+    return pages?.some((page) => page.path === this.path()) ? pages : undefined;
+  });
+  /** On Settings, or /sharing (where sign-in emails link back to), which shows it too. */
+  protected readonly onSettings = computed(() =>
+    ['/settings', '/sharing'].some((path) => isWithin(this.path(), path)),
   );
   protected readonly cog = COG;
   protected readonly reorderHintId = REORDER_HINT_ID;

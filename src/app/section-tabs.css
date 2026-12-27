@@ -1,0 +1,68 @@
+nav {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+ul {
+  display: flex;
+  gap: 0.5rem;
+  list-style: none;
+}
+
+a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+  touch-action: manipulation;
+  transition:
+    color 0.15s ease-out,
+    background-color 0.15s ease-out;
+}
+
+@media (hover: hover) {
+  a:hover {
+    color: var(--text);
+  }
+}
+
+a[aria-current='page'] {
+  color: var(--primary);
+  box-shadow: inset 0 -3px var(--primary);
+}
+
+a:active {
+  background: var(--primary-soft);
+}
+
+a:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Phones: the tabs share the width */
+@media (max-width: 639.98px) {
+  ul {
+    gap: 0;
+  }
+
+  li {
+    flex: 1;
+  }
+}
+
+/* The shown page's tab is marked by its line, which forced colours would drop */
+@media (forced-colors: active) {
+  a[aria-current='page'] {
+    border-bottom: 3px solid;
+  }
+}
+
+@media print {
+  :host {
+    display: none;
+  }
+}

@@ -145,6 +145,7 @@ Only people you add can sign in. In Supabase, **Authentication → Users → Add
 ### Feeling like an app on a phone
 
 - **Tab bar:** under 640 px wide, the main navigation becomes a translucent bar along the bottom, in thumb reach. It turns solid if the phone asks for less transparency or more contrast.
+- **Sections:** the tabs are in `sections.ts`. One can hold several pages, as **Meals** holds Planner and Recipes: they show as tabs along the top of each (`section-tabs.ts`), at every width, and Meals opens on the planner. Each page keeps its own address. A page further in, such as a recipe, leaves them off, as it has its own way back.
 - **Press feedback:** buttons dim or shrink slightly the moment they're pressed. Hover styles apply only with a mouse, so they don't stick after a tap.
 - **Sheets:** dialogs (choosing a recipe, pasting a list) rise from the bottom on a phone, and can be dragged down or flicked away by the handle or heading (`shared/sheet.ts`). The motion uses springs in Apple's terms, damping and response (`shared/spring.ts`): it starts from wherever the sheet is, carries on at the finger's speed, and judges a flick by where it's heading. With Reduce Motion on, sheets just fade.
 - **One day at a time:** on a phone the planner shows a single day, opening on today (or Monday for another week), with a row of day tabs; a dot marks days with meals. Swipe sideways to move a day: the day follows the finger, resists past Monday and Sunday, and a flick is judged by where it's heading (`shared/page-swipe.ts`). Up and down still scroll. With Reduce Motion on, days change without sliding.
@@ -164,6 +165,8 @@ api/
   _lib/server.ts        what the functions share (sign-in check, Supabase calls, JSON replies, ApiError)
   _lib/claude.ts        the Claude model and client
 src/app/
+  app.ts                the header, main navigation and page
+  sections.ts           the main navigation's sections and their pages; section-tabs.ts (a section's tabs)
   core/                 data + logic, no UI
     models.ts           Recipe, PlannedMeal, ShoppingItem, units, aisles
     storage.service.ts  the ONLY place that touches localStorage
