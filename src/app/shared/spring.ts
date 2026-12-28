@@ -56,7 +56,8 @@ export function spring(
   const start = performance.now();
   let frame = 0;
   const step = (now: number) => {
-    const [distance, speed] = at((now - start) / 1000);
+    // A busy page's first frame can be timed from before the spring started: that's its start
+    const [distance, speed] = at(Math.max(0, now - start) / 1000);
     if (Math.abs(distance) < 0.5 && Math.abs(speed) < 5) {
       update(to);
       done();

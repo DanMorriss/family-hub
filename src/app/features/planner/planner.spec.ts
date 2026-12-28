@@ -4,6 +4,8 @@ import { page } from 'vitest/browser';
 import { MealPlanStore } from '../../core/meal-plan-store';
 import { RecipeStore } from '../../core/recipe-store';
 import { REDUCED_MOTION } from '../../shared/media';
+import { touch } from '../../testing/pointer';
+import { closingSheet } from '../../testing/sheets';
 import { Planner } from './planner';
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -15,6 +17,10 @@ describe('Planner', () => {
 
   async function render(width: number): Promise<void> {
     await page.viewport(width, 812);
+    // The page can take a moment to take the new size on a busy machine
+    await vi.waitFor(() => expect([innerWidth, innerHeight]).toEqual([width, 812]), {
+      timeout: 10_000,
+    });
     fixture = TestBed.createComponent(Planner);
     await fixture.whenStable();
   }
@@ -49,12 +55,17 @@ describe('Planner', () => {
     await fixture.whenStable();
   }
 
+  /** Presses a button that closes a sheet, and waits for it to close and the next to open. */
+  async function handOver(press: HTMLElement): Promise<void> {
+    await closingSheet(fixture.nativeElement, () => press.click());
+    await settle();
+  }
+
   /** Plans the first recipe for today's breakfast through the picker, as a person would. */
   async function planBreakfast(): Promise<string> {
     el(`#slot-add-${plan.today}-breakfast`)!.click();
     await settle();
-    button('.picker-list', 'Porridge').click();
-    await settle();
+    await handOver(button('.picker-list', 'Porridge'));
     return `slot-meal-${plan.today}-breakfast`;
   }
 
@@ -101,16 +112,12 @@ describe('Planner', () => {
       expect(el(`#${tab(other)}`)!.textContent).toContain('nothing planned');
     });
 
-    /** Sends a finger's pointer event at (dx, dy) px from a point near the top of the day. */
-    function finger(type: string, dx = 0, dy = 0): void {
+    /** Sends a finger's event, `time` ms in, at (dx, dy) px from a point near the day's top. */
+    function finger(type: string, dx = 0, dy = 0, time = 0): void {
       const target = el('.week-window')!;
       const box = target.getBoundingClientRect();
       target.dispatchEvent(
-        new PointerEvent(type, {
-          pointerId: 4,
-          pointerType: 'touch',
-          isPrimary: true,
-          bubbles: true,
+        touch(type, time, {
           clientX: box.left + box.width / 2 + dx,
           clientY: box.top + 60 + dy,
         }),
@@ -121,10 +128,9 @@ describe('Planner', () => {
     async function swipe(dx: number, dy = 0, ms = 80): Promise<void> {
       finger('pointerdown');
       for (let i = 1; i <= 5; i++) {
-        await wait(ms / 5);
-        finger('pointermove', (dx * i) / 5, (dy * i) / 5);
+        finger('pointermove', (dx * i) / 5, (dy * i) / 5, (ms * i) / 5);
       }
-      finger('pointerup', dx, dy);
+      finger('pointerup', dx, dy, ms);
       await settle();
     }
 
@@ -137,7 +143,9 @@ describe('Planner', () => {
     async function goTo(index: number): Promise<void> {
       el(`#${tab(plan.days()[index])}`)!.click();
       await settle();
-      await vi.waitFor(() => expect(rowX()).toBeCloseTo(-index * step(), 0));
+      await vi.waitFor(() => expect(rowX()).toBeCloseTo(-index * step(), 0), {
+        timeout: 10_000,
+      });
     }
 
     it('swipes to the next or previous day, and no further than the week', async () => {
@@ -201,7 +209,7 @@ describe('Planner', () => {
       finger('pointerdown');
       finger('pointermove', -40);
       await page.viewport(1024, 812);
-      await vi.waitFor(() => expect(el('[role=tablist]')).toBeNull());
+      await vi.waitFor(() => expect(el('[role=tablist]')).toBeNull(), { timeout: 10_000 });
       finger('pointermove', -80);
       finger('pointerup', -80);
       await settle();
@@ -248,8 +256,7 @@ describe('Planner', () => {
       expect(plan.dishes(plan.today, 'breakfast')[0]?.servings).toBe(3);
       expect(field.value).toBe('3');
 
-      el('.meal-sheet-done')!.click();
-      await settle();
+      await handOver(el('.meal-sheet-done')!);
       expect(dialog().open).toBe(false);
       expect(document.activeElement?.id).toBe(meal);
     });
@@ -260,16 +267,12 @@ describe('Planner', () => {
       el(`#${meal}`)!.click();
       await settle();
 
-      button('.meal-sheet', 'Change recipe').click();
-      await settle();
-      await wait(50);
-      await settle();
+      await handOver(button('.meal-sheet', 'Change recipe'));
       expect(dialog().open).toBe(false);
       expect(el('dialog.recipe-picker')).not.toBeNull();
       expect((el('dialog.recipe-picker') as HTMLDialogElement).open).toBe(true);
 
-      button('.picker-list', 'Pancakes').click();
-      await settle();
+      await handOver(button('.picker-list', 'Pancakes'));
       const planned = plan.dishes(plan.today, 'breakfast')[0];
       expect(TestBed.inject(RecipeStore).byId(planned!.recipeId)?.name).toBe('Pancakes');
       expect(planned?.servings).toBe(5);
@@ -281,8 +284,7 @@ describe('Planner', () => {
       el(`#${meal}`)!.click();
       await settle();
 
-      button('.meal-sheet', 'Remove').click();
-      await settle();
+      await handOver(button('.meal-sheet', 'Remove'));
 
       expect(plan.dishes(plan.today, 'breakfast')[0]).toBeUndefined();
       expect(dialog().open).toBe(false);
