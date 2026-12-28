@@ -56,7 +56,7 @@ import { FieldTree, FormField } from '@angular/forms/signals';
       place-items: center;
       width: 2.75rem;
       height: 2.75rem;
-      border-radius: 8px;
+      border-radius: var(--radius-control);
       font-size: 1.9rem;
       line-height: 1;
       color: var(--muted);

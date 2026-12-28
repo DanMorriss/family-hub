@@ -33,6 +33,8 @@ interface Drag {
   stride: number;
   startY: number;
   clientY: number;
+  /** Where the page starts to show, below a header that stays in view. */
+  top: number;
   frame: number;
 }
 
@@ -106,6 +108,8 @@ export class Reorder {
       stride: rects[from].height + Math.max(gap, 0),
       startY: event.clientY + scrollY,
       clientY: event.clientY,
+      // The room styles.css keeps for the header; "auto", so none, on a phone
+      top: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0,
       frame: requestAnimationFrame(() => this.autoScroll()),
     };
     this.list.classList.add('reordering');
@@ -187,10 +191,10 @@ export class Reorder {
   private autoScroll(): void {
     const drag = this.drag;
     if (!drag) return;
-    const { clientY } = drag;
+    const { clientY, top } = drag;
     const speed =
-      clientY < EDGE
-        ? -Math.ceil((EDGE - clientY) / 4)
+      clientY < top + EDGE
+        ? -Math.ceil((top + EDGE - clientY) / 4)
         : clientY > innerHeight - EDGE
           ? Math.ceil((clientY - innerHeight + EDGE) / 4)
           : 0;

@@ -89,7 +89,6 @@ let nextId = 0;
       align-items: center;
       gap: 0.5rem;
       padding: 0.35rem 0;
-      border-radius: 8px;
     }
 
     .name-input {

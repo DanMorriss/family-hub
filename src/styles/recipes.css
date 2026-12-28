@@ -30,6 +30,18 @@
   margin: 0 0 0.25rem;
 }
 
+/* A card looks tappable as a whole, so its title reads as a heading rather than a link */
+.card-title a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .card:hover .card-title a {
+    color: var(--primary);
+  }
+}
+
 /* The card's link covers the whole card, so a tap anywhere on it opens the recipe. It stays the
    only link on it. Anything else clickable on a card (.card-action) sits above it. */
 .card-title a::after {

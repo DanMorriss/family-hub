@@ -10,7 +10,7 @@
   margin: -0.25rem 0;
   padding: 0;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: none;
   color: var(--muted);
   cursor: grab;
@@ -46,6 +46,7 @@
 [data-reorder-id].dragging {
   position: relative;
   z-index: 5;
+  border-radius: var(--radius-control);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
   background: var(--surface);
 }

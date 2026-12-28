@@ -34,6 +34,10 @@
   cursor: pointer;
 }
 
+.todo-title:active {
+  color: var(--primary);
+}
+
 @media (hover: hover) {
   .todo-title:hover {
     color: var(--primary);

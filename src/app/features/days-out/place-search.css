@@ -21,7 +21,7 @@
   margin: 0.25rem 0 0.5rem;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
 .results li + li {
@@ -35,7 +35,7 @@
   min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
   font: inherit;

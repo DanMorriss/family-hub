@@ -12,13 +12,18 @@
   --primary-soft: #e6f1e9;
   --danger: #b3261e;
   --focus: #1d4ed8;
-  --radius: 10px;
+  /* Corners: panels and cards, then the controls inside them */
+  --radius: 14px;
+  --radius-control: 10px;
   --scrim: rgba(0, 0, 0, 0.45);
   /* Text and icons on a --primary fill */
   --on-primary: #fff;
   --header-bg: #2a6b3c;
+  /* The header on wide screens: translucent, as the page scrolls under it. Deeper than
+     --header-bg, as the light page behind brings it back to much the same green. */
+  --header-material: rgba(28, 92, 46, 0.88);
   /* The phone tab bar: translucent, so the page shows faintly through it */
-  --bar-bg: rgba(255, 255, 255, 0.93);
+  --bar-bg: rgba(255, 255, 255, 0.86);
   --bar-border: rgba(0, 0, 0, 0.12);
   /* Buttons on the undo bar, which is dark on a light page and light on a dark one (8.5:1) */
   --inverse-accent: #7fcf95;
@@ -42,9 +47,18 @@
     --focus: #8ab4ff;
     --on-primary: #0b1a10;
     --header-bg: #1d3a27;
-    --bar-bg: rgba(27, 33, 30, 0.93);
+    --header-material: rgba(29, 58, 39, 0.88);
+    --bar-bg: rgba(27, 33, 30, 0.88);
     --bar-border: rgba(255, 255, 255, 0.12);
     --inverse-accent: #2a6b3c; /* 5.4:1 */
+  }
+}
+
+/* Asked for more contrast: quiet lines become strong ones */
+@media screen and (prefers-contrast: more) {
+  :root {
+    --border: var(--border-strong);
+    --bar-border: var(--border-strong);
   }
 }
 
@@ -66,6 +80,9 @@ html {
   background: var(--bg);
   /* Taps get the app's own press feedback instead of the grey flash */
   -webkit-tap-highlight-color: transparent;
+  /* Safari would otherwise enlarge some text when a phone is turned sideways */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -84,13 +101,14 @@ body::before {
 
 /* Large type sits a little tighter, as it reads too loose at the default spacing */
 h1 {
-  font-size: 1.75rem;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  font-size: 2rem;
+  line-height: 1.15;
+  letter-spacing: -0.022em;
   margin: 0;
 }
 
 h2 {
+  line-height: 1.3;
   letter-spacing: -0.01em;
 }
 
@@ -151,8 +169,9 @@ body:has(.undo-bar) main.container {
   top: -3rem;
   background: var(--surface);
   padding: 0.5rem 1rem;
-  border-radius: var(--radius);
-  z-index: 10;
+  border-radius: var(--radius-control);
+  /* Over the header, which stays in view */
+  z-index: 40;
 }
 
 .skip-link:focus {
