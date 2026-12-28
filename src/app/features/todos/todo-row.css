@@ -6,12 +6,7 @@
 }
 
 .todo-check {
-  flex: none;
-  width: 1.35rem;
-  height: 1.35rem;
-  min-height: 0;
-  margin: 0.6rem 0.25rem 0 0.5rem;
-  accent-color: var(--primary);
+  margin: 0.55rem 0.25rem 0 0.5rem;
 }
 
 .todo-main {

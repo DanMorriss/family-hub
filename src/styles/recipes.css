@@ -17,16 +17,17 @@
 .card {
   position: relative;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--edge);
+  box-shadow: var(--shadow);
   border-radius: var(--radius);
   padding: 1rem;
   transition:
     transform 0.1s ease-out,
-    border-color 0.15s ease-out;
+    box-shadow 0.15s ease-out;
 }
 
 .card-title {
-  font-size: 1.1rem;
+  font-size: 1.2rem;
   margin: 0 0 0.25rem;
 }
 
@@ -81,7 +82,7 @@
 
 @media (hover: hover) {
   .card:has(.card-title a):hover {
-    border-color: var(--border-strong);
+    box-shadow: var(--shadow-float);
   }
 }
 

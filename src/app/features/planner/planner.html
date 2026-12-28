@@ -17,7 +17,7 @@
 }
 
 <div
-  class="week-window"
+  class="week-window swipe-window phones-only"
   appPageSwipe
   [index]="selectedIndex()"
   [count]="plan.days().length"
@@ -78,9 +78,9 @@
                 >
                   <span class="meal-name">{{
                     recipes.byId(dish.recipeId)?.name ?? 'Deleted recipe'
-                  }}</span><span class="visually-hidden"
-                    >, {{ day | date: 'EEEE' }}, serves {{ dish.servings }}</span
-                  >
+                  }}</span><span class="visually-hidden">,&ngsp;</span
+                  ><span class="meal-serves">Serves {{ dish.servings }}</span
+                  ><span class="visually-hidden">, {{ day | date: 'EEEE' }}</span>
                 </button>
               </li>
             }

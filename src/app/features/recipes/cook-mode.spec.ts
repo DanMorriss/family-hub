@@ -56,6 +56,16 @@ describe('Cook mode', () => {
   const key = (name: string) =>
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
 
+  it('can be tapped anywhere on its buttons, up to their edges', async () => {
+    await render();
+    const next = button('Next');
+    next.scrollIntoView({ block: 'center' });
+    const box = next.getBoundingClientRect();
+    for (const y of [box.top + 2, box.bottom - 2]) {
+      expect(document.elementFromPoint(box.left + box.width / 2, y)).toBe(next);
+    }
+  });
+
   it('starts with the ingredients, then goes one step at a time', async () => {
     await render();
     expect(showing()).toEqual(['Ingredients']);

@@ -3,7 +3,9 @@
 /* Recipe picker and paste dialogs */
 .picker {
   border: none;
-  border-radius: var(--radius);
+  border-radius: var(--radius-sheet);
+  background: var(--surface);
+  color: var(--text);
   padding: 0;
   width: min(32rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 4rem);
@@ -26,7 +28,7 @@
 }
 
 .picker h2 {
-  font-size: 1.2rem;
+  font-size: 1.4rem;
   margin: 0 0 0.5rem;
 }
 
@@ -117,7 +119,7 @@
     max-width: 100%;
     margin: auto 0 0;
     max-height: calc(100dvh - 2.5rem - env(safe-area-inset-top));
-    border-radius: 16px 16px 0 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
     padding-bottom: env(safe-area-inset-bottom);
     /* A second, solid copy below fills the gap when the sheet is pulled up */
     box-shadow:

@@ -38,6 +38,51 @@ textarea {
   resize: vertical;
 }
 
+/* A round tick, for ticking things off a list */
+.tick {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease-out,
+    border-color 0.15s ease-out;
+}
+
+.tick:checked {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.tick:checked::before {
+  content: '';
+  width: 0.35rem;
+  height: 0.65rem;
+  margin-top: -0.15rem;
+  border: solid var(--on-primary);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+
+/* Forced colours drop backgrounds, so the browser's own box says it */
+@media (forced-colors: active) {
+  .tick {
+    appearance: auto;
+  }
+
+  .tick::before {
+    display: none;
+  }
+}
+
 [aria-invalid='true'] {
   border-color: var(--danger);
   box-shadow: 0 0 0 1px var(--danger);
@@ -67,7 +112,8 @@ textarea {
 }
 
 .ingredients {
-  border: 1px solid var(--border);
+  border: 1px solid var(--edge);
+  box-shadow: var(--shadow);
   border-radius: var(--radius);
   background: var(--surface);
   padding: 1rem 1.25rem 1.25rem;
@@ -75,9 +121,13 @@ textarea {
 }
 
 .ingredients legend {
-  font-weight: 700;
-  font-size: 1.1rem;
-  padding: 0 0.25rem;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 1.2rem;
+  /* Inside the panel, not across its edge, which has no line to break */
+  float: left;
+  width: 100%;
+  padding: 0;
 }
 
 .ingredient-row {

@@ -15,7 +15,7 @@ import { DragHandle } from '../../shared/drag-handle';
     }
     <input
       type="checkbox"
-      class="todo-check"
+      class="tick todo-check"
       [id]="'done-' + t.id"
       [checked]="t.done"
       [attr.aria-label]="'Done: ' + t.title"
