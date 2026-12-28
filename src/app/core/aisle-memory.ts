@@ -18,6 +18,9 @@ interface RememberedAisle {
 export class AisleMemory {
   private readonly records = inject(LocalRecords).collection<RememberedAisle>('aisle');
 
+  /** Every ingredient someone has chosen an aisle for. */
+  readonly all = this.records.items;
+
   /** The aisle someone chose for this ingredient, if anyone has. */
   aisleFor(name: string): Aisle | null {
     return this.records.get(normalizeName(name))?.aisle ?? null;

@@ -1,0 +1,67 @@
+:host {
+  display: block;
+  max-width: 640px;
+}
+
+h2 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+
+.item-field {
+  position: relative;
+}
+
+/* Above the box: it's at the foot of the page, where a phone's keyboard would cover them, and
+   Aisle and Add stay in reach */
+.suggestions {
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 100%;
+  margin-bottom: 0.25rem;
+  padding: 0.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+}
+
+.suggestions li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.suggestions li.active,
+.suggestions li:active {
+  background: var(--primary-soft);
+}
+
+/* The colour alone is faint, and gone in high contrast */
+.suggestions li.active {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .suggestions li:hover {
+    background: var(--primary-soft);
+  }
+}
+
+.suggestion-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.suggestion-aisle {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.875rem;
+}

@@ -131,37 +131,7 @@
 
 <app-added-recipes class="no-print" />
 
-<section class="panel add-extra no-print" aria-labelledby="add-extra-heading">
-  <h2 id="add-extra-heading">Add something else</h2>
-  <p class="hint">For things that aren't in a recipe, like bin bags or milk.</p>
-  <form novalidate (submit)="addExtra($event)" class="form-row">
-    @let extraInvalid = extra.name().invalid() && extra.name().touched();
-    <div class="field grow">
-      <label for="extra-name">Item</label>
-      <input
-        id="extra-name"
-        autocomplete="off"
-        [formField]="extra.name"
-        [attr.aria-invalid]="extraInvalid"
-        [attr.aria-describedby]="extraInvalid ? 'extra-name-error' : null"
-      />
-      @if (extraInvalid) {
-        <p id="extra-name-error" class="error">{{ extra.name().errors()[0].message }}</p>
-      }
-    </div>
-    <div class="field">
-      <label for="extra-aisle">Aisle</label>
-      <select id="extra-aisle" [formField]="extra.aisle">
-        @for (aisle of aisles; track aisle) {
-          <option [value]="aisle">{{ aisleLabels[aisle] }}</option>
-        }
-      </select>
-    </div>
-    <div class="field">
-      <button type="submit" class="button primary">Add</button>
-    </div>
-  </form>
-</section>
+<app-add-item class="no-print" (added)="tell('Added ' + $event + '.')" />
 
 <app-aisle-picker [item]="moving()" (picked)="moveTo($event)" (closed)="moving.set(null)" />
 <app-item-editor [item]="editing()" (saved)="edit($event)" (closed)="editing.set(null)" />

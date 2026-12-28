@@ -2,7 +2,6 @@ import { Service, computed, inject } from '@angular/core';
 import { AisleMemory } from './aisle-memory';
 import { buyAmount } from './buy-amount';
 import { aggregateIngredients, normalizeName } from './ingredient-utils';
-import { parseIngredientLine } from './ingredient-parser';
 import { LocalRecords } from './local-records';
 import { MealPlanStore } from './meal-plan-store';
 import {
@@ -13,8 +12,8 @@ import {
   ManualItem,
   Recipe,
   ShoppingItem,
-  Unit,
 } from './models';
+import { readItem } from './read-item';
 import { ListedNeed, ShoppingNeeds, isAddedRecipe } from './shopping-needs';
 import { ShoppingTicks } from './shopping-ticks';
 import { StorageService } from './storage.service';
@@ -24,23 +23,6 @@ export interface RemovedItems {
   extras: ManualItem[];
   /** The marks that keep the rest off (ShoppingTicks.remove()). */
   marks: string[];
-}
-
-/** A number first, then a space or a metric unit stuck to it ("500g"), but not "7up". */
-const AMOUNT_FIRST = /^\s*[\d½⅓⅔¼¾⅛][\d.,/½⅓⅔¼¾⅛]*(?:\s|(?:g|kg|ml|l)\b)/i;
-/** Units the recipe parser turns into grams and millilitres: typed by hand, kept as written. */
-const CONVERTED_UNIT = /^[\d\s.,/½⅓⅔¼¾⅛-]+(?:oz|ounces?|lbs?|pounds?|pints?)\b/i;
-
-/**
- * "2 tins chopped tomatoes" as a name and an amount. Anything else is all name, as typed:
- * "A loaf of bread", "7up", "2 pints milk".
- */
-function readItem(text: string): { name: string; quantity: number | null; unit: Unit | null } {
-  const parsed =
-    AMOUNT_FIRST.test(text) && !CONVERTED_UNIT.test(text) ? parseIngredientLine(text) : null;
-  return parsed
-    ? { name: parsed.name, quantity: parsed.quantity, unit: parsed.unit }
-    : { name: text.trim(), quantity: null, unit: null };
 }
 
 /**
