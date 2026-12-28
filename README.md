@@ -1,6 +1,6 @@
 # Family Hub
 
-A helper for the whole household: plan a week of meals (Monday–Sunday, breakfast/lunch/dinner) from your own recipes, get one combined shopping list for every week, keep the family's todos in one place, and see what the household's bills cost and what needs paying. It began as Meal Planner; what's saved on each device still uses that name (`meal-planner:` in localStorage), so nothing is lost.
+A helper for the whole household: plan a week of meals (Monday–Sunday, breakfast/lunch/dinner) from your own recipes, get one combined shopping list for every week, keep the family's todos in one place, see what the household's bills cost and what needs paying, and remember days out and how they were. It began as Meal Planner; what's saved on each device still uses that name (`meal-planner:` in localStorage), so nothing is lost.
 
 ## Run it
 
@@ -28,6 +28,7 @@ Rules for coding agents are in `CLAUDE.md`. `.claude/hooks/guard-git.mjs` stops 
 | **Recipes** (`/recipes`)                      | Add, view, edit and delete recipes; tap anywhere on a card to open one. Each ingredient has a quantity, unit, name and supermarket aisle. **Add to shopping list** adds its ingredients without planning it. Start a new one from a recipe website's link, or paste a whole ingredients list. **Cook** shows it a step at a time, in large type.                                            |
 | **Shopping list** (`/shopping-list`)          | One list for every week: what's been added from meals on the planner and from recipes, combined and grouped by aisle. Tick items off as you shop, move an item to the aisle it's really in, edit it, add extras (bin bags…), remove any item, copy.                                                                                                                                         |
 | **Todos** (`/todos`)                          | The household's todos, in categories. Anyone can add one, give it to someone in the family or no one, mark it important, and tick it off. Filter by who, category, important or a search; drag todos and categories into order.                                                                                                                                                             |
+| **Days out** (`/days-out`)                    | Places the household has been, with a star rating and comments for each visit, and places it wants to go. Search them, find the nearest to a town, a postcode or where you are, and filter by type, rating, a rainy day or free.                                                                                                                                                            |
 | **Bills** (`/bills`, adults only)             | The household's bills, subscriptions and renewals, by category. What needs paying, renewing or notice given soon; what it all costs a month and a year, and how that's changed; what goes out before payday.                                                                                                                                                                                |
 | **Settings** (cog in the header, `/settings`) | The family (who todos can be given to), todo categories, and **Sharing**: sign in with an emailed code or link, then start a household or join one with its code. Recipes, the plan, ticks, extras and todos then sync between everyone's devices.                                                                                                                                          |
 
@@ -77,6 +78,15 @@ Rules for coding agents are in `CLAUDE.md`. `.claude/hooks/guard-git.mjs` stops 
 - **Order:** drag a todo by its handle to move it within its group (important, or everything else) in its category; categories are dragged the same way in Settings or the Todos page's **Categories** sheet. With a keyboard, focus the handle and press the up and down arrow keys. `shared/reorder.ts` does the dragging, with the rest sliding out of the way and everything gliding to its place (`shared/flip.ts`).
 - **How they're stored:** todos, categories and family members are records of their own kinds (`todo`, `category`, `person`) and sync like everything else. Order is a number per record (`core/rank.ts`): moving one gives it a number between its new neighbours', so only that record changes and two phones reordering at once both keep their move. Removing a category moves its todos to Uncategorised, and removing a person leaves their todos for anyone; Undo puts both back.
 - **Family** members are names, not accounts: children or anyone else can be given a todo without signing in.
+
+### Days out
+
+- **A place** (`core/days-out-models.ts`) has a name, and optionally a town or area, website, location, type, whether it's indoors, what's there (parking, toilets, food, pushchairs, dogs), how long to allow and notes. Everyone in the household sees and changes them.
+- **A visit** has a date, 1 to 5 stars from the family as a whole, and optionally comments, what the day cost and whether you'd go again. A place shows its visits' average. One with no visits is **Want to go**.
+- **The list** (`core/days-out.ts`) is best rated first, then places to go. Search looks at names, areas, addresses, types, notes and comments. **Good for a rainy day** is anywhere with an indoors, and **Free** goes by the last visit that noted a cost. The filters stay while the app is open, but aren't saved.
+- **Near a town or postcode**, or **Near me now** (the device asks first), puts the nearest first, in miles as the crow flies; places with no location go last. Where you are isn't saved or sent anywhere.
+- **Finding a place** fills in its name, area and location. `api/find-place.ts` asks OpenStreetMap's Nominatim, for signed-in members of a household only, and `core/found-place.ts` reads the answer. It only runs on Vercel. Its [usage policy](https://operations.osmfoundation.org/policies/nominatim/) allows one request a second for the whole app and no searching as someone types, and asks for a credit (`osm-credit.ts`) and for answers to be remembered: keep to it. The limit and the memory are per running copy of the function, which is plenty for one household. To move to another Nominatim server without a new version, set `PLACE_SEARCH_URL` in Vercel to its search address.
+- **How they're stored:** `place` and `visit` records, so two phones adding visits at once both keep theirs. Run `supabase/schema.sql` before deploying this version, or they won't sync.
 
 ### Bills
 
@@ -161,6 +171,7 @@ api/
   import-recipe.ts      Vercel Function: fetches a recipe page's data
   tidy-recipe.ts        Vercel Function: Claude reads pasted text or a photo
   inbound-email.ts      Vercel Function: Postmark's webhook, storing a provider's email and Claude's reading
+  find-place.ts         Vercel Function: looks a place, town or postcode up on OpenStreetMap
   email-address.ts      Vercel Function: the household's address for providers' emails, for an adult
   _lib/server.ts        what the functions share (sign-in check, Supabase calls, JSON replies, ApiError)
   _lib/claude.ts        the Claude model and client
@@ -176,6 +187,8 @@ src/app/
     meal-plan-store.ts  the plan (recipes per meal) + which week is showing
     day-notes.ts        a note per day
     todo-store.ts       todos; todo-categories.ts, family.ts; todo-groups.ts (sections and filters)
+    days-out-store.ts   places and visits; days-out-models.ts, days-out.ts (listing, distance), found-place.ts (search results)
+    web-address.ts      checking and tidying a typed web address
     bill-store.ts       bills, their payments and payday; bill-models.ts
     bill-schedule.ts    due dates, prices on a day, renewals and quotes, payday; bill-summary.ts (totals, attention)
     bill-email.ts       providers' emails: Claude's reading, senders, text and links, suggested changes; bill-email-store.ts
@@ -193,11 +206,12 @@ src/app/
     shopping/           shopping list, added recipes, aisle picker, item editor
     todos/              todos page, filters, todo row, todo sheet
     bills/              bills page, bill row and sheet, renewal, attention, overview, payday, emails
+    days-out/           days out page, place page, place and visit sheets, place search, near a town
     settings/           settings: family, todo categories, sharing
     sharing/            sign in, start or join a household, who's an adult (a section of Settings)
   sync/                 the Supabase backend and project (supabase-project.ts), sync rounds, account state
   testing/              fake backend, server and wake lock for tests; test bills, emails and the bills page
-  shared/               server functions, week navigation, quantity pipe, sheets, springs, page swipe, list motion, drag to reorder, name lists, todo categories, wake lock, undo
+  shared/               server functions, week navigation, quantity pipe, sheets, springs, page swipe, list motion, drag to reorder, name lists, todo categories, wake lock, undo, deleting from a page
 src/styles/             global styles in parts (base, header, layout, buttons, forms, recipes, dialogs…)
 tools/css-size.mjs      the 300-line limit for stylesheets
 vercel.json             hosting: security headers, including the Content-Security-Policy
@@ -205,4 +219,4 @@ vercel.json             hosting: security headers, including the Content-Securit
 
 ## Roadmap
 
-Everything above is built, bills included. Nothing more is planned yet: add ideas here.
+Everything above is built, bills included. Next: days out on a map, as pins by rating, and dropping a pin for somewhere with no address. Later, maybe: photos of a visit, a planned trip on the planner, and a todo to book it.

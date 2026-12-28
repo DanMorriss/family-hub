@@ -1,0 +1,122 @@
+@if (summary(); as s) {
+  @let p = s.place;
+  <p>
+    <a routerLink="/days-out"><span aria-hidden="true">←</span> All days out</a>
+  </p>
+  <div class="page-header">
+    <div>
+      <h1>{{ p.name }}</h1>
+      @if (p.area) {
+        <p class="subtitle">{{ p.area }}</p>
+      }
+      <p class="verdict">
+        @if (s.rating; as rating) {
+          <app-stars [rating]="rating" />
+          <span class="muted"
+            >from {{ s.visits.length }} {{ s.visits.length === 1 ? 'visit' : 'visits' }}</span
+          >
+        } @else {
+          <span class="tag">Want to go</span>
+        }
+      </p>
+    </div>
+    <div class="actions">
+      <button id="add-visit" type="button" class="button primary" (click)="visitSheet.set('new')">
+        Add a visit
+      </button>
+      <button id="edit-place" type="button" class="button" (click)="placeSheet.set(p)">
+        Edit<span class="visually-hidden"> {{ p.name }}</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="place-layout">
+    <section class="panel" aria-labelledby="about-heading">
+      <h2 id="about-heading">About</h2>
+      @if (p.url || mapsUrl()) {
+        <p class="links">
+          @if (p.url) {
+            <a [href]="p.url" target="_blank" rel="noopener noreferrer"
+              >{{ shortUrl(p.url)
+              }}<span class="visually-hidden"> (website, opens in a new tab)</span></a
+            >
+          }
+          @if (mapsUrl(); as url) {
+            <a [href]="url" target="_blank" rel="noopener noreferrer"
+              >Open in Maps<span class="visually-hidden"> (opens in a new tab)</span></a
+            >
+          }
+        </p>
+      }
+      @if (facts().length) {
+        <dl>
+          @for (fact of facts(); track fact.label) {
+            <div>
+              <dt>{{ fact.label }}</dt>
+              <dd>{{ fact.value }}</dd>
+            </div>
+          }
+        </dl>
+      }
+      @if (p.notes) {
+        <p class="written">{{ p.notes }}</p>
+      }
+      @if (p.location) {
+        <app-osm-credit />
+      } @else if (!p.url && !facts().length && !p.notes) {
+        <p class="muted">Nothing noted yet. Edit it to add its website, location or notes.</p>
+      }
+    </section>
+
+    <section class="panel" aria-labelledby="visits-heading">
+      <h2 id="visits-heading">Visits</h2>
+      <ul class="plain-list visits">
+        @for (visit of s.visits; track visit.id) {
+          <li>
+            <div class="visit-head">
+              <h3>{{ when(visit) }}</h3>
+              <button
+                type="button"
+                class="link-button"
+                [id]="'edit-visit-' + visit.id"
+                (click)="visitSheet.set(visit)"
+              >
+                Edit<span class="visually-hidden"> the visit on {{ when(visit) }}</span>
+              </button>
+            </div>
+            <p class="verdict">
+              <app-stars [rating]="visit.rating" />
+              @if (visit.goAgain; as again) {
+                <span class="tag">{{ goAgain[again] }}</span>
+              }
+              @if (visit.cost !== null) {
+                <span class="muted">{{ cost(visit.cost) }}</span>
+              }
+            </p>
+            @if (visit.comments) {
+              <p class="written">{{ visit.comments }}</p>
+            }
+          </li>
+        } @empty {
+          <li class="muted">Not been yet. Add a visit once you have.</li>
+        }
+      </ul>
+    </section>
+  </div>
+
+  <!-- Out of the way of Edit; it can be undone, so it doesn't ask first -->
+  <div class="place-footer">
+    <button type="button" class="button danger" (click)="delete(p)">Delete place</button>
+  </div>
+
+  <app-place-sheet [target]="placeSheet()" (closed)="placeSheetClosed()" />
+  <app-visit-sheet
+    [place]="p"
+    [target]="visitSheet()"
+    (closed)="visitSheetClosed()"
+    (deleted)="deleteVisit($event)"
+  />
+} @else {
+  <h1>Place not found</h1>
+  <p>It may have been deleted. <a routerLink="/days-out">Back to days out</a></p>
+}

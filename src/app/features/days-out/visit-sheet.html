@@ -1,0 +1,74 @@
+<dialog
+  appSheet
+  [sheetOpen]="!!target()"
+  class="picker form-sheet visit-sheet"
+  aria-labelledby="visit-sheet-title"
+  (close)="closed.emit()"
+>
+  <div class="sheet-grabber" aria-hidden="true"></div>
+  <form #formEl class="picker-body" novalidate (submit)="save($event)">
+    <h2 id="visit-sheet-title">
+      {{ existing() ? 'Edit visit to ' + place().name : 'How was ' + place().name + '?' }}
+    </h2>
+
+    <app-rating-field [field]="f.rating" />
+
+    <div class="field">
+      <label for="visit-comments">How it was <span class="muted">(optional)</span></label>
+      <textarea id="visit-comments" rows="4" [formField]="f.comments"></textarea>
+    </div>
+
+    <div class="field">
+      <label for="visit-again">Would you go again? <span class="muted">(optional)</span></label>
+      <select id="visit-again" [formField]="f.goAgain">
+        <option value="">Not said</option>
+        <option value="yes">{{ goAgain.yes }}</option>
+        <option value="maybe">{{ goAgain.maybe }}</option>
+        <option value="no">{{ goAgain.no }}</option>
+      </select>
+    </div>
+
+    <div class="form-row">
+      @let dateInvalid = f.date().invalid() && f.date().touched();
+      <div class="field grow">
+        <label for="visit-date">When you went</label>
+        <input
+          id="visit-date"
+          type="date"
+          [formField]="f.date"
+          [attr.aria-invalid]="dateInvalid"
+          [attr.aria-describedby]="dateInvalid ? 'visit-date-error' : null"
+        />
+        @if (dateInvalid) {
+          <p id="visit-date-error" class="error">{{ f.date().errors()[0].message }}</p>
+        }
+      </div>
+
+      @let costInvalid = f.cost().invalid() && f.cost().touched();
+      <div class="field grow">
+        <label for="visit-cost">Cost of the day <span class="muted">(£, 0 if free)</span></label>
+        <input
+          id="visit-cost"
+          inputmode="decimal"
+          autocomplete="off"
+          [formField]="f.cost"
+          [attr.aria-invalid]="costInvalid"
+          [attr.aria-describedby]="costInvalid ? 'visit-cost-error' : null"
+        />
+        @if (costInvalid) {
+          <p id="visit-cost-error" class="error">{{ f.cost().errors()[0].message }}</p>
+        }
+      </div>
+    </div>
+
+    <div class="sheet-actions">
+      @if (existing(); as visit) {
+        <button type="button" class="button danger" (click)="remove(visit)">Delete</button>
+      }
+      <button type="button" class="button" (click)="close()">Cancel</button>
+      <button type="submit" class="button primary">
+        {{ existing() ? 'Save' : 'Add visit' }}
+      </button>
+    </div>
+  </form>
+</dialog>

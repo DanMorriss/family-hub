@@ -1,0 +1,66 @@
+:host {
+  display: block;
+}
+
+.field {
+  margin-bottom: 0.25rem;
+}
+
+.search-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.search-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.results {
+  list-style: none;
+  margin: 0.25rem 0 0.5rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.results li + li {
+  border-top: 1px solid var(--border);
+}
+
+.results button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.results button:active {
+  background: var(--primary-soft);
+}
+
+@media (hover: hover) {
+  .results button:hover {
+    background: var(--primary-soft);
+  }
+}
+
+.results button:focus-visible {
+  outline-offset: -3px;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.results .muted {
+  font-size: 0.875rem;
+}

@@ -2,8 +2,6 @@ import { DatePipe } from '@angular/common';
 import {
   Component,
   ElementRef,
-  Injector,
-  afterNextRender,
   computed,
   inject,
   input,
@@ -31,6 +29,8 @@ import {
   TodoDraft,
   TodoStore,
 } from '../../core/todo-store';
+import { WEB_ADDRESS, withScheme } from '../../core/web-address';
+import { focusAfterRender } from '../../shared/focus-heading';
 import { Sheet } from '../../shared/sheet';
 
 /** What the sheet is for: a todo to change, a new one (in a category, or none), or nothing. */
@@ -51,9 +51,6 @@ interface Draft {
   notes: string;
   links: LinkRow[];
 }
-
-/** A web address, with or without https:// (added on saving). */
-const WEB_ADDRESS = /^(https?:\/\/)?[^\s/.]+\.[^\s]+$/i;
 
 const todoSchema = schema<Draft>((p) => {
   required(p.title, { message: 'Give the todo a title.' });
@@ -95,8 +92,6 @@ function toDraft(target: TodoSheetTarget): Draft {
   };
 }
 
-const withScheme = (url: string) => (/^https?:\/\//i.test(url) ? url : `https://${url}`);
-
 function toTodo(draft: Draft): TodoDraft {
   return {
     title: draft.title.trim(),
@@ -105,7 +100,7 @@ function toTodo(draft: Draft): TodoDraft {
     important: draft.important,
     body: draft.body.trim(),
     notes: draft.notes.trim(),
-    links: draft.links.map((l) => ({ url: withScheme(l.url.trim()), label: l.label.trim() })),
+    links: draft.links.map((l) => ({ url: withScheme(l.url), label: l.label.trim() })),
   };
 }
 
@@ -127,7 +122,7 @@ export class TodoSheet {
   protected readonly people = inject(Family).people;
   private readonly sheet = viewChild.required(Sheet);
   private readonly formEl = viewChild.required<ElementRef<HTMLElement>>('formEl');
-  private readonly injector = inject(Injector);
+  private readonly focusFirst = focusAfterRender();
   protected readonly linksMax = TODO_LINKS_MAX;
 
   /** The last target shown stays while the sheet moves away. */
@@ -183,11 +178,6 @@ export class TodoSheet {
   }
 
   private focus(selector: string): void {
-    afterNextRender(
-      () => this.formEl().nativeElement.querySelector<HTMLElement>(selector)?.focus(),
-      {
-        injector: this.injector,
-      },
-    );
+    this.focusFirst(this.formEl().nativeElement, selector);
   }
 }

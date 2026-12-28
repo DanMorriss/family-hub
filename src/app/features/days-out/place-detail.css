@@ -1,0 +1,83 @@
+.place-layout {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (min-width: 800px) {
+  .place-layout {
+    grid-template-columns: 1fr 1.5fr;
+  }
+}
+
+.panel h2 {
+  font-size: 1.2rem;
+  margin: 0 0 0.5rem;
+}
+
+.verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin: 0.25rem 0 0;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0 0 0.75rem;
+}
+
+.links a {
+  overflow-wrap: anywhere;
+}
+
+dl {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+}
+
+dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+dd {
+  margin: 0;
+}
+
+/* As it was typed, line breaks and all */
+.written {
+  margin: 0.35rem 0 0.5rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.visits li + li {
+  border-top: 1px solid var(--border);
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+}
+
+.visit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.visit-head h3 {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.visit-head .link-button {
+  min-height: 2.75rem;
+}
+
+.place-footer {
+  margin-top: 2rem;
+}

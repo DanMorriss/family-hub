@@ -13,7 +13,7 @@ import { BILL_NAME_MAX, Bill } from '../../core/bill-models';
 import { BillStore } from '../../core/bill-store';
 import { attentionItems, billCategories, billTotals } from '../../core/bill-summary';
 import { Family } from '../../core/family';
-import { focusPageHeading } from '../../shared/focus-heading';
+import { focusPageHeading, returnFocus } from '../../shared/focus-heading';
 import { Sheet } from '../../shared/sheet';
 import { UndoService, focusUndo } from '../../shared/undo';
 import { AccountService } from '../../sync/account.service';
@@ -121,13 +121,8 @@ export class Bills {
   protected sheetClosed(): void {
     const target = this.sheetTarget();
     this.sheetTarget.set(null);
-    this.afterRender(() => {
-      const active = this.doc.activeElement;
-      if (active && active !== this.doc.body) return;
-      const own = target && 'id' in target && this.doc.getElementById(`open-bill-${target.id}`);
-      if (own) own.focus();
-      else focusPageHeading(this.doc);
-    });
+    const id = target && 'id' in target ? `open-bill-${target.id}` : '';
+    this.afterRender(() => returnFocus(this.doc, id));
   }
 
   protected openEmail(id: string): void {

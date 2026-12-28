@@ -1,11 +1,11 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { MealPlanStore } from '../../core/meal-plan-store';
-import { Dish, Recipe } from '../../core/models';
+import { Recipe } from '../../core/models';
 import { RecipeStore } from '../../core/recipe-store';
 import { IngredientItems } from './ingredient-items';
 import { IngredientsSheet } from '../../shared/ingredients-sheet';
-import { UndoService } from '../../shared/undo';
+import { DeletePage } from '../../shared/delete-page';
 
 @Component({
   selector: 'app-recipe-detail',
@@ -77,8 +77,7 @@ export class RecipeDetail {
   protected readonly adding = signal<string | null>(null);
   private readonly store = inject(RecipeStore);
   private readonly plan = inject(MealPlanStore);
-  private readonly router = inject(Router);
-  private readonly undo = inject(UndoService);
+  private readonly deletePage = inject(DeletePage);
 
   protected readonly recipe = computed(() => this.store.byId(this.id()));
   /** The site a recipe was imported from, e.g. bbcgoodfood.com; only for web addresses. */
@@ -92,27 +91,20 @@ export class RecipeDetail {
     }
   });
 
-  /**
-   * Deletes it, and its meals on the plan, with Undo on the list it goes back to. It stays on
-   * screen until the list has loaded, rather than this page saying it can't be found.
-   */
-  protected async delete(recipe: Recipe): Promise<void> {
-    let meals: Dish[] = [];
-    this.undo.show({
-      message: `Deleted ${recipe.name}.`,
-      undo: () => {
-        this.store.update(recipe);
-        this.plan.restore(meals);
-        void this.router.navigate(['/recipes', recipe.id]);
+  /** Deletes it, and its meals on the plan, with Undo on the list it goes back to. */
+  protected delete(recipe: Recipe): void {
+    void this.deletePage.run({
+      name: recipe.name,
+      page: ['/recipes', recipe.id],
+      list: '/recipes',
+      remove: () => {
+        this.store.remove(recipe.id);
+        const meals = this.plan.removeRecipe(recipe.id);
+        return () => {
+          this.store.update(recipe);
+          this.plan.restore(meals);
+        };
       },
     });
-    const left = await this.router.navigate(['/recipes']).catch(() => false);
-    if (!left) {
-      // Offline, say, with the list not downloaded yet: nothing has been deleted
-      this.undo.dismiss();
-      return;
-    }
-    this.store.remove(recipe.id);
-    meals = this.plan.removeRecipe(recipe.id);
   }
 }

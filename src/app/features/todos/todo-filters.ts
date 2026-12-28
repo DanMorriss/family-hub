@@ -15,7 +15,7 @@ import {
   imports: [FormField],
   template: `
     <form
-      class="todo-filters"
+      class="filter-bar"
       role="search"
       aria-label="Filter todos"
       (submit)="$event.preventDefault()"
@@ -58,58 +58,6 @@ import {
         }
       </div>
     </form>
-  `,
-  styles: `
-    .todo-filters {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      gap: 0 1rem;
-      margin-bottom: 1rem;
-    }
-
-    .field {
-      margin-bottom: 0.75rem;
-    }
-
-    .search {
-      flex: 1 1 14rem;
-    }
-
-    .toggles {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0 1rem;
-      margin-bottom: 0.75rem;
-      min-height: 2.5rem;
-    }
-
-    .toggles label {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      min-height: 2.75rem;
-      font-weight: 500;
-    }
-
-    .toggles input {
-      width: 1.2rem;
-      height: 1.2rem;
-      min-height: 0;
-      margin: 0;
-      accent-color: var(--primary);
-    }
-
-    @media (max-width: 639.98px) {
-      .field:not(.search) {
-        flex: 1 1 8rem;
-      }
-
-      select {
-        width: 100%;
-      }
-    }
   `,
 })
 export class TodoFilters {

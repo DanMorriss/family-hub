@@ -1,0 +1,44 @@
+@if (account.state() === 'signed-in') {
+  <div class="field">
+    <label [for]="fieldId()">{{ label() }}</label>
+    <div class="search-row">
+      <input
+        #box
+        type="search"
+        autocomplete="off"
+        enterkeyhint="search"
+        maxlength="200"
+        [id]="fieldId()"
+        [value]="query()"
+        [attr.aria-invalid]="!!problem()"
+        [attr.aria-describedby]="problem() ? fieldId() + '-error' : null"
+        (input)="query.set(box.value)"
+        (keydown.enter)="onEnter($event)"
+      />
+      <button type="button" class="button" (click)="search()">
+        {{ searching() ? 'Searching…' : 'Search' }}
+      </button>
+    </div>
+    @if (problem(); as message) {
+      <p class="error" [id]="fieldId() + '-error'">{{ message }}</p>
+    }
+  </div>
+  @if (results().length) {
+    <ul class="results" aria-label="Places found">
+      @for (place of results(); track $index) {
+        <li>
+          <button type="button" (click)="pick(place)">
+            <span class="name">{{ place.name }}</span>
+            <span class="muted">{{ place.location.address }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+  <app-osm-credit />
+} @else {
+  <p class="hint">
+    To search for a place, town or postcode, <a routerLink="/sharing">sign in</a> first.
+  </p>
+}
+<p class="visually-hidden" aria-live="polite">{{ spoken() }}</p>
