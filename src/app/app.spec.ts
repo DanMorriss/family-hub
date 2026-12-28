@@ -37,6 +37,7 @@ describe('Main navigation', () => {
       '/planner',
       '/shopping-list',
       '/todos',
+      '/days-out',
       '/bills',
     ]);
     expect(links('Meals').map((a) => a.textContent.trim())).toEqual(['Planner', 'Recipes']);

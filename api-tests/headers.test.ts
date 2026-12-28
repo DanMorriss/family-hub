@@ -32,4 +32,9 @@ describe('vercel.json security headers', () => {
     assert.deepEqual(directive('object-src'), ["'none'"]);
     assert.deepEqual(directive('frame-ancestors'), ["'none'"]);
   });
+
+  it('let the app itself, and nothing in it, ask where someone is', () => {
+    const policy = config.headers[0].headers.find((h) => h.key === 'Permissions-Policy')!.value;
+    assert.match(policy, /geolocation=\(self\)/);
+  });
 });

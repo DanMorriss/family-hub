@@ -28,7 +28,7 @@ import { CategoryManager } from '../../shared/category-manager';
 import { Flip } from '../../shared/flip';
 import { Reorder, ReorderEvent } from '../../shared/reorder';
 import { Sheet } from '../../shared/sheet';
-import { focusPageHeading } from '../../shared/focus-heading';
+import { focusPageHeading, returnFocus } from '../../shared/focus-heading';
 import { UndoService, focusUndo } from '../../shared/undo';
 import { TodoFilters } from './todo-filters';
 import { TodoRow } from './todo-row';
@@ -150,13 +150,7 @@ export class Todos {
     const target = this.sheetTarget();
     this.sheetTarget.set(null);
     if (!target || !('id' in target)) return;
-    this.afterRender(() => {
-      const active = this.doc.activeElement;
-      if (active && active !== this.doc.body) return;
-      const own = this.doc.getElementById(`open-${target.id}`);
-      if (own) own.focus();
-      else focusPageHeading(this.doc);
-    });
+    this.afterRender(() => returnFocus(this.doc, `open-${target.id}`));
   }
 
   /** Drops a todo in its new place among those shown with it. */

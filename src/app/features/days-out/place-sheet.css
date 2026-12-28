@@ -1,0 +1,44 @@
+.field > input,
+.field > textarea,
+.field > select {
+  width: 100%;
+}
+
+.location {
+  margin-bottom: 0.5rem;
+}
+
+.location-label {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.address {
+  margin: 0;
+}
+
+.location .link-button {
+  min-height: 2.75rem;
+}
+
+.facilities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+}
+
+.facilities label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-weight: 500;
+}
+
+.facilities input {
+  width: 1.25rem;
+  height: 1.25rem;
+  min-height: 0;
+  margin: 0;
+}

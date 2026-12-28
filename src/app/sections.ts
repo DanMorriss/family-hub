@@ -45,6 +45,15 @@ export const SECTIONS: readonly Section[] = [
     icon: ['M4 5.5l1.5 1.5 3-3M4 12.5l1.5 1.5 3-3M4 19.5l1.5 1.5 3-3', 'M12 6h8M12 13h8M12 20h8'],
   },
   {
+    path: '/days-out',
+    label: 'Days out',
+    // A map pin
+    icon: [
+      'M12 21c-4.3-4.6-6.5-8.1-6.5-11.5a6.5 6.5 0 0 1 13 0c0 3.4-2.2 6.9-6.5 11.5z',
+      'M9.7 9.5a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0',
+    ],
+  },
+  {
     path: '/bills',
     label: 'Bills',
     adultsOnly: true,

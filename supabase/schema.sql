@@ -251,7 +251,7 @@ create table if not exists public.records (
     -- recipe in the same meal, id date|meal|<random>), 'tick' (a shopping list item ticked or
     -- removed), 'extra' (an item or a whole recipe added to the list), 'aisle' (the aisle an
     -- ingredient is in, as someone set it; id the ingredient's normalised name), 'note' (a
-    -- day's note, id the date), 'todo' (a todo), 'category' (a todo category) or 'person' (a
+    -- day's note, id the date), 'place' (somewhere for a day out), 'visit' (a trip to one), 'todo' (a todo), 'category' (a todo category) or 'person' (a
     -- family member todos can be given to), and for adults only (adult_kinds()): 'bill',
     -- 'bill-payment' (a time a bill was due, id bill|date), 'bill-setting' (e.g. the payday) or
     -- 'bill-email' (an email from a provider, written by receive_bill_email() below)
@@ -345,7 +345,8 @@ begin
         where c ->> 'kind' is null
             or c ->> 'kind' not in (
                 'recipe', 'meal', 'tick', 'extra', 'aisle', 'note', 'dish', 'todo', 'category',
-                'person', 'bill', 'bill-payment', 'bill-setting', 'bill-email'
+                'person', 'bill', 'bill-payment', 'bill-setting', 'bill-email',
+                'place', 'visit'
             )
     ) then
         raise exception 'Unknown kind of record';

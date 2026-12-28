@@ -7,6 +7,7 @@ import { routes } from './app.routes';
 import { BillStore } from './core/bill-store';
 import { LocalRecords } from './core/local-records';
 import { DayNotes } from './core/day-notes';
+import { DaysOutStore } from './core/days-out-store';
 import { Family } from './core/family';
 import { MealPlanStore } from './core/meal-plan-store';
 import { RecipeStore } from './core/recipe-store';
@@ -17,6 +18,7 @@ import { AccountService } from './sync/account.service';
 import { SHARING_AVAILABLE } from './sync/backend';
 import { ServerFunctions } from './shared/server-functions';
 import { testBill, testEmail } from './testing/bills';
+import { nominatimPlace, testPlace, testVisit } from './testing/days-out';
 import { FakeBackend, provideFakeBackend } from './testing/fake-backend';
 
 /**
@@ -365,6 +367,60 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       todos.setDone(done.id, true);
       todos.add({ ...base, title: 'Return library books', categoryId: null });
     }
+
+    /** One been to, with everything noted, and one to go to. */
+    function seedDaysOut(): string {
+      const days = TestBed.inject(DaysOutStore);
+      const farm = days.add(
+        testPlace({
+          name: 'Cannon Hall Farm',
+          area: 'Barnsley',
+          url: 'https://www.example.com/farm',
+          location: { lat: 53.55, lon: -1.57, address: 'Bark House Lane, Cawthorne' },
+          type: 'animals',
+          setting: 'both',
+          facilities: ['parking', 'toilets'],
+          timeNeeded: 'All day',
+          notes: 'Book first',
+        }),
+      );
+      const visit = testVisit({ rating: 4, comments: 'Lambs!', cost: 0, goAgain: 'yes' });
+      days.addVisit(farm.id, visit);
+      days.add(testPlace({ name: 'Whitby' }));
+      return farm.id;
+    }
+
+    it('days out, empty, and the sheet for a new place with mistakes in it', async () => {
+      await visit('/days-out');
+      await expectNoViolations(page());
+      page().querySelector<HTMLButtonElement>('.page-header .primary')!.click();
+      await fixture.whenStable();
+      page().querySelector<HTMLFormElement>('.place-sheet form')!.requestSubmit();
+      await vi.waitFor(() => expect(page().querySelector('#place-name-error')).not.toBeNull());
+      await expectNoViolations(page());
+    });
+
+    it('days out, with places listed', async () => {
+      seedDaysOut();
+      await visit('/days-out');
+      expect(page().querySelectorAll('.card').length).toBe(2);
+      await expectNoViolations(page());
+    });
+
+    it('a day out, with visits, and the sheet for another with mistakes in it', async () => {
+      await visit(`/days-out/${seedDaysOut()}`);
+      await expectNoViolations(page());
+      page().querySelector<HTMLButtonElement>('.page-header .primary')!.click();
+      await fixture.whenStable();
+      page().querySelector<HTMLFormElement>('.visit-sheet form')!.requestSubmit();
+      await vi.waitFor(() => expect(page().querySelector('#visit-rating-error')).not.toBeNull());
+      await expectNoViolations(page());
+    });
+
+    it('a day out that has gone', async () => {
+      await visit('/days-out/nope');
+      await expectNoViolations(page());
+    });
 
     it('todos, empty', async () => {
       await visit('/todos');
@@ -827,6 +883,20 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       area.form!.requestSubmit();
       await settle();
       expect(page().querySelector('#tidy-error')?.textContent).toContain("isn't set up");
+      await expectNoViolations(page());
+    });
+
+    it('days out, with places found to look near', async () => {
+      TestBed.inject(DaysOutStore).add(testPlace());
+      const places = [nominatimPlace(), nominatimPlace({ name: 'Doncaster' })];
+      vi.spyOn(TestBed.inject(ServerFunctions), 'post').mockResolvedValue({ places });
+      await TestBed.inject(Router).navigateByUrl('/days-out');
+      await settle();
+      const box = page().querySelector<HTMLInputElement>('#near-query')!;
+      box.value = 'Doncaster';
+      box.dispatchEvent(new Event('input'));
+      page().querySelector<HTMLButtonElement>('.search-row button')!.click();
+      await vi.waitFor(() => expect(page().querySelectorAll('.results li').length).toBe(2));
       await expectNoViolations(page());
     });
 

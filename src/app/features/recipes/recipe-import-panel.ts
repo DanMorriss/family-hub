@@ -2,6 +2,7 @@ import { Component, ElementRef, inject, output, signal, viewChild } from '@angul
 import { FormField, form, pattern, required, submit } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { ImportedRecipe } from '../../core/recipe-schema';
+import { WEB_ADDRESS, withScheme } from '../../core/web-address';
 import { AccountService } from '../../sync/account.service';
 import { RecipeImporter } from './recipe-importer';
 import { messageFor } from '../../shared/server-functions';
@@ -90,7 +91,7 @@ export class RecipeImportPanel {
   private readonly model = signal({ url: '' });
   protected readonly f = form(this.model, (p) => {
     required(p.url, { message: "Paste the address of the recipe's page." });
-    pattern(p.url, /^\s*(https?:\/\/)?[^\s/.]+\.[^\s]+\s*$/i, {
+    pattern(p.url, WEB_ADDRESS, {
       message: "That doesn't look like a web page address.",
     });
   });
@@ -99,11 +100,8 @@ export class RecipeImportPanel {
     event.preventDefault();
     this.problem.set(null);
     const ok = await submit(this.f, async () => {
-      const raw = this.model().url.trim();
       try {
-        this.imported.emit(
-          await this.importer.import(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`),
-        );
+        this.imported.emit(await this.importer.import(withScheme(this.model().url)));
       } catch (error) {
         this.problem.set(messageFor(MESSAGES, error));
       }

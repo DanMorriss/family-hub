@@ -18,6 +18,7 @@ import {
 } from '../../core/bill-schedule';
 import { BillDraft } from '../../core/bill-store';
 import { POUNDS_PATTERN, parsePounds, poundsForInput } from '../../core/money';
+import { WEB_ADDRESS, withScheme } from '../../core/web-address';
 
 /** The How often choices: a bill's frequencies, and every few weeks or months. */
 export const HOW_OFTEN = ['weekly', 'weeks', 'monthly', 'months', 'quarterly', 'yearly'] as const;
@@ -65,8 +66,6 @@ export interface Draft {
 }
 
 const WHOLE_NUMBER = /^\s*\d{1,4}\s*$/;
-/** A web address, with or without https:// (added on saving). */
-const WEB_ADDRESS = /^(https?:\/\/)?[^\s/.]+\.[^\s]+$/i;
 const AMOUNT_MESSAGE = 'Enter an amount in pounds, like 84.50.';
 
 export const billSchema = schema<Draft>((p) => {
@@ -97,7 +96,6 @@ export const billSchema = schema<Draft>((p) => {
 
 const wholeOrNull = (text: string) => (text.trim() ? Number(text) : null);
 const poundsOrNull = (text: string) => (text.trim() ? parsePounds(text) : null);
-const withScheme = (url: string) => (/^https?:\/\//i.test(url) ? url : `https://${url}`);
 
 /** A new bill, or one as it is, to change. */
 export function toDraft(bill: Bill | null, today: string): Draft {

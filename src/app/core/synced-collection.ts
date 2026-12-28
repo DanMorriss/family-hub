@@ -17,6 +17,8 @@ export const RECORD_KINDS = [
   'bill-payment',
   'bill-setting',
   'bill-email',
+  'place',
+  'visit',
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 

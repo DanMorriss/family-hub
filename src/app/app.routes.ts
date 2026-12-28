@@ -43,6 +43,16 @@ export const routes: Routes = [
     loadComponent: () => import('./features/todos/todos').then((m) => m.Todos),
   },
   {
+    path: 'days-out',
+    title: 'Days out · Family Hub',
+    loadComponent: () => import('./features/days-out/days-out').then((m) => m.DaysOut),
+  },
+  {
+    path: 'days-out/:id',
+    title: 'Day out · Family Hub',
+    loadComponent: () => import('./features/days-out/place-detail').then((m) => m.PlaceDetail),
+  },
+  {
     path: 'bills',
     title: 'Bills · Family Hub',
     loadComponent: () => import('./features/bills/bills').then((m) => m.Bills),

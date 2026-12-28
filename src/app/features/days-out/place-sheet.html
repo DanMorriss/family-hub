@@ -1,0 +1,124 @@
+<dialog
+  appSheet
+  [sheetOpen]="!!target()"
+  class="picker form-sheet place-sheet"
+  aria-labelledby="place-sheet-title"
+  (close)="closed.emit()"
+>
+  <div class="sheet-grabber" aria-hidden="true"></div>
+  <form #formEl class="picker-body" novalidate (submit)="save($event)">
+    <h2 id="place-sheet-title">{{ existing() ? 'Edit place' : 'New place' }}</h2>
+
+    <div class="location">
+      @if (location(); as where) {
+        <p class="location-label">Location</p>
+        <p class="address">{{ where.address }}</p>
+        <button
+          id="place-location-remove"
+          type="button"
+          class="link-button"
+          (click)="removeLocation()"
+        >
+          Change<span class="visually-hidden"> location</span>
+        </button>
+      } @else {
+        <app-place-search
+          label="Find it by name or postcode"
+          fieldId="place-find"
+          [opening]="target()"
+          (picked)="found($event)"
+        />
+      }
+    </div>
+
+    @let nameInvalid = f.name().invalid() && f.name().touched();
+    <div class="field">
+      <label for="place-name">Name</label>
+      <input
+        id="place-name"
+        autocomplete="off"
+        [formField]="f.name"
+        [attr.aria-invalid]="nameInvalid"
+        [attr.aria-describedby]="nameInvalid ? 'place-name-error' : null"
+      />
+      @if (nameInvalid) {
+        <p id="place-name-error" class="error">{{ f.name().errors()[0].message }}</p>
+      }
+    </div>
+
+    <div class="field">
+      <label for="place-area">Town or area <span class="muted">(optional)</span></label>
+      <input id="place-area" autocomplete="off" [formField]="f.area" />
+    </div>
+
+    @let urlInvalid = f.url().invalid() && f.url().touched();
+    <div class="field">
+      <label for="place-url">Website <span class="muted">(optional)</span></label>
+      <input
+        id="place-url"
+        type="url"
+        inputmode="url"
+        autocomplete="off"
+        [formField]="f.url"
+        [attr.aria-invalid]="urlInvalid"
+        [attr.aria-describedby]="urlInvalid ? 'place-url-error' : null"
+      />
+      @if (urlInvalid) {
+        <p id="place-url-error" class="error">{{ f.url().errors()[0].message }}</p>
+      }
+    </div>
+
+    <div class="form-row">
+      <div class="field grow">
+        <label for="place-type">Type <span class="muted">(optional)</span></label>
+        <select id="place-type" [formField]="f.type">
+          <option value="">Not chosen</option>
+          @for (type of types; track type) {
+            <option [value]="type">{{ typeLabels[type] }}</option>
+          }
+        </select>
+      </div>
+      <div class="field grow">
+        <label for="place-setting">Indoors or outdoors <span class="muted">(optional)</span></label>
+        <select id="place-setting" [formField]="f.setting">
+          <option value="">Not chosen</option>
+          <option value="indoor">Indoors</option>
+          <option value="outdoor">Outdoors</option>
+          <option value="both">Both</option>
+        </select>
+      </div>
+    </div>
+
+    <fieldset class="sheet-group">
+      <legend>What's there <span class="muted">(optional)</span></legend>
+      <div class="facilities">
+        @for (facility of facilities; track facility) {
+          <label>
+            <input type="checkbox" [formField]="f.facilities[facility]" />
+            {{ facilityLabels[facility] }}
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    <div class="field">
+      <label for="place-time">How long to allow <span class="muted">(optional)</span></label>
+      <input
+        id="place-time"
+        autocomplete="off"
+        placeholder="Half a day"
+        [formField]="f.timeNeeded"
+      />
+    </div>
+
+    <div class="field">
+      <label for="place-notes">Notes <span class="muted">(optional)</span></label>
+      <textarea id="place-notes" rows="3" [formField]="f.notes"></textarea>
+    </div>
+
+    <div class="sheet-actions">
+      <button type="button" class="button" (click)="close()">Cancel</button>
+      <button type="submit" class="button primary">{{ existing() ? 'Save' : 'Add place' }}</button>
+    </div>
+  </form>
+</dialog>

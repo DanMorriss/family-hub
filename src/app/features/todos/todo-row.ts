@@ -1,12 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, input, output } from '@angular/core';
 import { Todo } from '../../core/models';
+import { shortUrl } from '../../core/web-address';
 import { DragHandle } from '../../shared/drag-handle';
-
-/** The address without https:// and www., for a link with no label. */
-function shortUrl(url: string): string {
-  return url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
-}
 
 /** One todo in the list: tick it off, open it, follow its links, drag it into place. */
 @Component({
