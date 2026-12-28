@@ -9,17 +9,29 @@
     </p>
   </div>
   <div class="actions">
-    @if (doneCount()) {
-      <button type="button" class="button danger" (click)="deleteCompleted()">
-        Delete completed
-      </button>
-    }
-    <button type="button" class="button" (click)="categoriesOpen.set(true)">Categories</button>
-    <button type="button" class="button primary" (click)="openNew()">Add todo</button>
+    <button
+      type="button"
+      class="icon-button outlined"
+      title="Categories"
+      (click)="categoriesOpen.set(true)"
+    >
+      <app-icon name="tag" />
+      <span class="visually-hidden">Categories</span>
+    </button>
+    <button type="button" class="icon-button primary" title="Add todo" (click)="openNew()">
+      <app-icon name="plus" />
+      <span class="visually-hidden">Add todo</span>
+    </button>
   </div>
 </div>
 
-<app-todo-filters [(filters)]="filters" [people]="family.people()" [categories]="categories()" />
+<app-todo-filters
+  [(filters)]="filters"
+  [people]="family.people()"
+  [categories]="categories()"
+  [anyDone]="doneCount() > 0"
+  (deleteDone)="deleteCompleted()"
+/>
 
 <p class="visually-hidden" aria-live="polite">{{ spoken() }}</p>
 
@@ -52,8 +64,9 @@
               >
             </button>
           </h2>
-          <button type="button" class="link-button" (click)="openNew(section.id)">
-            + Add<span class="visually-hidden"> a todo to {{ section.name }}</span>
+          <button type="button" class="icon-button" title="Add" (click)="openNew(section.id)">
+            <app-icon name="plus" />
+            <span class="visually-hidden">Add a todo to {{ section.name }}</span>
           </button>
         </div>
 

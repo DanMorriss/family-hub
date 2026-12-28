@@ -98,9 +98,7 @@
         </button>
         @if (canCopy() && (phone() || day === selectedDay())) {
           <button type="button" class="copy-week" (click)="copyLastWeek(day)">
-            <svg class="small-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M9 9h11v11H9zM5 15H4V4h11v1" />
-            </svg>
+            <app-icon class="small-icon" name="copy" />
             Copy last week's meals
           </button>
         }

@@ -121,7 +121,7 @@ describe('Shopping list', () => {
       await settle();
       expect(rows()).toEqual(['Carrots', 'Apples', 'Bananas']);
 
-      page().querySelector<HTMLButtonElement>('.actions button:last-child')!.click();
+      page().querySelector<HTMLButtonElement>('.actions [title="Untick all"]')!.click();
       await settle();
       expect(rows()).toEqual(['Apples', 'Bananas', 'Carrots']);
     });

@@ -12,6 +12,7 @@ import { NO_PLACE_FILTERS, listPlaces } from '../../core/days-out';
 import { DaysOutStore } from '../../core/days-out-store';
 import { Place } from '../../core/days-out-models';
 import { focusAfterRender } from '../../shared/focus-heading';
+import { Icon } from '../../shared/icon';
 import { prefersReducedMotion } from '../../shared/spring';
 import { DaysOutView } from './days-out-view';
 import { NearBar } from './near-bar';
@@ -23,7 +24,7 @@ import { PlaceSheet, PlaceSheetTarget } from './place-sheet';
 /** Places the household has been to, with how they were, and those it wants to go to. */
 @Component({
   selector: 'app-days-out',
-  imports: [NearBar, PlaceCard, PlaceFilters, PlaceSheet, PlacesMap],
+  imports: [Icon, NearBar, PlaceCard, PlaceFilters, PlaceSheet, PlacesMap],
   template: `
     <div class="page-header">
       <div>
@@ -32,7 +33,15 @@ import { PlaceSheet, PlaceSheetTarget } from './place-sheet';
           <p class="subtitle">{{ been() }} been to · {{ all().length - been() }} to go to</p>
         }
       </div>
-      <button type="button" class="button primary" (click)="sheet.set('new')">Add place</button>
+      <button
+        type="button"
+        class="icon-button primary"
+        title="Add place"
+        (click)="sheet.set('new')"
+      >
+        <app-icon name="plus" />
+        <span class="visually-hidden">Add place</span>
+      </button>
     </div>
 
     @if (all().length) {

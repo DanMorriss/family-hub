@@ -17,6 +17,7 @@ import { AisleMemory } from '../../core/aisle-memory';
 import { AISLES, AISLE_LABELS, Aisle, Ingredient, Recipe, UNITS, Unit } from '../../core/models';
 import { ImportedRecipe } from '../../core/recipe-schema';
 import { RecipeStore } from '../../core/recipe-store';
+import { Icon } from '../../shared/icon';
 import { IngredientPaste } from './ingredient-paste';
 import { RecipeImportPanel } from './recipe-import-panel';
 import { RecipeTidyPanel } from './recipe-tidy-panel';
@@ -98,7 +99,7 @@ function toRecipe(draft: RecipeDraft): Omit<Recipe, 'id'> {
 
 @Component({
   selector: 'app-recipe-form',
-  imports: [FormField, RouterLink, IngredientPaste, RecipeImportPanel, RecipeTidyPanel],
+  imports: [Icon, FormField, RouterLink, IngredientPaste, RecipeImportPanel, RecipeTidyPanel],
   templateUrl: './recipe-form.html',
 })
 export class RecipeForm {

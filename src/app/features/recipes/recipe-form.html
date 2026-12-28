@@ -94,8 +94,14 @@
               }
             </select>
           </div>
-          <button type="button" class="button remove" (click)="removeIngredient(i)">
-            Remove<span class="visually-hidden"> ingredient {{ i + 1 }}</span>
+          <button
+            type="button"
+            class="icon-button remove"
+            title="Remove"
+            (click)="removeIngredient(i)"
+          >
+            <app-icon name="bin" />
+            <span class="visually-hidden">Remove ingredient {{ i + 1 }}</span>
           </button>
           @if (ingNameInvalid) {
             <p class="error row-error" [id]="'ing-name-error-' + i">

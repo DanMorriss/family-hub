@@ -26,6 +26,7 @@ import {
 import { TodoStore } from '../../core/todo-store';
 import { CategoryManager } from '../../shared/category-manager';
 import { Flip } from '../../shared/flip';
+import { Icon } from '../../shared/icon';
 import { Reorder, ReorderEvent } from '../../shared/reorder';
 import { Sheet } from '../../shared/sheet';
 import { focusPageHeading, returnFocus } from '../../shared/focus-heading';
@@ -41,7 +42,7 @@ import { liveMessage } from '../../shared/live-message';
  */
 @Component({
   selector: 'app-todos',
-  imports: [CategoryManager, Reorder, Sheet, TodoFilters, TodoRow, TodoSheet],
+  imports: [Icon, CategoryManager, Reorder, Sheet, TodoFilters, TodoRow, TodoSheet],
   templateUrl: './todos.html',
   styleUrl: './todos.css',
 })

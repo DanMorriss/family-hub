@@ -2,6 +2,7 @@ import { Component, ElementRef, computed, inject } from '@angular/core';
 import { addDays, daysBetween, shortDate } from '../core/date-utils';
 import { MealPlanStore } from '../core/meal-plan-store';
 import { focusAfterRender } from './focus-heading';
+import { Icon } from './icon';
 import { liveMessage } from './live-message';
 
 /** A week in words, by how many weeks it is from this one, with the year if that's another. */
@@ -18,24 +19,23 @@ function weekLabel(weeks: number, year: string, thisYear: string): string {
  */
 @Component({
   selector: 'app-week-nav',
+  imports: [Icon],
   template: `
-    <button type="button" class="icon-button" (click)="move(-1)">
-      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 6-6 6 6 6" /></svg>
+    <button type="button" class="icon-button outlined" (click)="move(-1)">
+      <app-icon name="back" />
       <span class="visually-hidden">Previous week</span>
     </button>
     <div class="week">
       <h1 tabindex="-1"><span class="visually-hidden">Meal plan, </span>{{ range() }}</h1>
       <p>{{ label() }}</p>
     </div>
-    <button type="button" class="icon-button" (click)="move(1)">
-      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6" /></svg>
+    <button type="button" class="icon-button outlined" (click)="move(1)">
+      <app-icon name="forward" />
       <span class="visually-hidden">Next week</span>
     </button>
     @if (!plan.isThisWeek()) {
       <button type="button" class="button back" (click)="comeBack()">
-        <svg class="small-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M5 6h14v14H5zM5 11h14M9 3v4M15 3v4" />
-        </svg>
+        <app-icon class="small-icon" name="calendar" />
         <span class="visually-hidden">Back to&ngsp;</span>This week
       </button>
     }

@@ -486,7 +486,7 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       page().querySelector<HTMLButtonElement>('.collapse-toggle')!.click();
       await fixture.whenStable();
       expect(page().querySelector('[aria-expanded=false]')).not.toBeNull();
-      expect(page().querySelector('.page-header .danger')).not.toBeNull();
+      expect(page().querySelector('app-todo-filters .danger')).not.toBeNull();
       await expectNoViolations(page());
     });
 

@@ -14,6 +14,7 @@ import { RemovedItems, ShoppingListService } from '../../core/shopping-list.serv
 import { StorageService } from '../../core/storage.service';
 import { Flip } from '../../shared/flip';
 import { focusPageHeading } from '../../shared/focus-heading';
+import { Icon } from '../../shared/icon';
 import { QuantityPipe } from '../../shared/quantity.pipe';
 import { UndoService, focusUndo } from '../../shared/undo';
 import { keepScreenOn } from '../../shared/wake-lock';
@@ -25,7 +26,7 @@ import { liveMessage } from '../../shared/live-message';
 
 @Component({
   selector: 'app-shopping-list',
-  imports: [AddedRecipes, AislePicker, ItemEditor, AddItem, RouterLink, QuantityPipe],
+  imports: [Icon, AddedRecipes, AislePicker, ItemEditor, AddItem, RouterLink, QuantityPipe],
   templateUrl: './shopping-list.html',
   styleUrl: './shopping-list.css',
 })

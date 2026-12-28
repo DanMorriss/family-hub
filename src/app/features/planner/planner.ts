@@ -12,6 +12,7 @@ import { RouterLink } from '@angular/router';
 import { DayNotes } from '../../core/day-notes';
 import { MealPlanStore } from '../../core/meal-plan-store';
 import { RecipeStore } from '../../core/recipe-store';
+import { Icon } from '../../shared/icon';
 import { PHONE, mediaQuery } from '../../shared/media';
 import { PageSwipe } from '../../shared/page-swipe';
 import { WeekNav } from '../../shared/week-nav';
@@ -25,6 +26,7 @@ import { DayTarget, DishTarget, RecipePicker } from './recipe-picker';
 @Component({
   selector: 'app-planner',
   imports: [
+    Icon,
     DatePipe,
     RouterLink,
     WeekNav,
