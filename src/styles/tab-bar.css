@@ -6,21 +6,31 @@
   display: none;
 }
 
-/* Phones: navigation is a tab bar along the bottom, in thumb reach */
+/* Phones: navigation is a tab bar floating above the bottom of the page, in thumb reach */
 @media (max-width: 639.98px) {
+  :root {
+    /* How far the tab bar floats from the bottom, clear of the home bar, and how tall it is */
+    --bar-gap: max(0.75rem, calc(env(safe-area-inset-bottom) - 0.5rem));
+    --bar-height: 3.75rem;
+  }
+
   .header-inner {
     min-height: 3rem;
   }
 
   .site-header nav {
     position: fixed;
-    inset: auto 0 0;
+    inset: auto max(0.75rem, env(safe-area-inset-right)) var(--bar-gap)
+      max(0.75rem, env(safe-area-inset-left));
     z-index: 20;
     background: var(--bar-bg);
     backdrop-filter: blur(20px) saturate(180%);
     -webkit-backdrop-filter: blur(20px) saturate(180%);
-    border-top: 1px solid var(--bar-border);
-    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    height: var(--bar-height);
+    padding: 0 0.35rem;
+    border: 1px solid var(--edge);
+    border-radius: 1.75rem;
+    box-shadow: var(--shadow-float);
   }
 
   .site-header nav ul {
@@ -45,9 +55,10 @@
     align-items: center;
     display: flex;
     gap: 0.1rem;
-    min-height: 3.1rem;
-    padding: 0.35rem 0.25rem 0.3rem;
-    border-radius: 0;
+    justify-content: center;
+    min-height: calc(var(--bar-height) - 2px);
+    padding: 0.25rem;
+    border-radius: 1.4rem;
     background: none;
     color: var(--muted);
     font-size: 0.7rem;
@@ -77,8 +88,11 @@
 
   .tab-icon {
     display: block;
-    width: 1.6rem;
-    height: 1.6rem;
+    box-sizing: content-box;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0.1rem 0.8rem;
+    border-radius: var(--radius-button);
     fill: none;
     stroke: currentColor;
     stroke-width: 1.7;
@@ -88,13 +102,13 @@
   }
 
   .active .tab-icon {
-    stroke-width: 2.1;
-    fill: var(--primary-soft);
+    stroke-width: 2;
+    background: var(--primary-soft);
   }
 
   /* Focused fields scroll clear of the tab bar */
   html {
-    scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+    scroll-padding-bottom: calc(var(--bar-height) + var(--bar-gap) + 0.75rem);
   }
 
   /* Every page fills the screen with Safari's toolbar hidden, so a short one acts as a long one
@@ -105,11 +119,11 @@
 
   /* Room for the tab bar at the end of every page */
   main.container {
-    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--bar-height) + var(--bar-gap) + 1.5rem);
   }
 
   body:has(.undo-bar) main.container {
-    padding-bottom: calc(9.5rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--bar-height) + var(--bar-gap) + 6rem);
   }
 }
 
@@ -124,6 +138,5 @@
 @media (max-width: 639.98px) and (prefers-contrast: more) {
   .site-header nav {
     background: var(--surface);
-    border-top-color: var(--border-strong);
   }
 }

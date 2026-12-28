@@ -42,7 +42,10 @@
   opacity: 0.6;
 }
 
-.button:active:not(:disabled):not(.primary, .danger),
+.button:active:not(:disabled):not(.primary, .danger) {
+  background: var(--fill-hover);
+}
+
 .picker-list button:active {
   background: var(--primary-soft);
 }

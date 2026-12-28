@@ -100,6 +100,7 @@ import { PlaceSheet, PlaceSheetTarget } from './place-sheet';
     .view-switch [aria-pressed='true'] {
       border-color: var(--primary);
       background: var(--primary-soft);
+      color: var(--primary);
       font-weight: 700;
     }
   `,

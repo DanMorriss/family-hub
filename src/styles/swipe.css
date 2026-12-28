@@ -1,0 +1,27 @@
+/* The window onto a row of pages that swipes (shared/page-swipe.ts) */
+
+.swipe-window {
+  overflow-x: clip;
+  /* Room for focus outlines at the edges */
+  overflow-clip-margin: 4px;
+  /* Pages off to the side don't count towards the page's width: in Chrome, clipping alone lets
+     them, and a phone then zooms out to fit them all */
+  contain: paint;
+  /* What's clipped is clear of the card, so its shadow shows. With the 4px above, this is the
+     page's 1rem at each side, so it adds nothing to its width. */
+  margin: 0 -0.75rem;
+  padding: 0 0.75rem 2rem;
+  /* Up and down still scroll the page; sideways is the swipe's */
+  touch-action: pan-y;
+}
+
+/* One that only swipes on phones: wider screens show every page at once */
+@media (min-width: 640px) {
+  .swipe-window.phones-only {
+    overflow: visible;
+    contain: none;
+    margin: 0;
+    padding: 0;
+    touch-action: auto;
+  }
+}

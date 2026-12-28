@@ -41,7 +41,7 @@ const OWNS_ARROW_KEYS =
       <p class="visually-hidden" aria-live="polite">{{ spoken() }}</p>
 
       <div
-        class="cook-window"
+        class="swipe-window"
         appPageSwipe
         [index]="page()"
         [count]="pageCount()"

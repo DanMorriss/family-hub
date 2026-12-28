@@ -20,18 +20,7 @@
   margin: 0 0 1rem;
 }
 
-/* One page at a time, in a row that swipes (shared/page-swipe.ts) */
-.cook-window {
-  overflow-x: clip;
-  /* Room for focus outlines at the edges */
-  overflow-clip-margin: 4px;
-  /* Pages off to the side don't count towards the page's width: in Chrome, clipping alone lets
-     them, and a phone then zooms out to fit them all */
-  contain: paint;
-  /* Up and down still scroll the page; sideways is the swipe's */
-  touch-action: pan-y;
-}
-
+/* One page at a time, in a row that swipes (.swipe-window) */
 .cook-pages {
   display: flex;
   align-items: flex-start;
@@ -41,7 +30,8 @@
 .cook-page {
   flex: 0 0 100%;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--edge);
+  box-shadow: var(--shadow);
   border-radius: var(--radius);
   padding: 1.25rem;
   /* Readable across a kitchen: large, with lines short enough to follow */
@@ -70,7 +60,9 @@
   display: grid;
   grid-template-columns: 1fr 2fr;
   gap: 0.75rem;
-  margin-top: 1rem;
+  /* Into the room below the card for its shadow, and above it, so all of each button can be tapped */
+  margin-top: -1rem;
+  position: relative;
 }
 
 .cook-button {

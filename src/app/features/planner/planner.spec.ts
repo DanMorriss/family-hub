@@ -150,8 +150,11 @@ describe('Planner', () => {
     }
 
     it("keeps the days off to the side out of the page's width", () => {
-      // Give or take the few px of room for focus outlines, which the app's page margin holds
-      expect(document.documentElement.scrollWidth).toBeLessThan(innerWidth + 10);
+      // In the app's page margin, which holds the room for focus outlines and the card's shadow
+      const host = fixture.nativeElement as HTMLElement;
+      host.classList.add('container');
+      host.style.display = 'block';
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth);
     });
 
     it('swipes to the next or previous day, and no further than the week', async () => {

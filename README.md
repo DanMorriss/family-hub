@@ -158,22 +158,24 @@ Only people you add can sign in. In Supabase, **Authentication → Users → Add
 
 ### Look and feel
 
-- **One look:** colours, corners and materials are variables in `src/styles/base.css`. Corners come in two main sizes, for panels (`--radius`) and the controls inside them (`--radius-control`). Lines are quiet, so the main button and the content stand out; they turn strong for anyone whose device asks for more contrast.
-- **Header:** from 640 px wide it stays in view, translucent, with the page scrolling under it. Like the tab bar, it turns solid for less transparency or more contrast.
+- **One look:** colours, corners and materials are variables in `src/styles/base.css`. Cards are white on a soft grey page, lifted by a faint shadow (`--shadow`) rather than outlined; in dark mode, where shadows hardly show, a faint edge (`--edge`) does the same. Corners come in four sizes: sheets (`--radius-sheet`), cards (`--radius`), the fields and rows inside them (`--radius-control`) and buttons, which are fully round (`--radius-button`). Buttons are filled, not outlined (`--fill`). Edges turn strong for anyone whose device asks for more contrast.
+- **Headings:** page and card headings are in a serif (`--serif`): New York on Apple devices, Georgia elsewhere. Both come with the device, so there's nothing to download. Everything else is in the device's own sans (`--sans`).
+- **Round ticks:** ticking something off, on the shopping list or in tasks, uses `.tick` in `src/styles/forms.css`. Options, such as **Show completed**, keep a square checkbox.
+- **Header:** it takes the page's own colour. From 640 px wide it stays in view, translucent, with the page scrolling under it. Like the tab bar, it turns solid for less transparency or more contrast.
 - **Icon buttons** (`shared/icon.ts`, and `.icon-button` in `src/styles/buttons.css`): adding is a green plus beside the page's heading, and other common actions, such as Edit, Remove and Add to shopping list, are outlined icons. Each has a name for screen readers that says what it acts on ("Edit Bananas"), and a tooltip. A page's one main step (**Cook**, **Add a visit**), anything that saves, cancels or deletes in a form, and the buttons on an empty page stay in words.
 
 ### Feeling like an app on a phone
 
-- **Tab bar:** under 640 px wide, the main navigation becomes a translucent bar along the bottom, in thumb reach. It turns solid if the phone asks for less transparency or more contrast.
-- **Sections:** the tabs are in `sections.ts`. One can hold several pages, as **Meals** holds Planner and Recipes: they show as tabs along the top of each (`section-tabs.ts`), at every width, and Meals opens on the planner. Each page keeps its own address. A page further in, such as a recipe, leaves them off, as it has its own way back.
+- **Tab bar:** under 640 px wide, the main navigation becomes a translucent bar floating above the bottom of the page, in thumb reach. It turns solid if the phone asks for less transparency or more contrast.
+- **Sections:** the tabs are in `sections.ts`. One can hold several pages, as **Meals** holds Planner and Recipes: they show as a segmented control at the top of each (`section-tabs.ts`), at every width, and Meals opens on the planner. Each page keeps its own address. A page further in, such as a recipe, leaves them off, as it has its own way back.
 - **Press feedback:** buttons, icons and tabs dim or shrink slightly the moment they're pressed. Hover styles apply only with a mouse, so they don't stick after a tap.
 - **Sheets:** dialogs (choosing a recipe, pasting a list) rise from the bottom on a phone, and can be dragged down or flicked away by the handle or heading (`shared/sheet.ts`). The motion uses springs in Apple's terms, damping and response (`shared/spring.ts`): it starts from wherever the sheet is, carries on at the finger's speed, and judges a flick by where it's heading. With Reduce Motion on, sheets just fade.
 - **The week as the heading** (`shared/week-nav.ts`): the Planner tab already names the page, so its heading is the week, with how far off it is ("Next week"). Changing week is read out and focus stays on the arrow. **This week** shows only on another week, and moves focus to the heading as it goes. **Copy last week's meals** is under **+ Add meal** while a week is empty and the one before isn't: on whichever day is showing on a phone, and on today, or Monday, on wider screens. Focus then goes to that day's first meal.
 - **One day at a time:** on a phone the planner shows a single day, opening on today (or Monday for another week), with a row of day tabs; a dot marks days with meals. Swipe sideways to move a day: the day follows the finger, resists past Monday and Sunday, and a flick is judged by where it's heading (`shared/page-swipe.ts`). Up and down still scroll. With Reduce Motion on, days change without sliding.
-- **Calm meal cards:** a planned meal shows just its name, two lines at most. Tapping it opens a sheet to view the recipe, change the servings, change the recipe or remove it.
-- **Dark mode:** the app follows the device's light or dark setting, colours and all, including the status bar strip. Every page is checked with axe in both.
+- **Calm meal cards:** a day's meals are rows with a line between, each showing just its name, two lines at most, and how many it serves. Tapping it opens a sheet to view the recipe, change the servings, change the recipe or remove it.
+- **Dark mode:** the app follows the device's light or dark setting, colours and all, including the status bar. Every page is checked with axe in both.
 - **Undo, not "Are you sure?":** **Delete recipe** sits at the foot of the recipe, away from Edit, and deletes at once. A bar offers **Undo** (`shared/undo.ts`, `shared/undo-bar.ts`), which puts the recipe back on the days it was planned. Focus moves to Undo; the bar goes at the next page change or with ×.
-- **Full screen from the Home Screen:** the page runs under the status bar and home bar, keeping clear of them, with a green strip behind the status bar.
+- **Full screen from the Home Screen:** the status bar takes the page's colour, and the page runs under the home bar, keeping clear of it.
 
 ## Project layout
 

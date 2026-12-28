@@ -6,6 +6,16 @@
     display: none;
   }
 
+  :root {
+    --shadow: none;
+  }
+
+  /* Its tick is drawn on a background, which printing leaves out */
+  .tick {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
   html {
     background: #fff;
     color-scheme: light;

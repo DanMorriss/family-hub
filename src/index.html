@@ -5,10 +5,11 @@
     <title>Family Hub</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <!-- From the Home Screen: the page runs under the status bar, behind a green strip -->
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#2a6b3c" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1d3a27" />
+    <!-- From the Home Screen: the page starts below the status bar, whose text is dark on a light
+         page. (Under it, iOS makes the text white, which wouldn't show.) -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f4f1" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1311" />
     <link rel="icon" href="favicon.ico" sizes="32x32" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
