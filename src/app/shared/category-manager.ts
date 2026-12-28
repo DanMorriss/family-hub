@@ -11,7 +11,7 @@ import { UndoService } from './undo';
     <app-name-list
       noun="Category"
       addLabel="New category"
-      emptyText="No categories yet. Todos without one go in Uncategorised."
+      emptyText="No categories yet. Tasks without one go in Uncategorised."
       [items]="store.categories()"
       [reorderable]="true"
       (added)="store.add($event)"
@@ -31,7 +31,7 @@ export class CategoryManager {
     if (!removed) return;
     const count = removed.todoIds.length;
     const moved = count
-      ? ` Its ${count} ${count === 1 ? 'todo is' : 'todos are'} uncategorised.`
+      ? ` Its ${count} ${count === 1 ? 'task is' : 'tasks are'} uncategorised.`
       : '';
     this.undo.show(
       { message: `Removed ${item.name}.${moved}`, undo: () => this.store.restore(removed) },

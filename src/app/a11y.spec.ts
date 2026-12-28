@@ -497,7 +497,7 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       search.value = 'zebra';
       search.dispatchEvent(new Event('input'));
       await fixture.whenStable();
-      expect(page().textContent).toContain('No todos match');
+      expect(page().textContent).toContain('No tasks match');
       await expectNoViolations(page());
     });
 

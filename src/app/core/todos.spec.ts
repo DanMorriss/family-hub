@@ -81,7 +81,7 @@ describe('TodoStore, categories and family', () => {
     expect(todos.byId(a.id)).toMatchObject({ done: false, completedAt: null });
   });
 
-  it('reorders categories, and moves their todos to Uncategorised when one goes, until undone', () => {
+  it('reorders categories, and moves their tasks to Uncategorised when one goes, until undone', () => {
     const house = categories.add('House')!;
     const garden = categories.add('  Garden  ')!;
     expect(categories.categories().map((c) => c.name)).toEqual(['House', 'Garden']);

@@ -97,10 +97,10 @@ const DAY_MONTH = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'lon
         </div>
       }
       @if (shopTodo()) {
-        <p class="muted">Shopping around is on the todo list.</p>
+        <p class="muted">Shopping around is on the task list.</p>
       } @else {
         <button type="button" class="link-button" (click)="shopAround()">
-          Add a shop-around todo
+          Add a shop-around task
         </button>
       }
     </section>
@@ -182,7 +182,7 @@ export class BillRenewal {
 
   protected shopAround(): void {
     this.store.addShopTodo(this.bill(), this.renews());
-    this.say('Added to the todo list.', '#renewal-heading');
+    this.say('Added to the task list.', '#renewal-heading');
   }
 
   /** As the store has it now: the input follows only once the sheet renders again. */

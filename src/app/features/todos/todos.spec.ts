@@ -83,7 +83,7 @@ describe('Todos page', () => {
     expect(el<HTMLDialogElement>('dialog.todo-sheet').open).toBe(true);
     el<HTMLFormElement>('dialog.todo-sheet form').requestSubmit();
     await settle();
-    expect(el('#todo-title-error').textContent).toContain('Give the todo a title.');
+    expect(el('#todo-title-error').textContent).toContain('Give the task a title.');
     expect(document.activeElement?.id).toBe('todo-title');
 
     const title = el<HTMLInputElement>('#todo-title');
@@ -133,7 +133,7 @@ describe('Todos page', () => {
     el<HTMLButtonElement>('app-todo-filters .danger').click();
     await settle();
     expect(store.todos().map((t) => t.title)).toEqual(['Clear the loft']);
-    expect(el('.undo-message').textContent).toContain('Deleted 2 completed todos.');
+    expect(el('.undo-message').textContent).toContain('Deleted 2 completed tasks.');
     expect(document.activeElement?.classList).toContain('undo-button');
     el<HTMLButtonElement>('.undo-button').click();
     await settle();

@@ -7,7 +7,7 @@
 >
   <div class="sheet-grabber" aria-hidden="true"></div>
   <form #formEl class="picker-body" novalidate (submit)="save($event)">
-    <h2 id="todo-sheet-title">{{ existing() ? 'Todo' : 'New todo' }}</h2>
+    <h2 id="todo-sheet-title">{{ existing() ? 'Task' : 'New task' }}</h2>
 
     @let titleInvalid = f.title().invalid() && f.title().touched();
     <div class="field">
@@ -122,7 +122,7 @@
         <button type="button" class="button danger" (click)="remove()">Delete</button>
       }
       <button type="button" class="button" (click)="close()">Cancel</button>
-      <button type="submit" class="button primary">{{ existing() ? 'Save' : 'Add todo' }}</button>
+      <button type="submit" class="button primary">{{ existing() ? 'Save' : 'Add task' }}</button>
     </div>
   </form>
 </dialog>
