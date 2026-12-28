@@ -14,5 +14,7 @@ export function liveMessage() {
       text.set('');
       afterNextRender(() => text.set(message), { injector });
     },
+    /** For when what was said no longer holds, and focus says what does. */
+    clear: () => text.set(''),
   };
 }

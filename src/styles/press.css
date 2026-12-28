@@ -3,6 +3,7 @@
 /* Press feedback: shown the moment a finger or button goes down */
 .button,
 .add-meal,
+.copy-week,
 .meal,
 .picker-list button,
 .icon-button,
@@ -18,6 +19,7 @@
 
 .button:active:not(:disabled),
 .add-meal:active,
+.copy-week:active,
 .meal:active,
 .picker-list button:active {
   transform: scale(0.97);
@@ -52,6 +54,7 @@
 @media (prefers-reduced-motion: reduce) {
   .button:active:not(:disabled),
   .add-meal:active,
+  .copy-week:active,
   .meal:active,
   .icon-button:active:not(:disabled),
   .settings-link:active,

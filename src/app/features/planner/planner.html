@@ -1,24 +1,9 @@
-<div class="page-header">
-  <div>
-    <h1>Meal plan</h1>
-    <p class="subtitle">
-      {{ plan.weekStart() | date: 'EEE d MMM' }} – {{ weekEnd() | date: 'EEE d MMM y' }}
-    </p>
-  </div>
-  <app-week-nav />
-</div>
+<app-week-nav />
 
 @if (recipes.recipes().length === 0) {
   <p class="notice">
     You don't have any recipes yet.
     <a routerLink="/recipes/new">Add your first recipe</a> so you can start planning.
-  </p>
-} @else if (plan.mealsForWeek().length === 0 && plan.previousWeekMeals().length > 0) {
-  <p class="notice">
-    Nothing planned for this week yet.
-    <button type="button" class="button" (click)="plan.copyPreviousWeek()">
-      Copy last week's meals
-    </button>
   </p>
 }
 
@@ -111,6 +96,14 @@
             for {{ day | date: 'EEEE' }}</span
           >
         </button>
+        @if (canCopy() && (phone() || day === selectedDay())) {
+          <button type="button" class="copy-week" (click)="copyLastWeek(day)">
+            <svg class="small-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M9 9h11v11H9zM5 15H4V4h11v1" />
+            </svg>
+            Copy last week's meals
+          </button>
+        }
       </section>
     }
   </div>

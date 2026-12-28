@@ -78,7 +78,6 @@
 }
 
 .actions,
-.week-nav,
 .form-actions {
   display: flex;
   flex-wrap: wrap;

@@ -115,7 +115,8 @@
   }
 }
 
-.add-meal {
+.add-meal,
+.copy-week {
   min-height: 2.75rem;
   border: none;
   background: var(--bg);
@@ -126,12 +127,24 @@
   cursor: pointer;
 }
 
-.add-meal:active {
+/* On an empty week, under the day's Add button */
+.copy-week {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.25rem;
+  background: none;
+}
+
+.add-meal:active,
+.copy-week:active {
   background: var(--primary-soft);
 }
 
 @media (hover: hover) {
-  .add-meal:hover {
+  .add-meal:hover,
+  .copy-week:hover {
     background: var(--primary-soft);
   }
 }
