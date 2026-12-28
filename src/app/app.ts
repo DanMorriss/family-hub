@@ -22,7 +22,7 @@ import { SyncService } from './sync/sync.service';
 
 /** A cog, for Settings: eight teeth round a ring (24 × 24, drawn as a stroke). */
 const COG =
-  'M10.3 2.5h3.4l.5 2.6 1.6.9 2.5-.9 1.7 2.9-2 1.8v1.8l2 1.8-1.7 2.9-2.5-.9-1.6.9-.5 2.6h-3.4' +
+  'M10.3 3.8h3.4l.5 2.6 1.6.9 2.5-.9 1.7 2.9-2 1.8v1.8l2 1.8-1.7 2.9-2.5-.9-1.6.9-.5 2.6h-3.4' +
   'l-.5-2.6-1.6-.9-2.5.9-1.7-2.9 2-1.8v-1.8l-2-1.8 1.7-2.9 2.5.9 1.6-.9z';
 
 @Component({
