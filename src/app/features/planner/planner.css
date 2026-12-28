@@ -2,8 +2,11 @@
 @media (max-width: 639.98px) {
   .week-window {
     overflow-x: clip;
-    /* Room for the today ring and focus outlines at the edges */
+    /* Room for focus outlines at the edges */
     overflow-clip-margin: 4px;
+    /* Pages off to the side don't count towards the page's width: in Chrome, clipping alone lets
+       them, and a phone then zooms out to fit them all */
+    contain: paint;
     /* Up and down still scroll the page; sideways is the swipe's */
     touch-action: pan-y;
   }
@@ -45,7 +48,7 @@
 
 .day.today {
   border-color: var(--primary);
-  box-shadow: 0 0 0 1px var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
 }
 
 .day-heading {
@@ -73,7 +76,7 @@
 }
 
 .slot {
-  border-radius: calc(var(--radius) - 2px);
+  border-radius: var(--radius-control);
   background: var(--bg);
   padding: 0.5rem;
   min-height: 4.5rem;
@@ -148,25 +151,22 @@
 
 .add-meal {
   flex: 1;
-  border: 1px dashed var(--border-strong);
+  border: none;
   background: transparent;
-  border-radius: calc(var(--radius) - 2px);
-  color: var(--muted);
+  border-radius: 6px;
   font: inherit;
+  color: var(--primary);
+  font-weight: 500;
   cursor: pointer;
   min-height: 2.5rem;
 }
 
 .add-meal:active {
-  border-color: var(--primary);
-  color: var(--primary);
   background: var(--surface);
 }
 
 @media (hover: hover) {
   .add-meal:hover {
-    border-color: var(--primary);
-    color: var(--primary);
     background: var(--surface);
   }
 }

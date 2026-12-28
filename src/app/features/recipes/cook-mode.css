@@ -25,6 +25,9 @@
   overflow-x: clip;
   /* Room for focus outlines at the edges */
   overflow-clip-margin: 4px;
+  /* Pages off to the side don't count towards the page's width: in Chrome, clipping alone lets
+     them, and a phone then zooms out to fit them all */
+  contain: paint;
   /* Up and down still scroll the page; sideways is the swipe's */
   touch-action: pan-y;
 }

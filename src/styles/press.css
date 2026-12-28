@@ -4,6 +4,8 @@
 .button,
 .add-meal,
 .picker-list button,
+.icon-button,
+.settings-link,
 .site-header nav a {
   touch-action: manipulation;
   transition:
@@ -19,6 +21,23 @@
   transform: scale(0.97);
 }
 
+/* Small ones shrink more, or it wouldn't be seen */
+.icon-button:active:not(:disabled),
+.settings-link:active {
+  transform: scale(0.88);
+}
+
+.icon-button:active:not(:disabled) {
+  background: var(--primary-soft);
+  color: var(--text);
+}
+
+/* Text on its own dims, as there's no surface to press in */
+.link-button:active,
+.disclosure > summary:active {
+  opacity: 0.6;
+}
+
 .button:active:not(:disabled):not(.primary, .danger),
 .picker-list button:active {
   background: var(--primary-soft);
@@ -31,6 +50,8 @@
 @media (prefers-reduced-motion: reduce) {
   .button:active:not(:disabled),
   .add-meal:active,
+  .icon-button:active:not(:disabled),
+  .settings-link:active,
   .picker-list button:active {
     transform: none;
   }

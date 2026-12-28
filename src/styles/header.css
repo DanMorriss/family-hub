@@ -7,6 +7,38 @@
   padding-top: env(safe-area-inset-top);
 }
 
+/* Wide screens: the header stays in view, with the page showing faintly through it. (Not on a
+   phone, where a filter here would hold the tab bar inside the header.) */
+@media (min-width: 640px) {
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--header-material);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+  }
+
+  /* What's focused or jumped to scrolls clear of it, in two rows as well (large text) */
+  html {
+    scroll-padding-top: calc(5.5rem + env(safe-area-inset-top));
+  }
+}
+
+@media (min-width: 640px) and (prefers-reduced-transparency: reduce) {
+  .site-header {
+    background: var(--header-bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (min-width: 640px) and (prefers-contrast: more) {
+  .site-header {
+    background: var(--header-bg);
+  }
+}
+
 .header-inner {
   display: flex;
   align-items: center;
@@ -45,13 +77,13 @@
   color: #fff;
   text-decoration: none;
   padding: 0.5rem 0.75rem;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   display: block;
 }
 
 @media (hover: hover) {
   .site-header nav a:hover {
-    background: rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.1);
     color: #fff;
   }
 }
@@ -59,6 +91,13 @@
 .site-header nav a.active {
   background: rgba(0, 0, 0, 0.25);
   font-weight: 600;
+}
+
+/* Pressed (the tab bar on phones has its own) */
+@media (min-width: 640px) {
+  .site-header nav a:active {
+    background: rgba(0, 0, 0, 0.35);
+  }
 }
 
 /* The main pages, then the Settings cog, on the right */
@@ -74,7 +113,7 @@
   justify-content: center;
   width: 2.75rem;
   height: 2.75rem;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   color: #fff;
 }
 
@@ -89,7 +128,7 @@
 
 @media (hover: hover) {
   .settings-link:hover {
-    background: rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.1);
     color: #fff;
   }
 }

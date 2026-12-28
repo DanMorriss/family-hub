@@ -155,11 +155,16 @@ Only people you add can sign in. In Supabase, **Authentication → Users → Add
 - The tidy-up function also answers only signed-in household members, and accepts up to 20,000 characters or one photo. `core/tidied-recipe.ts` reads Claude's answer, dropping anything that doesn't fit and guessing aisles Claude left as Other. It needs `ANTHROPIC_API_KEY` set in the Vercel project's environment variables (Production and Preview); without it the panel says it isn't set up. Each recipe costs a few pence of API use: set a monthly spend limit in the Claude Console as a backstop.
 - `npm run test:api` type-checks the functions and runs their tests (`api-tests/`) in Node, against a fake internet.
 
+### Look and feel
+
+- **One look:** colours, corners and materials are variables in `src/styles/base.css`. Corners come in two main sizes, for panels (`--radius`) and the controls inside them (`--radius-control`). Lines are quiet, so the main button and the content stand out; they turn strong for anyone whose device asks for more contrast.
+- **Header:** from 640 px wide it stays in view, translucent, with the page scrolling under it. Like the tab bar, it turns solid for less transparency or more contrast.
+
 ### Feeling like an app on a phone
 
 - **Tab bar:** under 640 px wide, the main navigation becomes a translucent bar along the bottom, in thumb reach. It turns solid if the phone asks for less transparency or more contrast.
 - **Sections:** the tabs are in `sections.ts`. One can hold several pages, as **Meals** holds Planner and Recipes: they show as tabs along the top of each (`section-tabs.ts`), at every width, and Meals opens on the planner. Each page keeps its own address. A page further in, such as a recipe, leaves them off, as it has its own way back.
-- **Press feedback:** buttons dim or shrink slightly the moment they're pressed. Hover styles apply only with a mouse, so they don't stick after a tap.
+- **Press feedback:** buttons, icons and tabs dim or shrink slightly the moment they're pressed. Hover styles apply only with a mouse, so they don't stick after a tap.
 - **Sheets:** dialogs (choosing a recipe, pasting a list) rise from the bottom on a phone, and can be dragged down or flicked away by the handle or heading (`shared/sheet.ts`). The motion uses springs in Apple's terms, damping and response (`shared/spring.ts`): it starts from wherever the sheet is, carries on at the finger's speed, and judges a flick by where it's heading. With Reduce Motion on, sheets just fade.
 - **One day at a time:** on a phone the planner shows a single day, opening on today (or Monday for another week), with a row of day tabs; a dot marks days with meals. Swipe sideways to move a day: the day follows the finger, resists past Monday and Sunday, and a flick is judged by where it's heading (`shared/page-swipe.ts`). Up and down still scroll. With Reduce Motion on, days change without sliding.
 - **Calm meal cards:** a planned meal shows just its name, two lines at most. Tapping it opens a sheet to view the recipe, change the servings, change the recipe, remove it, or add another recipe to the meal.
