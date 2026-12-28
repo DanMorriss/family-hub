@@ -27,8 +27,8 @@ describe('Deleting a recipe, with Undo', () => {
       ingredients: [{ name: 'leeks', quantity: 2, unit: null, aisle: 'produce' }],
     });
     monday = plan.days()[0];
-    plan.addDish(monday, 'lunch', soup.id, 2);
-    plan.addDish(monday, 'dinner', soup.id, 4);
+    plan.addDish(monday, soup.id, 2);
+    plan.addDish(plan.days()[1], soup.id, 4);
     await visit(`/recipes/${soup.id}`);
   });
 
@@ -59,7 +59,7 @@ describe('Deleting a recipe, with Undo', () => {
     await deleteIt();
     expect(path()).toBe('/recipes');
     expect(recipes.byId(soup.id)).toBeUndefined();
-    expect(plan.dishes(monday, 'lunch')[0]).toBeUndefined();
+    expect(plan.dishes(monday)[0]).toBeUndefined();
     expect(page().querySelector('.undo-message')?.textContent).toBe('Deleted Leek soup.');
     expect(document.activeElement).toBe(button('Undo'));
   });
@@ -69,29 +69,28 @@ describe('Deleting a recipe, with Undo', () => {
     await deleteIt();
     expect(path()).toBe(`/recipes/${soup.id}`);
     expect(recipes.byId(soup.id)).toBeDefined();
-    expect(plan.dishes(monday, 'lunch')[0]?.recipeId).toBe(soup.id);
+    expect(plan.dishes(monday)[0]?.recipeId).toBe(soup.id);
     expect(page().querySelector('.undo-bar')).toBeNull();
   });
 
   it('brings back the recipe and its meals on Undo, then shows it', async () => {
     await deleteIt();
-    // Someone planned something else for dinner meanwhile: that stays
+    // Someone planned something else for that day meanwhile: both stay
     const other = recipes.add({ name: 'Toast', servings: 1, steps: [], ingredients: [] });
-    plan.addDish(monday, 'dinner', other.id, 1);
+    plan.addDish(monday, other.id, 1);
 
     button('Undo').click();
     await settle();
 
     expect(recipes.byId(soup.id)?.name).toBe('Leek soup');
-    expect(plan.dishes(monday, 'lunch')[0]).toEqual({
-      id: `${monday}|lunch`,
-      date: monday,
-      meal: 'lunch',
-      recipeId: soup.id,
+    const onMonday = plan.dishes(monday);
+    expect(onMonday).toHaveLength(2);
+    expect(onMonday.find((d) => d.recipeId === other.id)).toBeDefined();
+    expect(onMonday.find((d) => d.recipeId === soup.id)).toMatchObject({
       servings: 2,
       onList: false,
     });
-    expect(plan.dishes(monday, 'dinner')[0]?.recipeId).toBe(other.id);
+    expect(plan.dishes(plan.days()[1])).toMatchObject([{ recipeId: soup.id, servings: 4 }]);
     expect(path()).toBe(`/recipes/${soup.id}`);
     expect(page().querySelector('.undo-bar')).toBeNull();
     expect(document.activeElement?.textContent).toBe('Leek soup');

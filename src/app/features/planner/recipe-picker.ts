@@ -12,22 +12,20 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MealPlanStore } from '../../core/meal-plan-store';
-import { MEAL_LABELS, MealType } from '../../core/models';
 import { RecipeStore } from '../../core/recipe-store';
 import { Sheet } from '../../shared/sheet';
 
-export interface SlotTarget {
+export interface DayTarget {
   date: string;
-  meal: MealType;
-  /** One recipe in the meal, when that one is being changed. */
+  /** One of the day's meals, when that one is being changed. */
   dishId?: string;
 }
 
-export interface DishTarget extends SlotTarget {
+export interface DishTarget extends DayTarget {
   dishId: string;
 }
 
-/** Modal for choosing which recipe goes in a meal slot. Uses <dialog> for built-in focus trapping and Escape. */
+/** Modal for choosing a recipe to plan for a day. Uses <dialog> for built-in focus trapping and Escape. */
 @Component({
   selector: 'app-recipe-picker',
   imports: [DatePipe, RouterLink, Sheet],
@@ -42,7 +40,7 @@ export interface DishTarget extends SlotTarget {
       <div class="sheet-grabber" aria-hidden="true"></div>
       <div class="picker-body">
         <h2 id="picker-title">
-          {{ adding() ? 'Add to' : 'Choose' }} {{ mealLabel() }}
+          {{ target()?.dishId ? 'Change meal' : 'Add a meal' }}
           @if (target(); as t) {
             for {{ t.date | date: 'EEEE d MMM' }}
           }
@@ -67,7 +65,13 @@ export interface DishTarget extends SlotTarget {
                 </button>
               </li>
             } @empty {
-              <li class="muted">No recipes match "{{ query() }}".</li>
+              <li class="muted">
+                @if (query()) {
+                  No recipes match "{{ query() }}".
+                } @else {
+                  All your recipes are planned for this day already.
+                }
+              </li>
             }
           </ul>
         } @else {
@@ -82,7 +86,7 @@ export interface DishTarget extends SlotTarget {
   `,
 })
 export class RecipePicker {
-  readonly target = input<SlotTarget | null>(null);
+  readonly target = input<DayTarget | null>(null);
   readonly picked = output<string>();
   readonly closed = output<void>();
 
@@ -91,32 +95,22 @@ export class RecipePicker {
   protected readonly query = signal('');
   private readonly sheet = viewChild.required(Sheet);
 
-  protected readonly mealLabel = computed(() => {
-    const t = this.target();
-    return t ? MEAL_LABELS[t.meal].toLowerCase() : 'a meal';
-  });
-
-  /** The meal's other recipes, left out so none is in it twice. */
-  private readonly inMeal = computed(() => {
+  /** The day's other recipes, left out so none is planned twice. */
+  private readonly planned = computed(() => {
     const t = this.target();
     if (!t) return [];
     return this.plan
-      .dishes(t.date, t.meal)
+      .dishes(t.date)
       .filter((d) => d.id !== t.dishId)
       .map((d) => d.recipeId);
-  });
-  /** Adding one more recipe to a meal that has one, rather than choosing or changing it. */
-  protected readonly adding = computed(() => {
-    const t = this.target();
-    return !!t && !t.dishId && this.plan.dishes(t.date, t.meal).length > 0;
   });
 
   protected readonly filtered = computed(() => {
     const q = this.query().trim().toLowerCase();
-    const inMeal = new Set(this.inMeal());
+    const planned = new Set(this.planned());
     return this.store
       .recipes()
-      .filter((r) => !inMeal.has(r.id) && r.name.toLowerCase().includes(q));
+      .filter((r) => !planned.has(r.id) && r.name.toLowerCase().includes(q));
   });
 
   constructor() {

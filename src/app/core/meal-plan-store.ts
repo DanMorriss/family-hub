@@ -1,16 +1,17 @@
 import { Service, computed, inject, signal } from '@angular/core';
 import { addDays, startOfWeek, toIsoDate, weekDates } from './date-utils';
 import { LocalRecords } from './local-records';
-import { Dish, MealType, PlannedMeal } from './models';
+import { Dish, MEAL_TYPES, PlannedMeal } from './models';
 import { StorageService } from './storage.service';
 
 /**
- * A meal's first recipe is a 'meal' record with the id date|meal, as when a meal could have only
- * one. Each recipe added to it is a 'dish' record with the id date|meal|<random>: a kind older
- * versions of the app don't know, so they leave those alone rather than mistaking them for the
- * first.
+ * Each recipe added is a 'dish' record with the id date|dinner|<random>, so two devices adding
+ * to the same day at once both keep theirs. Days were once split into breakfast, lunch and dinner,
+ * each one's first recipe a 'meal' record with the id date|meal: those are still read and changed
+ * where they are, and copying a week keeps each one's kind and id, so two devices copying at once
+ * agree. New ones say dinner so that older versions of the app that know dishes show them.
  */
-const slotKey = (date: string, meal: MealType) => `${date}|${meal}`;
+const NEW_MEAL = 'dinner';
 const isFirst = (id: string) => id.split('|').length === 2;
 
 /** The same dish a week (or any number of days) later: the id keeps its part after the date. */
@@ -28,20 +29,21 @@ export class MealPlanStore {
   readonly days = computed(() => weekDates(this.weekStart()));
   readonly isThisWeek = computed(() => this.weekStart() === this.thisWeek);
 
-  /** Every dish, grouped by date|meal: the first recipe first, then the rest in the order added. */
-  private readonly bySlot = computed(() => {
-    const slots = new Map<string, Dish[]>();
+  /** Every dish by date, in the order added; those planned as breakfast, lunch or dinner first. */
+  private readonly byDate = computed(() => {
+    const days = new Map<string, Dish[]>();
     for (const [id, data] of [...this.firsts.entries(), ...this.more.entries()]) {
-      const key = slotKey(data.date, data.meal);
-      slots.set(key, [...(slots.get(key) ?? []), { ...data, id }]);
+      days.set(data.date, [...(days.get(data.date) ?? []), { ...data, id }]);
     }
-    for (const dishes of slots.values()) {
-      dishes.sort((a, b) => place(a) - place(b) || a.id.localeCompare(b.id));
+    for (const dishes of days.values()) {
+      dishes.sort(
+        (a, b) => mealOrder(a) - mealOrder(b) || place(a) - place(b) || a.id.localeCompare(b.id),
+      );
     }
-    return slots;
+    return days;
   });
 
-  readonly everyDish = computed(() => [...this.bySlot().values()].flat());
+  readonly everyDish = computed(() => [...this.byDate().values()].flat());
 
   readonly mealsForWeek = computed(() => this.mealsIn(this.days()));
 
@@ -53,35 +55,27 @@ export class MealPlanStore {
     // The plan saved before sync, as one list
     const legacy = inject(StorageService).takeLegacy<PlannedMeal[]>('plan');
     if (legacy?.length) {
-      this.firsts.apply(legacy.map((m) => ({ id: slotKey(m.date, m.meal), data: m })));
+      this.firsts.apply(legacy.map((m) => ({ id: `${m.date}|${m.meal}`, data: m })));
     }
   }
 
-  /** The recipes planned for a meal, in order; empty if none. */
-  dishes(date: string, meal: MealType): Dish[] {
-    return this.bySlot().get(slotKey(date, meal)) ?? [];
+  /** The recipes planned for a day, in order; empty if none. */
+  dishes(date: string): Dish[] {
+    return this.byDate().get(date) ?? [];
   }
 
   /**
-   * Adds a recipe to a meal, after any already there, and gives back its id. One that's already
-   * in the meal isn't added twice.
+   * Adds a recipe to a day, after any already there, and gives back its id. One that's already
+   * planned that day isn't added twice.
    */
-  addDish(date: string, meal: MealType, recipeId: string, servings: number): string {
-    const dishes = this.dishes(date, meal);
+  addDish(date: string, recipeId: string, servings: number): string {
+    const dishes = this.dishes(date);
     const already = dishes.find((d) => d.recipeId === recipeId);
     if (already) return already.id;
+    const id = `${date}|${NEW_MEAL}|${crypto.randomUUID().slice(0, 8)}`;
+    const addedAt = Math.max(0, ...dishes.map(place)) + 1;
     // Its ingredients go on the shopping list only when someone adds them there
-    const added = { date, meal, recipeId, servings, onList: false };
-    // After the others, if there are any
-    const after = dishes.length ? { addedAt: Math.max(...dishes.map(place)) + 1 } : {};
-    const first = slotKey(date, meal);
-    // The first place is free if there's nothing planned, or its recipe was removed
-    if (!this.firsts.get(first)) {
-      this.firsts.put(first, { ...added, ...after });
-      return first;
-    }
-    const id = `${first}|${crypto.randomUUID().slice(0, 8)}`;
-    this.more.put(id, { ...added, ...after });
+    this.more.put(id, { date, meal: NEW_MEAL, recipeId, servings, onList: false, addedAt });
     return id;
   }
 
@@ -136,7 +130,7 @@ export class MealPlanStore {
     return dishes;
   }
 
-  /** Puts dishes back where they were, unless another recipe has taken that place since. */
+  /** Puts dishes back where they were, leaving any that are there again already. */
   restore(dishes: Dish[]): void {
     this.save(
       dishes.filter((d) => !this.records(d.id).get(d.id)).map(({ id, ...data }) => ({ id, data })),
@@ -144,14 +138,14 @@ export class MealPlanStore {
   }
 
   /**
-   * Copies last week's meals, every recipe in each, into this week's empty meals: off the
-   * shopping list, as a newly planned recipe is.
+   * Copies last week's meals into this week's empty days: off the shopping list, as a newly
+   * planned recipe is.
    */
   copyPreviousWeek(): void {
     this.save(
       this.previousWeekMeals()
         .map((d) => ({ ...d, date: addDays(d.date, 7), onList: false }))
-        .filter((d) => !this.dishes(d.date, d.meal).length)
+        .filter((d) => !this.dishes(d.date).length)
         .map(({ id, ...data }) => ({ id: movedId(id, data.date), data })),
     );
   }
@@ -184,5 +178,6 @@ export class MealPlanStore {
   }
 }
 
-/** The first recipe (no addedAt) sorts before those added to it. */
+const mealOrder = (d: PlannedMeal) => MEAL_TYPES.indexOf(d.meal);
+/** A meal's first recipe (no addedAt) sorts before those added to it. */
 const place = (d: PlannedMeal) => d.addedAt ?? 0;

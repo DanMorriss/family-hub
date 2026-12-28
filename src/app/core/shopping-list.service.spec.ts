@@ -32,8 +32,8 @@ describe('ShoppingListService', () => {
       ingredients: [{ name: 'leeks', quantity: 2, unit: null, aisle: 'produce' }],
     });
     const [monday, tuesday] = plan.days();
-    const dinner = plan.addDish(tuesday, 'dinner', soup.id, 2);
-    plan.addDish(monday, 'lunch', soup.id, 2);
+    const dinner = plan.addDish(tuesday, soup.id, 2);
+    plan.addDish(monday, soup.id, 2);
     expect(list.items()).toEqual([]);
 
     plan.setOnList([dinner], true);
@@ -52,7 +52,7 @@ describe('ShoppingListService', () => {
         { name: 'stock', quantity: 1, unit: 'l', aisle: 'pantry' },
       ],
     });
-    planOnList(plan.days()[0], 'dinner', soup.id, 2);
+    planOnList(plan.days()[0], soup.id, 2);
     list.addManual('Milk', 'dairy-eggs');
     const item = (name: string) => list.items().find((i) => i.name === name)!;
     list.toggle(item('leeks').id);
@@ -113,7 +113,7 @@ describe('ShoppingListService', () => {
         { name: 'stock', quantity: 1, unit: 'l', aisle: 'pantry' },
       ],
     });
-    const dinner = plan.addDish(plan.days()[0], 'dinner', soup.id, 2);
+    const dinner = plan.addDish(plan.days()[0], soup.id, 2);
     plan.setOnList([dinner], true);
     list.toggle(list.items().find((i) => i.name === 'leeks')!.id);
     const leeks = list.items().find((i) => i.name === 'leeks')!;
@@ -145,7 +145,7 @@ describe('ShoppingListService', () => {
         { name: 'Vegetable stock', quantity: 1, unit: 'l', aisle: 'pantry' },
       ],
     });
-    const id = plan.addDish(plan.days()[0], 'dinner', soup.id, 2);
+    const id = plan.addDish(plan.days()[0], soup.id, 2);
     const stock = normalizeName('Vegetable stock');
     plan.chooseIngredients(id, [stock], 2);
     expect(list.items().map((i) => i.name)).toEqual(['Leeks']);
@@ -179,8 +179,8 @@ describe('ShoppingListService', () => {
       ingredients: [{ name: 'Leeks', quantity: 2, unit: null, aisle: 'produce' }],
     });
     const [monday, tuesday] = plan.days();
-    const lunch = plan.addDish(monday, 'lunch', soup.id, 2);
-    const dinner = plan.addDish(tuesday, 'dinner', soup.id, 4);
+    const lunch = plan.addDish(monday, soup.id, 2);
+    const dinner = plan.addDish(tuesday, soup.id, 4);
     plan.setOnList([lunch, dinner], true);
     list.addManual('Bin bags', 'household');
     const besides = list.onListBesides(lunch);
@@ -211,9 +211,9 @@ describe('ShoppingListService', () => {
       ingredients: [{ name: 'Leeks', quantity: 2, unit: null, aisle: 'produce' }],
     });
     const [monday, tuesday] = plan.days();
-    const lunch = plan.addDish(monday, 'lunch', salad.id, 2);
+    const lunch = plan.addDish(monday, salad.id, 2);
     plan.setOnList([lunch], true);
-    const dinner = plan.addDish(tuesday, 'dinner', soup.id, 2);
+    const dinner = plan.addDish(tuesday, soup.id, 2);
     plan.chooseIngredients(dinner, [], 2, ['leek']);
     const listed = () => list.items().map((i) => `${i.name} ${i.quantity}`);
     expect(listed()).toEqual(['Leeks 2', 'Stock 1']);
@@ -237,9 +237,9 @@ describe('ShoppingListService', () => {
       ],
     });
     const [monday, tuesday] = plan.days();
-    planOnList(monday, 'dinner', pasta.id, 2);
-    planOnList(tuesday, 'dinner', pasta.id, 4);
-    planOnList('2000-01-01', 'dinner', pasta.id, 2); // long gone
+    planOnList(monday, pasta.id, 2);
+    planOnList(tuesday, pasta.id, 4);
+    planOnList('2000-01-01', pasta.id, 2); // long gone
 
     const spaghetti = list.items().find((i) => i.name === 'spaghetti');
     expect(spaghetti?.quantity).toBe(600);
@@ -268,21 +268,21 @@ describe('ShoppingListService', () => {
     const planned = (weeks: number) => addDays(plan.thisWeek, weeks * 7);
 
     it('adds up this week and later ones, whichever week the plan shows', () => {
-      planOnList(planned(0), 'dinner', soup.id, 2);
-      planOnList(planned(1), 'dinner', soup.id, 4);
-      planOnList(planned(-1), 'dinner', soup.id, 2);
+      planOnList(planned(0), soup.id, 2);
+      planOnList(planned(1), soup.id, 4);
+      planOnList(planned(-1), soup.id, 2);
       expect(leeks()).toMatchObject([{ quantity: 6, sources: ['Soup'] }]);
       plan.nextWeek();
       expect(leeks()).toMatchObject([{ quantity: 6 }]);
     });
 
     it('lists only what is left once another week needs something already bought', () => {
-      planOnList(planned(0), 'dinner', soup.id, 2);
+      planOnList(planned(0), soup.id, 2);
       list.toggle(leeks()[0].id);
       expect(leeks()).toMatchObject([{ quantity: 2, checked: true }]);
 
       now += 1000;
-      planOnList(planned(1), 'dinner', soup.id, 4);
+      planOnList(planned(1), soup.id, 4);
       expect(leeks()).toMatchObject([{ quantity: 4, checked: false }]);
 
       // Ticking keeps the row as it was, and unticking brings back only that
@@ -296,7 +296,7 @@ describe('ShoppingListService', () => {
       const add = (weeks: number, quantity: number | null, unit: 'tbsp' | 'g' | null) => {
         const ingredients = [{ name: 'butter', quantity, unit, aisle: 'dairy-eggs' as const }];
         const recipe = recipes.add({ name: `${unit}`, servings: 2, steps: [], ingredients });
-        planOnList(planned(weeks), 'dinner', recipe.id, 2);
+        planOnList(planned(weeks), recipe.id, 2);
       };
       add(0, 2, 'tbsp');
       add(1, 250, 'g');
@@ -311,14 +311,14 @@ describe('ShoppingListService', () => {
     });
 
     it('lists what is planned after ticking ahead, once that week comes', () => {
-      planOnList(planned(1), 'dinner', soup.id, 2);
-      const { id } = plan.dishes(planned(1), 'dinner')[0];
+      planOnList(planned(1), soup.id, 2);
+      const { id } = plan.dishes(planned(1))[0];
       now -= 8 * DAY;
       list.toggle(leeks()[0].id);
       now += 8 * DAY;
       expect(leeks()).toEqual([]);
 
-      planOnList(planned(1), 'lunch', soup.id, 4);
+      planOnList(addDays(planned(1), 1), soup.id, 4);
       expect(leeks()).toMatchObject([{ quantity: 4, checked: false }]);
       // More servings of the one already bought: only the extra
       plan.setServings(id, 3);
@@ -326,10 +326,10 @@ describe('ShoppingListService', () => {
     });
 
     it('unticks everything, with an older tick behind something on the list again', () => {
-      planOnList(planned(0), 'dinner', soup.id, 2);
+      planOnList(planned(0), soup.id, 2);
       list.toggle(leeks()[0].id);
       now += 1000;
-      planOnList(planned(1), 'dinner', soup.id, 4);
+      planOnList(planned(1), soup.id, 4);
       expect(list.checkedCount()).toBe(0);
       expect(list.canUntick()).toBe(true);
       list.uncheckAll();
@@ -346,7 +346,7 @@ describe('ShoppingListService', () => {
     });
 
     it('honours ticks saved when the list was split by week', () => {
-      planOnList(planned(0), 'dinner', soup.id, 2);
+      planOnList(planned(0), soup.id, 2);
       const itemId = leeks()[0].id;
       TestBed.inject(LocalRecords)
         .collection('tick')
@@ -369,7 +369,7 @@ describe('ShoppingListService', () => {
     it('drops what was ticked in an earlier week', () => {
       list.addManual('Bin bags', 'household');
       list.addRecipe(soup);
-      planOnList(planned(1), 'dinner', soup.id, 2);
+      planOnList(planned(1), soup.id, 2);
       now -= 8 * DAY;
       list.items().forEach((i) => list.toggle(i.id));
       expect(list.items()).toEqual([]);
@@ -377,7 +377,7 @@ describe('ShoppingListService', () => {
     });
 
     it('adds a recipe on its own, with what is planned, and takes it off again', () => {
-      planOnList(planned(0), 'dinner', soup.id, 2);
+      planOnList(planned(0), soup.id, 2);
       const added = list.addRecipe(soup);
       expect(leeks()).toMatchObject([{ quantity: 4, manual: false }]);
       expect(list.addedRecipes()).toEqual([added]);
@@ -402,29 +402,29 @@ describe('ShoppingListService', () => {
     });
 
     it('keeps a removed item off, whether ticked or not, until more is needed', () => {
-      planOnList(planned(0), 'dinner', soup.id, 2);
+      planOnList(planned(0), soup.id, 2);
       list.toggle(leeks()[0].id);
       now += 1000;
-      planOnList(planned(1), 'dinner', soup.id, 4);
+      planOnList(planned(1), soup.id, 4);
       // The two ticked before go too, rather than showing in its place
       const removed = list.remove(leeks());
       expect(leeks()).toEqual([]);
       now += 1000;
-      planOnList(planned(1), 'lunch', soup.id, 1);
+      planOnList(addDays(planned(1), 1), soup.id, 1);
       expect(leeks()).toMatchObject([{ quantity: 1, checked: false }]);
       list.restore(removed);
       expect(leeks()).toMatchObject([{ quantity: 5, checked: false }]);
     });
 
     it('removes everything ticked before of a row, over several ticks', () => {
-      const id = plan.addDish(planned(0), 'dinner', soup.id, 2);
+      const id = plan.addDish(planned(0), soup.id, 2);
       plan.setOnList([id], true);
       list.toggle(leeks()[0].id);
       now += 1000;
       plan.setServings(id, 4);
       list.toggle(leeks()[0].id);
       now += 1000;
-      planOnList(planned(1), 'dinner', soup.id, 2);
+      planOnList(planned(1), soup.id, 2);
       list.remove(leeks());
       expect(leeks()).toEqual([]);
     });
@@ -478,7 +478,7 @@ describe('ShoppingListService', () => {
     });
 
     it('honours an item removed when the list was split by week', () => {
-      planOnList(planned(0), 'dinner', soup.id, 2);
+      planOnList(planned(0), soup.id, 2);
       const itemId = leeks()[0].id;
       const week = plan.thisWeek;
       TestBed.inject(LocalRecords)
@@ -488,11 +488,11 @@ describe('ShoppingListService', () => {
     });
 
     it('does not bring back what was not added, once the week it was bought for is over', () => {
-      planOnList(planned(-1), 'dinner', soup.id, 2);
-      const dinner = plan.addDish(planned(0), 'dinner', soup.id, 2);
+      planOnList(planned(-1), soup.id, 2);
+      const dinner = plan.addDish(planned(0), soup.id, 2);
       plan.chooseIngredients(dinner, [], 1, ['leek']);
       expect(leeks()).toEqual([]);
-      plan.setOnList([plan.dishes(planned(-1), 'dinner')[0].id], false);
+      plan.setOnList([plan.dishes(planned(-1))[0].id], false);
       expect(leeks()).toMatchObject([{ quantity: 2 }]);
     });
 
@@ -541,7 +541,7 @@ describe('ShoppingListService', () => {
         { name: 'rice', quantity: 300, unit: 'g', aisle: 'pantry' },
       ],
     });
-    planOnList(plan.days()[0], 'dinner', curry.id, 2);
+    planOnList(plan.days()[0], curry.id, 2);
     const item = (name: string) => list.items().find((i) => i.name === name)!;
 
     expect(item('onions')).toMatchObject({ quantity: 2, needed: 1.5, unit: null });
@@ -556,7 +556,7 @@ describe('ShoppingListService', () => {
       steps: [],
       ingredients: [{ name: 'leek', quantity: 1, unit: null, aisle: 'produce' }],
     });
-    planOnList(plan.days()[0], 'lunch', soup.id, 1);
+    planOnList(plan.days()[0], soup.id, 1);
     recipes.remove(soup.id);
     plan.removeRecipe(soup.id);
     expect(list.items()).toEqual([]);
@@ -570,7 +570,7 @@ describe('ShoppingListService', () => {
       ingredients: [{ name: 'Oat milk', quantity: 300, unit: 'ml', aisle: 'pantry' }],
     });
     const [monday] = plan.days();
-    planOnList(monday, 'breakfast', porridge.id, 1);
+    planOnList(monday, porridge.id, 1);
     const oatMilk = () => list.items().find((i) => i.name === 'Oat milk')!;
     expect(oatMilk().aisle).toBe('pantry');
 
@@ -586,7 +586,7 @@ describe('ShoppingListService', () => {
       ingredients: [{ name: 'oat milk, chilled', quantity: 200, unit: 'ml', aisle: 'other' }],
     });
     plan.nextWeek();
-    planOnList(plan.days()[0], 'breakfast', smoothie.id, 1);
+    planOnList(plan.days()[0], smoothie.id, 1);
     expect(list.items().map((i) => i.aisle)).toEqual(['dairy-eggs']);
   });
 
@@ -615,8 +615,8 @@ describe('ShoppingListService', () => {
       ],
     });
     const monday = plan.days()[0];
-    planOnList(monday, 'dinner', curry.id, 4);
-    planOnList(monday, 'dinner', rice.id, 2);
+    planOnList(monday, curry.id, 4);
+    planOnList(monday, rice.id, 2);
     const items = list.groups().flatMap((g) => g.items);
     // 2 onions for the curry and half of 1 for the rice: 3 to buy
     expect(items.find((i) => i.name.toLowerCase().startsWith('onion'))).toMatchObject({

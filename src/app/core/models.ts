@@ -43,14 +43,12 @@ export const AISLE_LABELS: Record<Aisle, string> = {
   other: 'Other',
 };
 
+/**
+ * The meals a day was once split into, in order. A day is now one list, but its records still say
+ * one, for the order of those planned before and for older versions of the app.
+ */
 export const MEAL_TYPES = ['breakfast', 'lunch', 'dinner'] as const;
-export type MealType = (typeof MEAL_TYPES)[number];
-
-export const MEAL_LABELS: Record<MealType, string> = {
-  breakfast: 'Breakfast',
-  lunch: 'Lunch',
-  dinner: 'Dinner',
-};
+type MealType = (typeof MEAL_TYPES)[number];
 
 export interface Ingredient {
   name: string;
@@ -71,14 +69,15 @@ export interface Recipe {
   source?: string;
 }
 
-/** One recipe planned for a meal; a meal can have several (a curry and its rice). */
+/** One recipe planned for a day; a day can have any number. */
 export interface PlannedMeal {
   /** ISO date, e.g. 2026-12-07. */
   date: string;
+  /** Not shown: see MEAL_TYPES. */
   meal: MealType;
   recipeId: string;
   servings: number;
-  /** Its place in the meal (1, 2…) when added after another; none on a meal's first recipe. */
+  /** Its place in the day (1, 2…); none on the first recipe of a meal planned when days had three. */
   addedAt?: number;
   /**
    * Whether its ingredients are on the shopping list: false until someone adds them there. None

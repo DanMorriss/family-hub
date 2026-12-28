@@ -16,7 +16,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MealPlanStore } from '../../core/meal-plan-store';
-import { MEAL_LABELS, PlannedMeal, Recipe, onShoppingList } from '../../core/models';
+import { PlannedMeal, Recipe, onShoppingList } from '../../core/models';
 import { RecipeStore } from '../../core/recipe-store';
 import { Sheet } from '../../shared/sheet';
 import { DishTarget } from './recipe-picker';
@@ -30,7 +30,7 @@ interface Shown extends DishTarget {
 
 /**
  * What can be done with a planned recipe: see it, change its servings, add its ingredients to the
- * shopping list or take them off, swap or remove it, or add another to the same meal.
+ * shopping list or take them off, swap or remove it.
  */
 @Component({
   selector: 'app-meal-sheet',
@@ -48,7 +48,7 @@ interface Shown extends DishTarget {
       <div class="picker-body">
         @if (shown(); as t) {
           <p class="meal-sheet-when" id="meal-sheet-when">
-            {{ mealLabels[t.meal] }}, {{ t.date | date: 'EEEE d MMM' }}
+            {{ t.date | date: 'EEEE d MMM' }}
           </p>
           <h2 id="meal-sheet-title">{{ t.recipe?.name ?? 'Deleted recipe' }}</h2>
           @if (t.recipe; as r) {
@@ -112,9 +112,6 @@ interface Shown extends DishTarget {
           <div class="meal-sheet-actions">
             <button type="button" class="button" (click)="change.emit()">Change recipe</button>
             <button type="button" class="button danger" (click)="remove.emit()">Remove</button>
-            <button type="button" class="button meal-sheet-wide" (click)="addAnother.emit()">
-              <span aria-hidden="true">+</span> Add another recipe to this meal
-            </button>
           </div>
           <button type="button" class="button primary meal-sheet-done" (click)="close()">
             Done
@@ -128,7 +125,6 @@ interface Shown extends DishTarget {
 export class MealSheet {
   readonly target = input<DishTarget | null>(null);
   readonly change = output<void>();
-  readonly addAnother = output<void>();
   /** Opens the ingredients, to choose which go on the shopping list. */
   readonly chooseIngredients = output<void>();
   readonly remove = output<void>();
@@ -139,7 +135,6 @@ export class MealSheet {
   private readonly sheet = viewChild.required(Sheet);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
-  protected readonly mealLabels = MEAL_LABELS;
   protected readonly maxServings = MAX_SERVINGS;
 
   /** Gone if another device removes it while the sheet is open, which then closes. */

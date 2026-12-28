@@ -37,8 +37,8 @@ describe('Planner, adding ingredients to the shopping list', () => {
       steps: [],
       ingredients: [{ name: 'Leeks', quantity: 2, unit: null, aisle: 'produce' }],
     });
-    plan.addDish(today, 'dinner', soup.id, 2);
-    plan.setOnList([plan.addDish(today, 'lunch', salad.id, 2)], true);
+    plan.addDish(today, soup.id, 2);
+    plan.setOnList([plan.addDish(today, salad.id, 2)], true);
     list.addManual('stock', 'pantry');
     fixture = TestBed.createComponent(Planner);
     await settle();
@@ -72,7 +72,7 @@ describe('Planner, adding ingredients to the shopping list', () => {
   }
 
   async function openSoup(): Promise<HTMLElement> {
-    const soup = el(`#slot-meal-${today}-dinner`)!;
+    const soup = el(`#meal-${today}-0`)!;
     soup.focus();
     soup.click();
     await settle();
@@ -105,7 +105,7 @@ describe('Planner, adding ingredients to the shopping list', () => {
     await handOver(add);
     expect(onList()).toEqual(expect.arrayContaining(['Carrots 3', 'Leeks 3', 'stock']));
     expect(onList()).not.toContain('Stock 500');
-    expect(plan.dishes(today, 'dinner')[0]).toMatchObject({ leftOut: [], notAdded: ['stock'] });
+    expect(plan.dishes(today)[0]).toMatchObject({ leftOut: [], notAdded: ['stock'] });
     expect(document.activeElement).toBe(soup);
     expect(all('[aria-live]').map((e) => e.textContent?.trim())).toContain(
       'Added 2 items for Soup to the shopping list.',
@@ -115,16 +115,16 @@ describe('Planner, adding ingredients to the shopping list', () => {
   it('does not offer it for a meal of a week gone by, which the list leaves out', async () => {
     plan.previousWeek();
     const [monday] = plan.days();
-    plan.addDish(monday, 'dinner', plan.dishes(today, 'dinner')[0].recipeId, 2);
+    plan.addDish(monday, plan.dishes(today)[0].recipeId, 2);
     await settle();
-    el(`#slot-meal-${monday}-dinner`)!.click();
+    el(`#meal-${monday}-0`)!.click();
     await settle();
     expect(open('dialog.meal-sheet')).toBe(true);
     expect(el('.meal-sheet-list')).toBeNull();
   });
 
   it('changes them or takes them off from the sheet, focus moving to the button left', async () => {
-    plan.chooseIngredients(plan.dishes(today, 'dinner')[0].id, [], 3, ['stock']);
+    plan.chooseIngredients(plan.dishes(today)[0].id, [], 3, ['stock']);
     await settle();
     await openSoup();
     expect(el('.meal-sheet-on-list')!.textContent).toContain('on the shopping list');
