@@ -16,4 +16,5 @@ export interface Near extends Point {
 export class DaysOutView {
   readonly filters = signal<PlaceFilters>(NO_PLACE_FILTERS);
   readonly near = signal<Near | null>(null);
+  readonly onMap = signal(false);
 }

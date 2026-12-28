@@ -1,11 +1,13 @@
 /* The app's global styles, in parts. Components keep their own styles; these are what several
    share. Order matters: later parts build on earlier ones. */
+@import 'leaflet/dist/leaflet.css';
 @import './styles/base.css';
 @import './styles/header.css';
 @import './styles/layout.css';
 @import './styles/buttons.css';
 @import './styles/forms.css';
 @import './styles/filters.css';
+@import './styles/map.css';
 @import './styles/recipes.css';
 @import './styles/dialogs.css';
 @import './styles/sheet-forms.css';

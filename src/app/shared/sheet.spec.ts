@@ -108,6 +108,18 @@ describe('Sheet (dialogs on a phone)', () => {
     expect(dialog().open).toBe(false);
   });
 
+  it('stays open when a press inside it is let go outside', () => {
+    const press = (on: Element) =>
+      on.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    press(host.querySelector('.picker-body button')!);
+    // The browser gives the click to what holds both ends of the press: the dialog
+    dialog().click();
+    expect(dialog().open).toBe(true);
+    press(dialog());
+    dialog().click();
+    expect(dialog().open).toBe(false);
+  });
+
   it('is dragged away, or flicked away, by its handle', async () => {
     await drag(500, 800);
     expect(dialog().open).toBe(false);

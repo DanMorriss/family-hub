@@ -57,6 +57,11 @@ export class Sheet {
    * itself, as a click on the backdrop does: ignore that one.
    */
   private ignoreClicksUntil = 0;
+  /**
+   * Whether the press began on the sheet: let go outside it, as when dragging a map or selecting
+   * text, its click lands on the dialog too, and isn't one on the backdrop.
+   */
+  private pressedInside = false;
 
   constructor() {
     effect(() => {
@@ -119,7 +124,10 @@ export class Sheet {
 
   /** A click on the dialog element itself, rather than what's inside it, is on the backdrop. */
   protected onClick(event: MouseEvent): void {
-    if (event.target === this.el && performance.now() >= this.ignoreClicksUntil) this.dismiss();
+    const pressedInside = this.pressedInside;
+    this.pressedInside = false;
+    if (event.target !== this.el || pressedInside) return;
+    if (performance.now() >= this.ignoreClicksUntil) this.dismiss();
   }
 
   protected onCancel(event: Event): void {
@@ -129,6 +137,7 @@ export class Sheet {
   }
 
   protected grab(event: PointerEvent): void {
+    this.pressedInside = event.target !== this.el;
     const handle = (event.target as Element).closest('.sheet-grabber, h2');
     if (!handle || !this.el.open || event.button !== 0 || !matchMedia(PHONE).matches) return;
     // Catch it wherever it is, even mid-animation

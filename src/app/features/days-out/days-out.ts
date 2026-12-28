@@ -1,19 +1,29 @@
-import { Component, DOCUMENT, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DOCUMENT,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { NO_PLACE_FILTERS, listPlaces } from '../../core/days-out';
 import { DaysOutStore } from '../../core/days-out-store';
 import { Place } from '../../core/days-out-models';
 import { focusAfterRender } from '../../shared/focus-heading';
+import { prefersReducedMotion } from '../../shared/spring';
 import { DaysOutView } from './days-out-view';
 import { NearBar } from './near-bar';
 import { PlaceCard } from './place-card';
 import { PlaceFilters } from './place-filters';
+import { PlacesMap } from './places-map';
 import { PlaceSheet, PlaceSheetTarget } from './place-sheet';
 
 /** Places the household has been to, with how they were, and those it wants to go to. */
 @Component({
   selector: 'app-days-out',
-  imports: [NearBar, PlaceCard, PlaceFilters, PlaceSheet],
+  imports: [NearBar, PlaceCard, PlaceFilters, PlaceSheet, PlacesMap],
   template: `
     <div class="page-header">
       <div>
@@ -31,7 +41,22 @@ import { PlaceSheet, PlaceSheetTarget } from './place-sheet';
       <p class="visually-hidden" aria-live="polite">
         {{ listed().length }} {{ listed().length === 1 ? 'place' : 'places' }} shown
       </p>
-      @if (listed().length) {
+      <div class="view-switch" role="group" aria-label="Show as">
+        <button
+          type="button"
+          class="button"
+          [attr.aria-pressed]="!view.onMap()"
+          (click)="view.onMap.set(false)"
+        >
+          List
+        </button>
+        <button type="button" class="button" [attr.aria-pressed]="view.onMap()" (click)="showMap()">
+          Map
+        </button>
+      </div>
+      @if (listed().length && view.onMap()) {
+        <app-places-map [items]="listed()" [near]="view.near()" />
+      } @else if (listed().length) {
         <ul class="card-list">
           @for (item of listed(); track item.place.id) {
             <li appPlaceCard [item]="item"></li>
@@ -56,11 +81,25 @@ import { PlaceSheet, PlaceSheetTarget } from './place-sheet';
 
     <app-place-sheet [target]="sheet()" (closed)="sheet.set(null)" (added)="open($event)" />
   `,
+  styles: `
+    .view-switch {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .view-switch [aria-pressed='true'] {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      font-weight: 700;
+    }
+  `,
 })
 export class DaysOut {
   protected readonly view = inject(DaysOutView);
   private readonly router = inject(Router);
   private readonly doc = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
   private readonly focusFirst = focusAfterRender();
   protected readonly all = inject(DaysOutStore).summaries;
   protected readonly been = computed(() => this.all().filter((s) => s.visits.length).length);
@@ -68,6 +107,19 @@ export class DaysOut {
     listPlaces(this.all(), this.view.filters(), this.view.near()),
   );
   protected readonly sheet = signal<PlaceSheetTarget>(null);
+
+  /** Brings the map into view too: on a phone it starts below the filters. */
+  protected showMap(): void {
+    this.view.onMap.set(true);
+    afterNextRender(
+      () =>
+        this.doc.querySelector('.places-map')?.scrollIntoView({
+          block: 'nearest',
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        }),
+      { injector: this.injector },
+    );
+  }
 
   protected clearFilters(): void {
     this.view.filters.set(NO_PLACE_FILTERS);
