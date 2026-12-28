@@ -50,12 +50,12 @@ describe('Bills page', () => {
   it('adds a todo for one, linked to its payment', async () => {
     const todos = TestBed.inject(TodoStore);
     const item = el(`#pay-${idOf('Window cleaner')}-${store.today}`);
-    button('Add as a todo', item).click();
+    button('Add as a task', item).click();
     await settle();
     expect(todos.todos().map((t) => t.title)).toEqual([
       expect.stringMatching(/^Pay Window cleaner £50\.00 by /),
     ]);
-    expect(item.textContent).toContain('On the todo list');
+    expect(item.textContent).toContain('On the task list');
     expect(document.activeElement).toBe(item.querySelector('.button.primary'));
 
     todos.setDone(todos.todos()[0].id, true);
@@ -253,7 +253,7 @@ describe('Bills page', () => {
       button('Shop around', renewal()).click();
       await settle();
       expect(TestBed.inject(TodoStore).todos()[0].title).toMatch(/^Shop around for Car insurance/);
-      expect(renewal().textContent).toContain('Shopping around is on the todo list');
+      expect(renewal().textContent).toContain('Shopping around is on the task list');
       expect(document.activeElement).toBe(renewal().querySelector('.bill-link'));
     });
 
@@ -326,11 +326,11 @@ describe('Bills page', () => {
       expect(document.activeElement?.id).toBe('quote-amount');
     });
 
-    it('adds a shop-around todo from the sheet, moving focus to the renewal', async () => {
+    it('adds a shop-around task from the sheet, moving focus to the renewal', async () => {
       await openRenewingToday();
-      button('Add a shop-around todo').click();
+      button('Add a shop-around task').click();
       await settle();
-      expect(el('.renewal').textContent).toContain('Shopping around is on the todo list');
+      expect(el('.renewal').textContent).toContain('Shopping around is on the task list');
       expect(document.activeElement?.id).toBe('renewal-heading');
     });
 

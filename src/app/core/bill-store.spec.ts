@@ -114,7 +114,7 @@ describe('BillStore', () => {
     });
   });
 
-  it('leaves a notice deadline that has passed out of the shop-around todo', () => {
+  it('leaves a notice deadline that has passed out of the shop-around task', () => {
     const renews = addDays(store.today, 10);
     const bill = store.add({ ...draft, contractEnd: renews, noticeDays: 30 });
     const id = store.addShopTodo(bill, renews);

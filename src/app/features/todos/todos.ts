@@ -116,7 +116,7 @@ export class Todos {
     const count = removed.length;
     this.undo.show(
       {
-        message: `Deleted ${count} completed ${count === 1 ? 'todo' : 'todos'}.`,
+        message: `Deleted ${count} completed ${count === 1 ? 'task' : 'tasks'}.`,
         undo: () => this.store.restore(...removed),
       },
       false,

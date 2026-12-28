@@ -18,7 +18,7 @@ import { Sharing } from '../sharing/sharing';
       <section class="panel" id="family" aria-labelledby="family-heading">
         <h2 id="family-heading">Family</h2>
         <p class="hint">
-          The people todos can be given to. They don't need to sign in, and everyone in the
+          The people tasks can be given to. They don't need to sign in, and everyone in the
           household sees the same list.
         </p>
         <app-name-list
@@ -33,10 +33,10 @@ import { Sharing } from '../sharing/sharing';
       </section>
 
       <section class="panel" id="categories" aria-labelledby="categories-heading">
-        <h2 id="categories-heading">Todo categories</h2>
+        <h2 id="categories-heading">Task categories</h2>
         <p class="hint">
-          Todos are grouped by these, in this order: drag them to change it. Removing one moves its
-          todos to Uncategorised.
+          Tasks are grouped by these, in this order: drag them to change it. Removing one moves its
+          tasks to Uncategorised.
         </p>
         <app-category-manager />
       </section>

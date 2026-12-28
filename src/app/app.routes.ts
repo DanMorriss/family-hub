@@ -39,7 +39,7 @@ export const routes: Routes = [
   },
   {
     path: 'todos',
-    title: 'Todos · Family Hub',
+    title: 'Tasks · Family Hub',
     loadComponent: () => import('./features/todos/todos').then((m) => m.Todos),
   },
   {

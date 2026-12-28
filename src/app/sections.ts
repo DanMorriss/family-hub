@@ -40,7 +40,7 @@ export const SECTIONS: readonly Section[] = [
   },
   {
     path: '/todos',
-    label: 'Todos',
+    label: 'Tasks',
     icon: ['M4 5.5l1.5 1.5 3-3M4 12.5l1.5 1.5 3-3M4 19.5l1.5 1.5 3-3', 'M12 6h8M12 13h8M12 20h8'],
   },
   {

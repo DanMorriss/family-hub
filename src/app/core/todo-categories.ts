@@ -42,7 +42,7 @@ export class TodoCategories {
     );
   }
 
-  /** Deletes it; its todos move to Uncategorised. */
+  /** Deletes it; its tasks move to Uncategorised. */
   remove(id: string): RemovedCategory | undefined {
     const category = this.records.get(id);
     if (!category) return undefined;

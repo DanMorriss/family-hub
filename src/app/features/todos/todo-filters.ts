@@ -17,7 +17,7 @@ import {
     <form
       class="filter-bar"
       role="search"
-      aria-label="Filter todos"
+      aria-label="Filter tasks"
       (submit)="$event.preventDefault()"
     >
       <div class="field search">

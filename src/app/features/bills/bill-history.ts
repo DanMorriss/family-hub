@@ -63,10 +63,10 @@ const COMING = 2;
                 Paid<span class="visually-hidden">: {{ o.due | date: 'd MMMM' }}</span>
               </label>
               @if (o.todoId) {
-                <span class="muted">On the todo list</span>
+                <span class="muted">On the task list</span>
               } @else if (!o.paid) {
                 <button type="button" class="link-button" (click)="addTodo(o)">
-                  Add as a todo<span class="visually-hidden">: {{ o.due | date: 'd MMMM' }}</span>
+                  Add as a task<span class="visually-hidden">: {{ o.due | date: 'd MMMM' }}</span>
                 </button>
               }
             }
@@ -174,7 +174,7 @@ export class BillHistory {
   /** The button goes once there's a todo, so focus moves to the payment's Paid box. */
   protected addTodo(o: Occurrence): void {
     this.store.addTodo(o);
-    this.spoken.set('Added to the todo list.');
+    this.spoken.set('Added to the task list.');
     afterNextRender(
       () => this.host.querySelector<HTMLElement>(`#paid-${CSS.escape(o.due)}`)?.focus(),
       { injector: this.injector },

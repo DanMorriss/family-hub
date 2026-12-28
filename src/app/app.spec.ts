@@ -77,7 +77,7 @@ describe('Main navigation', () => {
   it('leaves them off other sections, and marks Settings on its own', async () => {
     await visit('/todos');
     expect(links('Meals')).toEqual([]);
-    expect(current('Main')).toEqual(['Todos: page']);
+    expect(current('Main')).toEqual(['Tasks: page']);
 
     await visit('/sharing');
     expect(current('Main')).toEqual([]);

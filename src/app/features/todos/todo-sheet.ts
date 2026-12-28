@@ -54,7 +54,7 @@ interface Draft {
 }
 
 const todoSchema = schema<Draft>((p) => {
-  required(p.title, { message: 'Give the todo a title.' });
+  required(p.title, { message: 'Give the task a title.' });
   maxLength(p.title, TODO_TITLE_MAX);
   maxLength(p.body, TODO_TEXT_MAX);
   maxLength(p.notes, TODO_TEXT_MAX);

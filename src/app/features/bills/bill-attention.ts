@@ -59,10 +59,10 @@ const itemKey = (item: AttentionItem) => `${item.kind}-${item.bill.id}-${item.da
             @if (item.kind === 'pay') {
               <div class="actions">
                 @if (item.occurrence.todoId) {
-                  <span class="muted">On the todo list</span>
+                  <span class="muted">On the task list</span>
                 } @else {
                   <button type="button" class="button" (click)="addTodo(item)">
-                    Add as a todo<span class="visually-hidden">: {{ item.bill.name }}</span>
+                    Add as a task<span class="visually-hidden">: {{ item.bill.name }}</span>
                   </button>
                 }
                 <button type="button" class="button primary" (click)="paid(item)">
@@ -72,7 +72,7 @@ const itemKey = (item: AttentionItem) => `${item.kind}-${item.bill.id}-${item.da
             } @else {
               <div class="actions">
                 @if (row.shopping) {
-                  <span class="muted">Shopping around is on the todo list</span>
+                  <span class="muted">Shopping around is on the task list</span>
                 } @else {
                   <button type="button" class="button shop" (click)="shopAround(item)">
                     Shop around<span class="visually-hidden">: {{ item.bill.name }}</span>
@@ -107,7 +107,7 @@ export class BillAttention {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
   protected readonly spoken = signal('');
-  /** Each item with its quote's change, and whether shopping around is on the todo list. */
+  /** Each item with its quote's change, and whether shopping around is on the task list. */
   protected readonly rows = computed(() =>
     this.items().map((item) => {
       const change = item.kind === 'renewal' ? quoteChange(item.bill) : null;
@@ -140,7 +140,7 @@ export class BillAttention {
   /** The button goes, so focus moves to Mark paid beside it. */
   protected addTodo(item: AttentionItem & { kind: 'pay' }): void {
     this.store.addTodo(item.occurrence);
-    this.spoken.set(`Added paying ${item.bill.name} to the todo list.`);
+    this.spoken.set(`Added paying ${item.bill.name} to the task list.`);
     this.afterRender(() =>
       this.host
         .querySelector<HTMLElement>(`#${CSS.escape(itemKey(item))} .button.primary`)
@@ -151,7 +151,7 @@ export class BillAttention {
   /** A todo to shop around; the button goes, so focus moves to the bill's name. */
   protected shopAround(item: AttentionItem & { renewsOn: string }): void {
     this.store.addShopTodo(item.bill, item.renewsOn);
-    this.spoken.set(`Added shopping around for ${item.bill.name} to the todo list.`);
+    this.spoken.set(`Added shopping around for ${item.bill.name} to the task list.`);
     this.afterRender(() =>
       this.host.querySelector<HTMLElement>(`#${CSS.escape(itemKey(item))} .bill-link`)?.focus(),
     );
