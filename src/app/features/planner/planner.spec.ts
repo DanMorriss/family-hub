@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { page } from 'vitest/browser';
+import { addDays, shortDate } from '../../core/date-utils';
 import { MealPlanStore } from '../../core/meal-plan-store';
 import { RecipeStore } from '../../core/recipe-store';
 import { REDUCED_MOTION } from '../../shared/media';
@@ -297,8 +298,84 @@ describe('Planner', () => {
     });
   });
 
+  describe('changing week', () => {
+    beforeEach(() => render(375));
+
+    const heading = () => el('h1')!.textContent;
+    const nav = (text: string) =>
+      all('app-week-nav button').find((b) => b.textContent?.includes(text));
+
+    it('shows the week as the heading, saying the new one when it changes', async () => {
+      const week = (start: string) => `${shortDate(start)} – ${shortDate(addDays(start, 6))}`;
+      expect(heading()).toBe(`Meal plan, ${week(plan.thisWeek)}`);
+      expect(el('.week p')!.textContent).toBe('This week');
+      expect(nav('This week')).toBeUndefined();
+
+      const next = nav('Next week')!;
+      next.focus();
+      next.click();
+      await settle();
+      const nextWeek = addDays(plan.thisWeek, 7);
+      expect(heading()).toBe(`Meal plan, ${week(nextWeek)}`);
+      expect(el('app-week-nav [aria-live]')!.textContent).toBe(`Next week, ${week(nextWeek)}`);
+      expect(document.activeElement).toBe(next);
+      next.click();
+      await settle();
+      expect(el('.week p')!.textContent).toMatch(/^In 2 weeks/);
+
+      // Back again: the button goes, so the heading takes focus
+      nav('This week')!.click();
+      await settle();
+      expect(plan.isThisWeek()).toBe(true);
+      expect(nav('This week')).toBeUndefined();
+      expect(document.activeElement).toBe(el('h1'));
+      expect(el('app-week-nav [aria-live]')!.textContent).toBe('');
+      nav('Previous week')!.click();
+      await settle();
+      expect(el('.week p')!.textContent).toBe('Last week');
+    });
+
+    it('gives the year of a week in another one', async () => {
+      plan.weekStart.set(addDays(plan.thisWeek, 7 * 60));
+      await settle();
+      const year = plan.weekStart().slice(0, 4);
+      expect(el('.week p')!.textContent).toBe(`In 60 weeks, ${year}`);
+    });
+
+    it("offers last week's meals on an empty week, focus going to the day's first", async () => {
+      expect(el('.copy-week')).toBeNull();
+      const [porridge] = TestBed.inject(RecipeStore).recipes();
+      plan.addDish(addDays(plan.today, -7), porridge.id, 2);
+      await settle();
+      el(`#day-${plan.today}-panel .copy-week`)!.click();
+      await settle();
+      expect(plan.dishes(plan.today)).toHaveLength(1);
+      expect(el('.copy-week')).toBeNull();
+      expect(document.activeElement?.id).toBe(`meal-${plan.today}-0`);
+      expect(all('[aria-live]').map((e) => e.textContent)).toContain("Copied last week's meals.");
+    });
+
+    it("focuses the day's Add button if last week had nothing that day", async () => {
+      const [porridge] = TestBed.inject(RecipeStore).recipes();
+      const other = plan.days().find((d) => d !== plan.today)!;
+      plan.addDish(addDays(other, -7), porridge.id, 2);
+      await settle();
+      el(`#day-${plan.today}-panel .copy-week`)!.click();
+      await settle();
+      expect(document.activeElement?.id).toBe(`add-meal-${plan.today}`);
+    });
+  });
+
   describe('on a wider screen', () => {
     beforeEach(() => render(1024));
+
+    it("offers last week's meals once, on today", async () => {
+      const [porridge] = TestBed.inject(RecipeStore).recipes();
+      plan.addDish(addDays(plan.today, -7), porridge.id, 2);
+      await settle();
+      expect(all('.copy-week').length).toBe(1);
+      expect(el(`#day-${plan.today}-panel .copy-week`)).not.toBeNull();
+    });
 
     it('shows the whole week, with no day tabs', () => {
       expect(el('[role=tablist]')).toBeNull();

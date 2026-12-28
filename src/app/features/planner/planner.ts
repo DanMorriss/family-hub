@@ -9,7 +9,6 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { addDays } from '../../core/date-utils';
 import { DayNotes } from '../../core/day-notes';
 import { MealPlanStore } from '../../core/meal-plan-store';
 import { RecipeStore } from '../../core/recipe-store';
@@ -44,7 +43,13 @@ export class Planner {
   protected readonly recipes = inject(RecipeStore);
   protected readonly notes = inject(DayNotes);
   private readonly injector = inject(Injector);
-  protected readonly weekEnd = computed(() => addDays(this.plan.weekStart(), 6));
+  /** Offered while the week is empty: on each day on a phone, else on the one selected. */
+  protected readonly canCopy = computed(
+    () =>
+      this.recipes.recipes().length > 0 &&
+      this.plan.mealsForWeek().length === 0 &&
+      this.plan.previousWeekMeals().length > 0,
+  );
 
   /** Phones show one day at a time, with tabs for the days. */
   protected readonly phone = mediaQuery(PHONE);
@@ -57,6 +62,13 @@ export class Planner {
   protected readonly plannedPerDay = computed(() =>
     this.plan.days().map((day) => this.plan.dishes(day).length),
   );
+
+  /** Its button goes, so focus moves to the day's first meal, or its Add button if it has none. */
+  protected copyLastWeek(day: string): void {
+    this.plan.copyPreviousWeek();
+    this.live.say("Copied last week's meals.");
+    this.focusAfterRender(this.plan.dishes(day).length ? `meal-${day}-0` : `add-meal-${day}`);
+  }
 
   protected onSwiped(index: number): void {
     const leaving = document.getElementById(`day-${this.selectedDay()}-panel`);

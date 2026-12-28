@@ -113,6 +113,15 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       await expectNoViolations(page());
     });
 
+    it("planner, on an empty week with last week's meals to copy", async () => {
+      seedWeek();
+      TestBed.inject(MealPlanStore).nextWeek();
+      await visit('/planner');
+      expect(page().querySelector('.copy-week')).not.toBeNull();
+      expect(page().querySelector('app-week-nav .back')).not.toBeNull();
+      await expectNoViolations(page());
+    });
+
     it('planner, with meals and the recipe picker open', async () => {
       seedWeek();
       await visit('/planner');
