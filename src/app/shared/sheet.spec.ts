@@ -1,6 +1,7 @@
 import { Component, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { page } from 'vitest/browser';
+import { touch } from '../testing/pointer';
 import { Sheet } from './sheet';
 
 @Component({
@@ -23,6 +24,7 @@ class Host {
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 describe('Sheet (dialogs on a phone)', () => {
   let host: HTMLElement;
@@ -32,7 +34,9 @@ describe('Sheet (dialogs on a phone)', () => {
     size = [innerWidth, innerHeight];
     await page.viewport(375, 812);
     // The page can take a moment to take the new size on a busy machine
-    await vi.waitFor(() => expect([innerWidth, innerHeight]).toEqual([375, 812]));
+    await vi.waitFor(() => expect([innerWidth, innerHeight]).toEqual([375, 812]), {
+      timeout: 10_000,
+    });
     const fixture = TestBed.createComponent(Host);
     fixture.autoDetectChanges();
     await fixture.whenStable();
@@ -40,7 +44,7 @@ describe('Sheet (dialogs on a phone)', () => {
     const opener = host.querySelector<HTMLButtonElement>('#opener')!;
     opener.focus();
     opener.click();
-    await wait(700); // settled
+    await settled();
   });
 
   afterEach(async () => {
@@ -50,27 +54,32 @@ describe('Sheet (dialogs on a phone)', () => {
   const dialog = () => host.querySelector('dialog')!;
   const top = () => Math.round(dialog().getBoundingClientRect().top);
 
+  /**
+   * Waits for the sheet to stop moving, at rest or gone. A busy machine can go most of a second
+   * without drawing a frame, so how long that takes can't be known.
+   */
+  async function settled(): Promise<void> {
+    await vi.waitFor(
+      () => {
+        expect(dialog().style.transform).toBe('');
+        expect(dialog().classList).not.toContain('sheet-closing');
+      },
+      { timeout: 10_000 },
+    );
+  }
+
   /** Drags the handle by `dy` px over `ms`, like a finger, and waits for it to settle. */
   async function drag(dy: number, ms: number): Promise<void> {
     const handle = host.querySelector('.sheet-grabber')!;
     const box = handle.getBoundingClientRect();
     const x = box.left + box.width / 2;
     const y = box.top + box.height / 2;
-    const at = (type: string, clientY: number) =>
-      new PointerEvent(type, {
-        pointerId: 3,
-        pointerType: 'touch',
-        clientX: x,
-        clientY,
-        bubbles: true,
-      });
-    handle.dispatchEvent(at('pointerdown', y));
-    for (let i = 1; i <= 10; i++) {
-      await wait(ms / 10);
-      dialog().dispatchEvent(at('pointermove', y + (dy * i) / 10));
-    }
-    dialog().dispatchEvent(at('pointerup', y + dy));
-    await wait(700);
+    const at = (type: string, part: number) =>
+      touch(type, ms * part, { clientX: x, clientY: y + dy * part });
+    handle.dispatchEvent(at('pointerdown', 0));
+    for (let i = 1; i <= 10; i++) dialog().dispatchEvent(at('pointermove', i / 10));
+    dialog().dispatchEvent(at('pointerup', 1));
+    await settled();
   }
 
   it('rises from the bottom of the screen', () => {
@@ -89,19 +98,14 @@ describe('Sheet (dialogs on a phone)', () => {
   it('stays open when its handle is just tapped, and closes on the dimmed background', async () => {
     const handle = host.querySelector('.sheet-grabber')!;
     const box = handle.getBoundingClientRect();
-    const at = (type: string) =>
-      new PointerEvent(type, {
-        pointerId: 4,
-        pointerType: 'touch',
-        clientX: box.left + 5,
-        clientY: box.top + 5,
-        bubbles: true,
-      });
+    const at = (type: string) => touch(type, 0, { clientX: box.left + 5, clientY: box.top + 5 });
     handle.dispatchEvent(at('pointerdown'));
     dialog().dispatchEvent(at('pointerup'));
     // With the pointer captured, the tap's click lands on the dialog itself
     dialog().click();
-    await wait(700);
+    expect(dialog().open).toBe(true);
+    // Clicks are ignored for 400 ms after a tap; a busy machine only makes this wait longer
+    await wait(500);
     expect(dialog().open).toBe(true);
 
     dialog().click();
@@ -126,7 +130,7 @@ describe('Sheet (dialogs on a phone)', () => {
     expect(document.activeElement?.id).toBe('opener');
 
     host.querySelector<HTMLButtonElement>('#opener')!.click();
-    await wait(700);
+    await settled();
     await drag(60, 50);
     expect(dialog().open).toBe(false);
   });
@@ -136,8 +140,7 @@ describe('Sheet (dialogs on a phone)', () => {
     expect(dialog().open).toBe(false);
     expect(dialog().inert).toBe(true);
     expect(dialog().classList).toContain('sheet-closing');
-    await wait(700);
-    expect(dialog().classList).not.toContain('sheet-closing');
+    await settled();
     expect(getComputedStyle(dialog()).display).toBe('none');
   });
 
@@ -147,7 +150,11 @@ describe('Sheet (dialogs on a phone)', () => {
     expect(dialog().open).toBe(true);
     expect(dialog().inert).toBe(false);
     expect(dialog().classList).not.toContain('sheet-closing');
-    await wait(700);
-    expect(dialog().style.transform).toBe('');
+    // The leaving it interrupted would move it again in the next frames, if it hadn't stopped
+    for (let i = 0; i < 3; i++) {
+      await nextFrame();
+      expect(dialog().style.transform).toBe('');
+    }
+    expect(dialog().open).toBe(true);
   });
 });
