@@ -126,11 +126,11 @@ describe('Todos page', () => {
   });
 
   it('deletes every completed todo at once, with focus on Undo, which brings them back', async () => {
-    expect(el('.page-header .danger')).toBeNull();
+    expect(el('app-todo-filters .danger')).toBeNull();
     store.setDone(idOf('Fix the tap'), true);
     store.setDone(idOf('Hoover'), true);
     await settle();
-    el<HTMLButtonElement>('.page-header .danger').click();
+    el<HTMLButtonElement>('app-todo-filters .danger').click();
     await settle();
     expect(store.todos().map((t) => t.title)).toEqual(['Clear the loft']);
     expect(el('.undo-message').textContent).toContain('Deleted 2 completed todos.');

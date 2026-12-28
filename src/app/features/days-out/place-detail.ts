@@ -25,6 +25,7 @@ import { formatPounds } from '../../core/money';
 import { shortUrl } from '../../core/web-address';
 import { DeletePage } from '../../shared/delete-page';
 import { returnFocus } from '../../shared/focus-heading';
+import { Icon } from '../../shared/icon';
 import { UndoService, focusUndo } from '../../shared/undo';
 import { OsmCredit } from './osm-credit';
 import { PlaceSheet, PlaceSheetTarget } from './place-sheet';
@@ -40,7 +41,7 @@ interface Showing {
 /** One place: what's there, how to get there, and every visit with how it was. */
 @Component({
   selector: 'app-place-detail',
-  imports: [OsmCredit, PlaceSheet, RouterLink, Stars, VisitSheet],
+  imports: [Icon, OsmCredit, PlaceSheet, RouterLink, Stars, VisitSheet],
   templateUrl: './place-detail.html',
   styleUrl: './place-detail.css',
 })

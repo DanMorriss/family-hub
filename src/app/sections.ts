@@ -1,3 +1,5 @@
+import { CART } from './shared/icon';
+
 export interface SectionPage {
   path: string;
   label: string;
@@ -34,10 +36,7 @@ export const SECTIONS: readonly Section[] = [
     path: '/shopping-list',
     label: 'Shopping list',
     short: 'Shopping',
-    icon: [
-      'M3 4h2.2l2.3 11h11L21 8H6',
-      'M7.5 19.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M15.5 19.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0',
-    ],
+    icon: [CART],
   },
   {
     path: '/todos',

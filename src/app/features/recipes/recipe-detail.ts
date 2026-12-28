@@ -4,12 +4,13 @@ import { MealPlanStore } from '../../core/meal-plan-store';
 import { Recipe } from '../../core/models';
 import { RecipeStore } from '../../core/recipe-store';
 import { IngredientItems } from './ingredient-items';
+import { Icon } from '../../shared/icon';
 import { IngredientsSheet } from '../../shared/ingredients-sheet';
 import { DeletePage } from '../../shared/delete-page';
 
 @Component({
   selector: 'app-recipe-detail',
-  imports: [RouterLink, IngredientItems, IngredientsSheet],
+  imports: [Icon, RouterLink, IngredientItems, IngredientsSheet],
   template: `
     @if (recipe(); as r) {
       <p>
@@ -33,11 +34,20 @@ import { DeletePage } from '../../shared/delete-page';
             <a class="button primary" [routerLink]="['/recipes', r.id, 'cook']">Cook</a>
           }
           @if (r.ingredients.length) {
-            <button type="button" class="button" (click)="adding.set(r.id)">
-              Add to shopping list<span class="visually-hidden">: {{ r.name }}</span>
+            <button
+              type="button"
+              class="icon-button outlined"
+              title="Add to shopping list"
+              (click)="adding.set(r.id)"
+            >
+              <app-icon name="cart" />
+              <span class="visually-hidden">Add to shopping list: {{ r.name }}</span>
             </button>
           }
-          <a class="button" [routerLink]="['/recipes', r.id, 'edit']">Edit</a>
+          <a class="icon-button outlined" title="Edit" [routerLink]="['/recipes', r.id, 'edit']">
+            <app-icon name="pencil" />
+            <span class="visually-hidden">Edit {{ r.name }}</span>
+          </a>
         </div>
       </div>
 

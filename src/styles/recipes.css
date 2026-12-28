@@ -54,8 +54,15 @@
 .card-action {
   position: relative;
   z-index: 1;
-  display: inline-block;
-  margin-top: 0.75rem;
+  grid-area: 1 / 2 / span 2;
+}
+
+/* The action sits at the card's right, level with the title and what's under it */
+.card:has(.card-action) {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 0.5rem;
 }
 
 .card:has(.card-title a:focus-visible) {

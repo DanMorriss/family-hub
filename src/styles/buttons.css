@@ -58,6 +58,10 @@
   cursor: pointer;
 }
 
+.link-button.danger {
+  color: var(--danger);
+}
+
 /* A button that shows only an icon (an outlined SVG); its name goes in a .visually-hidden span */
 .icon-button {
   display: inline-flex;
@@ -84,8 +88,31 @@
   stroke-linejoin: round;
 }
 
+/* In a page's header, the size of the buttons with words: its main action, and the others */
+.icon-button:is(.primary, .outlined) {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.icon-button.outlined {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--primary);
+}
+
+.icon-button:disabled {
+  cursor: not-allowed;
+  background: none;
+  color: var(--border-strong);
+}
+
+.icon-button.primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
 /* An outlined icon beside a button's words */
-.small-icon {
+.small-icon svg {
   flex: none;
   width: 1.1rem;
   height: 1.1rem;
@@ -104,8 +131,18 @@
 }
 
 @media (hover: hover) {
-  .icon-button:hover {
+  .icon-button:hover:not(:disabled) {
     background: var(--bg);
     color: var(--text);
+  }
+
+  .icon-button.outlined:hover:not(:disabled) {
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+
+  .icon-button.primary:hover:not(:disabled) {
+    background: var(--primary-hover);
+    color: var(--on-primary);
   }
 }

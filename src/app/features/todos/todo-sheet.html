@@ -84,8 +84,14 @@
             >
             <input autocomplete="off" [id]="'todo-link-label-' + i" [formField]="link.label" />
           </div>
-          <button type="button" class="button remove-link" (click)="removeLink(i)">
-            Remove<span class="visually-hidden"> link {{ i + 1 }}</span>
+          <button
+            type="button"
+            class="icon-button remove-link"
+            title="Remove"
+            (click)="removeLink(i)"
+          >
+            <app-icon name="bin" />
+            <span class="visually-hidden">Remove link {{ i + 1 }}</span>
           </button>
           @if (urlInvalid) {
             <p class="error" [id]="'todo-link-error-' + i">{{ link.url().errors()[0].message }}</p>

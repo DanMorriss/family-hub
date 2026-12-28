@@ -1,4 +1,4 @@
-import { Component, computed, input, model } from '@angular/core';
+import { Component, computed, input, model, output } from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';
 import { Person, TodoCategory } from '../../core/models';
 import {
@@ -53,6 +53,11 @@ import {
           <input type="checkbox" [formField]="f.showDone" />
           Show completed
         </label>
+        @if (anyDone()) {
+          <button type="button" class="link-button danger" (click)="deleteDone.emit()">
+            Delete completed
+          </button>
+        }
         @if (filtering()) {
           <button type="button" class="link-button" (click)="clear()">Clear filters</button>
         }
@@ -64,6 +69,9 @@ export class TodoFilters {
   readonly filters = model.required<Filters>();
   readonly people = input.required<readonly Person[]>();
   readonly categories = input.required<readonly TodoCategory[]>();
+  /** Whether any todo is ticked off, shown or not, to offer deleting them. */
+  readonly anyDone = input(false);
+  readonly deleteDone = output();
 
   protected readonly unassigned = UNASSIGNED;
   protected readonly uncategorised = UNCATEGORISED;

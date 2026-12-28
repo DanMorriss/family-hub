@@ -24,8 +24,15 @@
       <button id="add-visit" type="button" class="button primary" (click)="visitSheet.set('new')">
         Add a visit
       </button>
-      <button id="edit-place" type="button" class="button" (click)="placeSheet.set(p)">
-        Edit<span class="visually-hidden"> {{ p.name }}</span>
+      <button
+        id="edit-place"
+        type="button"
+        class="icon-button outlined"
+        title="Edit"
+        (click)="placeSheet.set(p)"
+      >
+        <app-icon name="pencil" />
+        <span class="visually-hidden">Edit {{ p.name }}</span>
       </button>
     </div>
   </div>

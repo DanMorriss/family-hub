@@ -47,8 +47,10 @@
   background: var(--primary-soft);
 }
 
-.button.primary:active:not(:disabled) {
+.button.primary:active:not(:disabled),
+.icon-button.primary:active:not(:disabled) {
   background: var(--primary-hover);
+  color: var(--on-primary);
 }
 
 @media (prefers-reduced-motion: reduce) {

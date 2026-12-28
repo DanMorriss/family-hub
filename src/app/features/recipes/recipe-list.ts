@@ -1,15 +1,19 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { RecipeStore } from '../../core/recipe-store';
+import { Icon } from '../../shared/icon';
 import { IngredientsSheet } from '../../shared/ingredients-sheet';
 
 @Component({
   selector: 'app-recipe-list',
-  imports: [IngredientsSheet, RouterLink],
+  imports: [Icon, IngredientsSheet, RouterLink],
   template: `
     <div class="page-header">
       <h1>Recipes</h1>
-      <a class="button primary" routerLink="/recipes/new">Add recipe</a>
+      <a class="icon-button primary" routerLink="/recipes/new" title="Add recipe">
+        <app-icon name="plus" />
+        <span class="visually-hidden">Add recipe</span>
+      </a>
     </div>
 
     @if (store.recipes().length) {
@@ -36,8 +40,14 @@ import { IngredientsSheet } from '../../shared/ingredients-sheet';
               {{ recipe.ingredients.length === 1 ? 'ingredient' : 'ingredients' }}
             </p>
             @if (recipe.ingredients.length) {
-              <button type="button" class="button card-action" (click)="adding.set(recipe.id)">
-                Add to shopping list<span class="visually-hidden">: {{ recipe.name }}</span>
+              <button
+                type="button"
+                class="icon-button card-action"
+                title="Add to shopping list"
+                (click)="adding.set(recipe.id)"
+              >
+                <app-icon name="cart" />
+                <span class="visually-hidden">Add to shopping list: {{ recipe.name }}</span>
               </button>
             }
           </li>

@@ -14,6 +14,7 @@ import { BillStore } from '../../core/bill-store';
 import { attentionItems, billCategories, billTotals } from '../../core/bill-summary';
 import { Family } from '../../core/family';
 import { focusPageHeading, returnFocus } from '../../shared/focus-heading';
+import { Icon } from '../../shared/icon';
 import { Sheet } from '../../shared/sheet';
 import { UndoService, focusUndo } from '../../shared/undo';
 import { AccountService } from '../../sync/account.service';
@@ -37,6 +38,7 @@ import { liveMessage } from '../../shared/live-message';
 @Component({
   selector: 'app-bills',
   imports: [
+    Icon,
     BillAttention,
     BillEmailSheet,
     BillEmails,
