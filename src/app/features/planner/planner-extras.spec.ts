@@ -9,8 +9,8 @@ import { Planner } from './planner';
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Several recipes in a meal, and notes on days, used through the planner. */
-describe('Planner, more than one recipe and day notes', () => {
+/** Several meals in a day, and notes on days, used through the planner. */
+describe('Planner, several meals in a day and day notes', () => {
   let fixture: ComponentFixture<Planner>;
   let plan: MealPlanStore;
   let size: [number, number];
@@ -42,7 +42,7 @@ describe('Planner, more than one recipe and day notes', () => {
   const button = (within: string, text: string) =>
     all(`${within} button`).find((b) => b.textContent?.trim().startsWith(text));
   const open = (selector: string) => (el(selector) as HTMLDialogElement | null)?.open ?? false;
-  const dinner = () => plan.dishes(today, 'dinner').map((d) => d.recipeId);
+  const planned = () => plan.dishes(today).map((d) => d.recipeId);
 
   async function settle(): Promise<void> {
     await fixture.whenStable();
@@ -60,78 +60,87 @@ describe('Planner, more than one recipe and day notes', () => {
     await handOver(button('.picker-list', name)!);
   }
 
-  async function addCurryThenRice(): Promise<void> {
-    el(`#slot-add-${today}-dinner`)!.click();
+  async function openPicker(): Promise<void> {
+    el(`#add-meal-${today}`)!.click();
     await settle();
-    await pick('Curry');
-    el(`#slot-meal-${today}-dinner`)!.click();
-    await settle();
-    await handOver(button('.meal-sheet', '+ Add another')!);
   }
 
-  it('adds another recipe to a meal from its sheet, and focuses it', async () => {
-    await addCurryThenRice();
-    expect(open('dialog.meal-sheet')).toBe(false);
-    expect(open('dialog.recipe-picker')).toBe(true);
-    expect(el('#picker-title')!.textContent).toContain('Add to dinner');
-    // Curry is in the meal already
+  async function addCurryThenRice(): Promise<void> {
+    await openPicker();
+    await pick('Curry');
+    await openPicker();
+    await pick('Rice');
+  }
+
+  it('adds several meals to a day with the same button, focusing each', async () => {
+    await openPicker();
+    expect(el('#picker-title')!.textContent).toContain('Add a meal');
+    await pick('Curry');
+    expect(document.activeElement?.id).toBe(`meal-${today}-0`);
+    await openPicker();
+    // Curry is planned that day already
     expect(button('.picker-list', 'Curry')).toBeUndefined();
 
     await pick('Rice');
-    expect(dinner().map((id) => TestBed.inject(RecipeStore).byId(id)?.name)).toEqual([
+    expect(planned().map((id) => TestBed.inject(RecipeStore).byId(id)?.name)).toEqual([
       'Curry',
       'Rice',
     ]);
-    expect(all(`.day [id^="slot-meal-${today}-dinner"]`).map((b) => b.id)).toEqual([
-      `slot-meal-${today}-dinner`,
-      `slot-meal-${today}-dinner-1`,
+    expect(all('.day:not([inert]) .meal').map((b) => b.id)).toEqual([
+      `meal-${today}-0`,
+      `meal-${today}-1`,
     ]);
-    expect(document.activeElement?.id).toBe(`slot-meal-${today}-dinner-1`);
-    // Still one dinner on the day's tab
-    expect(el(`#day-tab-${today}`)!.textContent).toContain('1 meal');
+    expect(document.activeElement?.id).toBe(`meal-${today}-1`);
+    expect(el(`#day-tab-${today}`)!.textContent).toContain('2 meals');
     // The new one starts with its own recipe's servings
-    expect(plan.dishes(today, 'dinner')[1].servings).toBe(2);
+    expect(plan.dishes(today)[1].servings).toBe(2);
   });
 
-  it('opens, changes and removes each recipe on its own', async () => {
-    await addCurryThenRice();
-    await pick('Rice');
+  it('says so when every recipe is planned that day', async () => {
+    for (const r of TestBed.inject(RecipeStore).recipes()) plan.addDish(today, r.id, 2);
+    await settle();
+    await openPicker();
+    expect(el('.picker-list')!.textContent).toContain('All your recipes are planned');
+  });
 
-    el(`#slot-meal-${today}-dinner-1`)!.click();
+  it('opens, changes and removes each meal on its own', async () => {
+    await addCurryThenRice();
+
+    el(`#meal-${today}-1`)!.click();
     await settle();
     expect(el('#meal-sheet-title')!.textContent).toBe('Rice');
     el('[aria-label="More servings"]')!.click();
     await settle();
-    expect(plan.dishes(today, 'dinner').map((d) => d.servings)).toEqual([2, 3]);
+    expect(plan.dishes(today).map((d) => d.servings)).toEqual([2, 3]);
 
     await handOver(button('.meal-sheet', 'Change recipe')!);
-    expect(el('#picker-title')!.textContent).toContain('Choose dinner');
-    // Curry is the meal's other recipe, so it can't be chosen in Rice's place
+    expect(el('#picker-title')!.textContent).toContain('Change meal');
+    // Curry is planned that day too, so it can't be chosen in Rice's place
     expect(button('.picker-list', 'Curry')).toBeUndefined();
     await pick('Naan');
-    expect(plan.dishes(today, 'dinner')[1]).toMatchObject({ servings: 3 });
-    expect(document.activeElement?.id).toBe(`slot-meal-${today}-dinner-1`);
+    expect(plan.dishes(today)[1]).toMatchObject({ servings: 3 });
+    expect(document.activeElement?.id).toBe(`meal-${today}-1`);
 
     // Removing the first leaves the other, which takes focus
-    el(`#slot-meal-${today}-dinner`)!.click();
+    el(`#meal-${today}-0`)!.click();
     await settle();
     button('.meal-sheet', 'Remove')!.click();
     await settle();
-    expect(dinner()).toHaveLength(1);
-    expect(document.activeElement?.id).toBe(`slot-meal-${today}-dinner`);
+    expect(planned()).toHaveLength(1);
+    expect(document.activeElement?.id).toBe(`meal-${today}-0`);
     expect(document.activeElement?.textContent).toContain('Naan');
   });
 
-  it('removing the last of three recipes focuses the one before it', async () => {
+  it('removing the last of three meals focuses the one before it', async () => {
     const recipes = TestBed.inject(RecipeStore).recipes();
-    for (const r of recipes) plan.addDish(today, 'dinner', r.id, 2);
+    for (const r of recipes) plan.addDish(today, r.id, 2);
     await settle();
-    el(`#slot-meal-${today}-dinner-2`)!.click();
+    el(`#meal-${today}-2`)!.click();
     await settle();
     button('.meal-sheet', 'Remove')!.click();
     await settle();
-    expect(dinner()).toHaveLength(2);
-    expect(document.activeElement?.id).toBe(`slot-meal-${today}-dinner-1`);
+    expect(planned()).toHaveLength(2);
+    expect(document.activeElement?.id).toBe(`meal-${today}-1`);
   });
 
   it('writes, changes and removes a day note, focus coming back to it', async () => {

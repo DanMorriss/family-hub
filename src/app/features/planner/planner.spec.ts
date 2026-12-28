@@ -61,12 +61,12 @@ describe('Planner', () => {
     await settle();
   }
 
-  /** Plans the first recipe for today's breakfast through the picker, as a person would. */
-  async function planBreakfast(): Promise<string> {
-    el(`#slot-add-${plan.today}-breakfast`)!.click();
+  /** Plans the first recipe for today through the picker, as a person would. */
+  async function planPorridge(): Promise<string> {
+    el(`#add-meal-${plan.today}`)!.click();
     await settle();
     await handOver(button('.picker-list', 'Porridge'));
-    return `slot-meal-${plan.today}-breakfast`;
+    return `meal-${plan.today}-0`;
   }
 
   describe('on a phone', () => {
@@ -106,7 +106,7 @@ describe('Planner', () => {
     });
 
     it('says which days have meals', async () => {
-      await planBreakfast();
+      await planPorridge();
       expect(el(`#${tab(plan.today)}`)!.textContent).toContain('1 meal');
       const other = plan.days().find((d) => d !== plan.today)!;
       expect(el(`#${tab(other)}`)!.textContent).toContain('nothing planned');
@@ -174,7 +174,7 @@ describe('Planner', () => {
     });
 
     it('moves focus to the new day when a swipe leaves the focused one behind', async () => {
-      await planBreakfast();
+      await planPorridge();
       const days = plan.days();
       const from = days.indexOf(plan.today);
       const to = from > 0 ? from - 1 : from + 1;
@@ -196,7 +196,7 @@ describe('Planner', () => {
       // Still moving: caught before another frame
       finger('pointerdown');
       finger('pointerup');
-      el(`#slot-add-${plan.days()[1]}-breakfast`)!.click();
+      el(`#add-meal-${plan.days()[1]}`)!.click();
       await settle();
       expect(el('dialog.recipe-picker')!.hasAttribute('open')).toBe(false);
     });
@@ -241,7 +241,7 @@ describe('Planner', () => {
     const dialog = () => el('dialog.meal-sheet') as HTMLDialogElement;
 
     it('opens from a planned meal and changes its servings', async () => {
-      const meal = await planBreakfast();
+      const meal = await planPorridge();
       expect(document.activeElement?.id).toBe(meal);
 
       el(`#${meal}`)!.click();
@@ -251,14 +251,14 @@ describe('Planner', () => {
 
       el('[aria-label="More servings"]')!.click();
       await settle();
-      expect(plan.dishes(plan.today, 'breakfast')[0]?.servings).toBe(3);
+      expect(plan.dishes(plan.today)[0]?.servings).toBe(3);
       expect((el('#meal-servings') as HTMLInputElement).value).toBe('3');
 
       const field = el('#meal-servings') as HTMLInputElement;
       field.value = '0';
       field.dispatchEvent(new Event('change'));
       await settle();
-      expect(plan.dishes(plan.today, 'breakfast')[0]?.servings).toBe(3);
+      expect(plan.dishes(plan.today)[0]?.servings).toBe(3);
       expect(field.value).toBe('3');
 
       await handOver(el('.meal-sheet-done')!);
@@ -267,8 +267,8 @@ describe('Planner', () => {
     });
 
     it('changes the recipe through the picker, keeping the servings and the focus', async () => {
-      const meal = await planBreakfast();
-      plan.setServings(plan.dishes(plan.today, 'breakfast')[0]!.id, 5);
+      const meal = await planPorridge();
+      plan.setServings(plan.dishes(plan.today)[0]!.id, 5);
       el(`#${meal}`)!.click();
       await settle();
 
@@ -278,22 +278,22 @@ describe('Planner', () => {
       expect((el('dialog.recipe-picker') as HTMLDialogElement).open).toBe(true);
 
       await handOver(button('.picker-list', 'Pancakes'));
-      const planned = plan.dishes(plan.today, 'breakfast')[0];
+      const planned = plan.dishes(plan.today)[0];
       expect(TestBed.inject(RecipeStore).byId(planned!.recipeId)?.name).toBe('Pancakes');
       expect(planned?.servings).toBe(5);
       expect(document.activeElement?.id).toBe(meal);
     });
 
-    it('removes the meal and moves focus to the Add button that replaces it', async () => {
-      const meal = await planBreakfast();
+    it('removes the meal and moves focus to the Add button when it was the only one', async () => {
+      const meal = await planPorridge();
       el(`#${meal}`)!.click();
       await settle();
 
       await handOver(button('.meal-sheet', 'Remove'));
 
-      expect(plan.dishes(plan.today, 'breakfast')[0]).toBeUndefined();
+      expect(plan.dishes(plan.today)[0]).toBeUndefined();
       expect(dialog().open).toBe(false);
-      expect(document.activeElement?.id).toBe(`slot-add-${plan.today}-breakfast`);
+      expect(document.activeElement?.id).toBe(`add-meal-${plan.today}`);
     });
   });
 

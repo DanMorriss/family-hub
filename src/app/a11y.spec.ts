@@ -98,8 +98,8 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       });
       const plan = TestBed.inject(MealPlanStore);
       // One on the shopping list, one still to add
-      plan.setOnList([plan.addDish(plan.days()[0], 'dinner', recipe.id, 4)], true);
-      plan.addDish(plan.days()[2], 'lunch', recipe.id, 2);
+      plan.setOnList([plan.addDish(plan.days()[0], recipe.id, 4)], true);
+      plan.addDish(plan.days()[2], recipe.id, 2);
       return recipe.id;
     }
 
@@ -122,7 +122,7 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       await expectNoViolations(page());
     });
 
-    it('planner, with two recipes in a meal, a day note, and the note sheet open', async () => {
+    it('planner, with two meals in a day, a day note, and the note sheet open', async () => {
       const id = seedWeek();
       const plan = TestBed.inject(MealPlanStore);
       const rice = TestBed.inject(RecipeStore).add({
@@ -131,8 +131,8 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
         steps: [],
         ingredients: [],
       });
-      plan.addDish(plan.days()[0], 'dinner', rice.id, 4);
-      expect(plan.dishes(plan.days()[0], 'dinner').map((d) => d.recipeId)).toEqual([id, rice.id]);
+      plan.addDish(plan.days()[0], rice.id, 4);
+      expect(plan.dishes(plan.days()[0]).map((d) => d.recipeId)).toEqual([id, rice.id]);
       TestBed.inject(DayNotes).set(plan.days()[0], 'Eating out on Tuesday, so use up the leeks');
       await visit('/planner');
       await expectNoViolations(page());
@@ -157,12 +157,12 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
         await browser.viewport(375, 812);
         const id = seedWeek();
         const plan = TestBed.inject(MealPlanStore);
-        plan.addDish(plan.today, 'breakfast', id, 2);
+        plan.addDish(plan.today, id, 2);
         await visit('/planner');
         expect(page().querySelector('[role=tablist]')).not.toBeNull();
         await expectNoViolations(page());
 
-        page().querySelector<HTMLButtonElement>(`#slot-meal-${plan.today}-breakfast`)!.click();
+        page().querySelector<HTMLButtonElement>(`#meal-${plan.today}-0`)!.click();
         await fixture.whenStable();
         expect(page().querySelector<HTMLDialogElement>('dialog.meal-sheet')!.open).toBe(true);
         await expectNoViolations(page());
@@ -172,7 +172,7 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
         await browser.viewport(1280, 800);
         seedWeek();
         await visit('/planner');
-        page().querySelector<HTMLButtonElement>('.slot-meal')!.click();
+        page().querySelector<HTMLButtonElement>('.meal')!.click();
         await fixture.whenStable();
         const dialog = page().querySelector<HTMLDialogElement>('dialog.meal-sheet')!;
         expect(dialog.open).toBe(true);
@@ -263,7 +263,7 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
         ],
       });
       const plan = TestBed.inject(MealPlanStore);
-      plan.setOnList([plan.addDish(plan.days()[0], 'breakfast', recipe.id, 2)], true);
+      plan.setOnList([plan.addDish(plan.days()[0], recipe.id, 2)], true);
       await visit('/shopping-list');
       expect(page().querySelector('.item-needed')?.textContent).toContain('1.5 needed');
       await expectNoViolations(page());
@@ -306,9 +306,9 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       });
       const plan = TestBed.inject(MealPlanStore);
       const day = plan.days()[1];
-      plan.addDish(day, 'lunch', toast.id, 2);
+      plan.addDish(day, toast.id, 2);
       await visit('/planner');
-      page().querySelector<HTMLButtonElement>(`#slot-meal-${day}-lunch`)!.click();
+      page().querySelector<HTMLButtonElement>(`#meal-${day}-0`)!.click();
       await fixture.whenStable();
       [...page().querySelectorAll<HTMLButtonElement>('dialog.meal-sheet button')]
         .find((b) => b.textContent?.includes('Add ingredients'))!

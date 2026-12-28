@@ -79,37 +79,38 @@
           }
         </button>
 
-        @for (meal of mealTypes; track meal) {
-          @let dishes = plan.dishes(day, meal);
-          <div class="slot" [class.filled]="dishes.length" [class.several]="dishes.length > 1">
-            <h3 class="slot-label">{{ mealLabels[meal] }}</h3>
+        @let dishes = plan.dishes(day);
+        @if (dishes.length) {
+          <ul class="plain-list meals">
             @for (dish of dishes; track dish.id; let i = $index) {
-              <button
-                type="button"
-                class="slot-meal"
-                [id]="'slot-meal-' + day + '-' + meal + (i ? '-' + i : '')"
-                aria-haspopup="dialog"
-                (click)="mealTarget.set({ date: day, meal, dishId: dish.id })"
-              >
-                {{ recipes.byId(dish.recipeId)?.name ?? 'Deleted recipe'
-                }}<span class="visually-hidden"
-                  >, {{ day | date: 'EEEE' }} {{ meal }}, serves {{ dish.servings }}</span
+              <li>
+                <button
+                  type="button"
+                  class="meal"
+                  [id]="'meal-' + day + '-' + i"
+                  aria-haspopup="dialog"
+                  (click)="mealTarget.set({ date: day, dishId: dish.id })"
                 >
-              </button>
-            } @empty {
-              <button
-                type="button"
-                class="add-meal"
-                [id]="'slot-add-' + day + '-' + meal"
-                (click)="openPicker(day, meal)"
-              >
-                <span aria-hidden="true">+</span> Add<span class="visually-hidden">
-                  {{ meal }} for {{ day | date: 'EEEE' }}</span
-                >
-              </button>
+                  <span class="meal-name">{{
+                    recipes.byId(dish.recipeId)?.name ?? 'Deleted recipe'
+                  }}</span><span class="visually-hidden"
+                    >, {{ day | date: 'EEEE' }}, serves {{ dish.servings }}</span
+                  >
+                </button>
+              </li>
             }
-          </div>
+          </ul>
         }
+        <button
+          type="button"
+          class="add-meal"
+          [id]="'add-meal-' + day"
+          (click)="pickerTarget.set({ date: day })"
+        >
+          <span aria-hidden="true">+</span> Add meal<span class="visually-hidden">
+            for {{ day | date: 'EEEE' }}</span
+          >
+        </button>
       </section>
     }
   </div>
@@ -118,7 +119,6 @@
 <app-meal-sheet
   [target]="mealTarget()"
   (change)="changeMeal()"
-  (addAnother)="addAnother()"
   (chooseIngredients)="chooseIngredients()"
   (remove)="removeMeal()"
   (closed)="onMealSheetClosed()"

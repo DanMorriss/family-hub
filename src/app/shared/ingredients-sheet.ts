@@ -12,7 +12,7 @@ import {
 import { FormField, form } from '@angular/forms/signals';
 import { formatQuantity, normalizeName } from '../core/ingredient-utils';
 import { MealPlanStore } from '../core/meal-plan-store';
-import { MEAL_LABELS, ShoppingItem, Unit, onShoppingList } from '../core/models';
+import { ShoppingItem, Unit, onShoppingList } from '../core/models';
 import { RecipeStore } from '../core/recipe-store';
 import { ShoppingListService } from '../core/shopping-list.service';
 import { QuantityPipe } from './quantity.pipe';
@@ -74,7 +74,7 @@ export interface ChosenIngredients {
           <h2 id="ingredients-title">{{ s.name }}</h2>
           <p id="ingredients-hint" class="muted">
             @if (s.dish; as d) {
-              {{ d.date | date: 'EEEE' }} {{ s.meal }}, for {{ s.servings }}.
+              {{ d.date | date: 'EEEE' }}, for {{ s.servings }}.
             } @else {
               For {{ s.servings }}, as the recipe is written.
             }
@@ -210,7 +210,6 @@ export class IngredientsSheet {
       recipe,
       servings: dish?.servings ?? recipe.servings,
       dish,
-      meal: dish && MEAL_LABELS[dish.meal].toLowerCase(),
     };
   });
 

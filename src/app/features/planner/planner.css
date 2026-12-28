@@ -75,47 +75,29 @@
   padding: 0.05rem 0.5rem;
 }
 
-.slot {
-  border-radius: var(--radius-control);
-  background: var(--bg);
-  padding: 0.5rem;
-  min-height: 4.5rem;
+.meals {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.5rem;
 }
 
-.slot.filled {
-  background: var(--primary-soft);
-}
-
-.slot-label {
-  margin: 0;
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-}
-
-/* The whole of a planned slot opens its sheet */
-.slot.filled {
-  position: relative;
-}
-
-.slot-meal {
-  flex: 1;
-  padding: 0;
+.meal {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.6rem;
   border: none;
-  background: none;
+  border-radius: var(--radius-control);
+  background: var(--primary-soft);
   font: inherit;
   font-weight: 600;
   color: var(--text);
   text-align: left;
   cursor: pointer;
-  touch-action: manipulation;
+}
+
+/* Two lines at most; the sheet has the full name */
+.meal-name {
   overflow-wrap: anywhere;
-  /* Two lines at most; the sheet has the full name */
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -123,92 +105,34 @@
   overflow: hidden;
 }
 
-.slot-meal::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-
-.slot-meal:focus-visible {
-  outline: none;
-}
-
-.slot:has(.slot-meal:focus-visible) {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
-
-.slot:has(.slot-meal:active) {
+.meal:active {
   background: color-mix(in srgb, var(--primary-soft), var(--primary) 12%);
 }
 
 @media (hover: hover) {
-  .slot:has(.slot-meal:hover) {
+  .meal:hover {
     background: color-mix(in srgb, var(--primary-soft), var(--primary) 8%);
   }
 }
 
 .add-meal {
-  flex: 1;
+  min-height: 2.75rem;
   border: none;
-  background: transparent;
-  border-radius: 6px;
+  background: var(--bg);
+  border-radius: var(--radius-control);
   font: inherit;
   color: var(--primary);
   font-weight: 500;
   cursor: pointer;
-  min-height: 2.5rem;
 }
 
 .add-meal:active {
-  background: var(--surface);
+  background: var(--primary-soft);
 }
 
 @media (hover: hover) {
   .add-meal:hover {
-    background: var(--surface);
-  }
-}
-
-/* Several recipes in one meal (a curry and its rice): each opens its own sheet, so the slot
-   isn't one big button; they're stacked with a line between */
-.slot.several .slot-meal {
-  position: relative;
-  flex: none;
-  padding: 0.3rem 0.25rem;
-  margin-inline: -0.25rem;
-  border-radius: 4px;
-}
-
-.slot.several .slot-meal + .slot-meal {
-  border-top: 1px solid color-mix(in srgb, var(--primary) 25%, transparent);
-}
-
-.slot.several:has(.slot-meal:focus-visible) {
-  outline: none;
-}
-
-.slot.several .slot-meal:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 1px;
-}
-
-.slot.several:has(.slot-meal:active) {
-  background: var(--primary-soft);
-}
-
-.slot.several .slot-meal:active {
-  background: color-mix(in srgb, var(--primary-soft), var(--primary) 12%);
-}
-
-@media (hover: hover) {
-  .slot.several:has(.slot-meal:hover) {
     background: var(--primary-soft);
-  }
-
-  .slot.several .slot-meal:hover {
-    background: color-mix(in srgb, var(--primary-soft), var(--primary) 8%);
   }
 }
 

@@ -62,7 +62,7 @@ describe('data saved before sync', () => {
     );
 
     expect(TestBed.inject(RecipeStore).byId('r1')?.name).toBe('Soup');
-    expect(TestBed.inject(MealPlanStore).dishes('2026-12-07', 'lunch')[0]?.recipeId).toBe('r1');
+    expect(TestBed.inject(MealPlanStore).dishes('2026-12-07')[0]?.recipeId).toBe('r1');
     TestBed.inject(ShoppingListService);
     const pending = TestBed.inject(LocalRecords)
       .all()
