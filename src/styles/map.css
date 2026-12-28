@@ -1,0 +1,103 @@
+/* Maps. Leaflet makes these elements itself, so a component's own styles don't reach them. */
+
+.map {
+  /* Keeps Leaflet's layers below the header, tab bar and sheets */
+  isolation: isolate;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--border);
+  font: inherit;
+}
+
+.map .leaflet-control-attribution {
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.75rem;
+}
+
+.map .leaflet-control-attribution a {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.map .leaflet-bar a {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.map .leaflet-bar a.leaflet-disabled {
+  color: var(--muted);
+}
+
+/* The whole of it can be tapped; the label sits at the bottom, pointing at the place */
+.map-pin {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding-bottom: 0.4rem;
+}
+
+.pin-label {
+  position: relative;
+  padding: 0.15rem 0.5rem;
+  border: 2px solid var(--surface);
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px var(--scrim);
+}
+
+.pin-label::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  translate: -50% 0;
+  border: 0.4rem solid transparent;
+  border-bottom-width: 0;
+  border-top-color: var(--primary);
+}
+
+.map-pin.want .pin-label {
+  border-color: var(--primary);
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* Above any it overlaps; Leaflet orders them inline */
+.map-pin.chosen {
+  z-index: 100000 !important;
+}
+
+.map-pin.chosen .pin-label {
+  outline: 3px solid var(--focus);
+}
+
+/* Where someone is looking near */
+.map-here {
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  background: var(--focus);
+  box-shadow: 0 1px 4px var(--scrim);
+}
+
+/* The map's pictures are only made light, so take the glare off them */
+@media screen and (prefers-color-scheme: dark) {
+  .map .leaflet-tile-pane {
+    filter: brightness(0.75);
+  }
+}
+
+/* Focus goes to the chosen place's link: bring the rest of its card into view with it */
+.places-map ~ .chosen .card-title a {
+  scroll-margin-bottom: 14rem;
+}

@@ -63,7 +63,7 @@ export interface Point {
   lon: number;
 }
 
-/** Where a place is, as the place search found it. */
+/** Where a place is, as the place search found it or where someone put its pin. */
 export interface PlaceLocation extends Point {
   address: string;
 }

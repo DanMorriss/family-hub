@@ -18,7 +18,7 @@ import { AccountService } from './sync/account.service';
 import { SHARING_AVAILABLE } from './sync/backend';
 import { ServerFunctions } from './shared/server-functions';
 import { testBill, testEmail } from './testing/bills';
-import { nominatimPlace, testPlace, testVisit } from './testing/days-out';
+import { at, nominatimPlace, provideTestTiles, testPlace, testVisit } from './testing/days-out';
 import { FakeBackend, provideFakeBackend } from './testing/fake-backend';
 
 /**
@@ -72,7 +72,7 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
 
     beforeEach(() => {
       TestBed.configureTestingModule({
-        providers: [provideRouter(routes, withComponentInputBinding())],
+        providers: [provideRouter(routes, withComponentInputBinding()), provideTestTiles()],
       });
       fixture = TestBed.createComponent(App);
       router = TestBed.inject(Router);
@@ -404,6 +404,27 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       seedDaysOut();
       await visit('/days-out');
       expect(page().querySelectorAll('.card').length).toBe(2);
+      await expectNoViolations(page());
+    });
+
+    it('days out on the map, with one chosen, and putting a pin on it', async () => {
+      const store = TestBed.inject(DaysOutStore);
+      const zoo = store.add(testPlace({ name: 'Zoo', location: at(53.5, -1) }));
+      store.addVisit(zoo.id, testVisit());
+      store.add(testPlace({ name: 'Woods', location: at(54, -1.9) }));
+      await visit('/days-out');
+      page().querySelectorAll<HTMLButtonElement>('.view-switch button')[1].click();
+      await vi.waitFor(() => expect(page().querySelectorAll('.map-pin').length).toBe(2));
+      page().querySelector<HTMLElement>('.map-pin')!.click();
+      await vi.waitFor(() => expect(page().querySelector('.chosen .card')).not.toBeNull());
+      await expectNoViolations(page());
+
+      page().querySelector<HTMLButtonElement>('.page-header .primary')!.click();
+      await fixture.whenStable();
+      page().querySelector<HTMLButtonElement>('#place-pin')!.click();
+      await vi.waitFor(() =>
+        expect(page().querySelector('app-pin-picker .button.primary')).not.toBeNull(),
+      );
       await expectNoViolations(page());
     });
 

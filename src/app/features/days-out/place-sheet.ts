@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormField, form, submit } from '@angular/forms/signals';
+import { milesBetween } from '../../core/days-out';
 import {
   FACILITIES,
   FACILITY_LABELS,
@@ -16,13 +17,19 @@ import {
   PLACE_TYPE_LABELS,
   Place,
   PlaceLocation,
+  Point,
 } from '../../core/days-out-models';
 import { DaysOutStore } from '../../core/days-out-store';
 import { FoundPlace } from '../../core/found-place';
 import { focusAfterRender } from '../../shared/focus-heading';
 import { Sheet } from '../../shared/sheet';
+import { DaysOutView } from './days-out-view';
 import { PlaceForm, placeForm, placeSchema, toPlace } from './days-out-drafts';
+import { PinPicker } from './pin-picker';
 import { PlaceSearch } from './place-search';
+
+/** How the address of somewhere without one starts. */
+const PINNED = 'Pin at ';
 
 /** A place to change, a new one, or nothing. */
 export type PlaceSheetTarget = Place | 'new' | null;
@@ -32,7 +39,7 @@ const placeOf = (target: PlaceSheetTarget) => (target === 'new' ? null : target)
 /** Adds somewhere for a day out, or changes one. Finding it fills in its name and location. */
 @Component({
   selector: 'app-place-sheet',
-  imports: [FormField, PlaceSearch, Sheet],
+  imports: [FormField, PinPicker, PlaceSearch, Sheet],
   templateUrl: './place-sheet.html',
   styleUrl: './place-sheet.css',
 })
@@ -42,6 +49,7 @@ export class PlaceSheet {
   readonly added = output<Place>();
 
   private readonly store = inject(DaysOutStore);
+  private readonly view = inject(DaysOutView);
   private readonly sheet = viewChild.required(Sheet);
   private readonly formEl = viewChild.required<ElementRef<HTMLElement>>('formEl');
   private readonly focusFirst = focusAfterRender();
@@ -85,6 +93,34 @@ export class PlaceSheet {
       area: !m.area.trim() || m.area === last?.area ? place.area : m.area,
     }));
     this.focus('#place-location-remove');
+  }
+
+  /** Choosing a spot on the map, in place of the rest of the form. */
+  protected readonly pinning = linkedSignal<PlaceSheetTarget, boolean>({
+    source: this.target,
+    computation: (target, previous) => (target ? false : (previous?.value ?? false)),
+  });
+  /** Where the map opens: at the place, or where they're looking, or around the others. */
+  protected readonly pinStart = computed<readonly Point[]>(() => {
+    const known = this.location() ?? this.view.near();
+    if (known) return [known];
+    return this.store.summaries().flatMap((s) => s.place.location ?? []);
+  });
+
+  /** A found address still holds if its pin is only nudged, as to the car park. */
+  protected pinned({ lat, lon }: Point): void {
+    const before = this.location();
+    const nudged =
+      before && !before.address.startsWith(PINNED) && milesBetween(before, { lat, lon }) < 0.25;
+    const address = nudged ? before.address : `${PINNED}${lat}, ${lon}`;
+    this.location.set({ lat, lon, address });
+    this.pinning.set(false);
+    this.focus('#place-pin');
+  }
+
+  protected stopPinning(): void {
+    this.pinning.set(false);
+    this.focus('#place-pin');
   }
 
   protected removeLocation(): void {

@@ -1,4 +1,14 @@
-import { PlaceDraft, VisitDraft } from '../core/days-out-models';
+import { PlaceDraft, PlaceLocation, VisitDraft } from '../core/days-out-models';
+import { MAP_TILES } from '../features/days-out/map-canvas';
+
+/** One grey dot for every square of a map, so tests never ask the real server for pictures. */
+export const provideTestTiles = () => ({
+  provide: MAP_TILES,
+  useValue: 'data:image/gif;base64,R0lGODlhAQABAIAAAMzMzAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==',
+});
+
+/** A location for tests. */
+export const at = (lat: number, lon: number): PlaceLocation => ({ lat, lon, address: 'Somewhere' });
 
 /** Somewhere for tests, with nothing noted but its name, unless told otherwise. */
 export const testPlace = (changes: Partial<PlaceDraft> = {}): PlaceDraft => ({
