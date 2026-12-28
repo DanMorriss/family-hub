@@ -320,6 +320,19 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       await expectNoViolations(page());
     });
 
+    it('shopping list, with suggestions for an item being typed', async () => {
+      seedWeek();
+      await visit('/shopping-list');
+      const box = page().querySelector<HTMLInputElement>('#extra-name')!;
+      box.focus();
+      box.value = 'o';
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      box.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+      await fixture.whenStable();
+      expect(page().querySelectorAll('[role=option]').length).toBeGreaterThan(0);
+      await expectNoViolations(page());
+    });
+
     it('shopping list, choosing the aisle for an item', async () => {
       seedWeek();
       await visit('/shopping-list');

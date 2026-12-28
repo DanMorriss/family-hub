@@ -7,10 +7,9 @@ import {
   signal,
   viewChildren,
 } from '@angular/core';
-import { FormField, form, required, submit } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
 import { formatBuyAmount } from '../../core/buy-amount';
-import { AISLES, AISLE_LABELS, Aisle, ShoppingItem } from '../../core/models';
+import { AISLE_LABELS, Aisle, ShoppingItem } from '../../core/models';
 import { RemovedItems, ShoppingListService } from '../../core/shopping-list.service';
 import { StorageService } from '../../core/storage.service';
 import { Flip } from '../../shared/flip';
@@ -18,6 +17,7 @@ import { focusPageHeading } from '../../shared/focus-heading';
 import { QuantityPipe } from '../../shared/quantity.pipe';
 import { UndoService, focusUndo } from '../../shared/undo';
 import { keepScreenOn } from '../../shared/wake-lock';
+import { AddItem } from './add-item';
 import { AddedRecipes } from './added-recipes';
 import { AislePicker } from './aisle-picker';
 import { ItemEditor } from './item-editor';
@@ -25,15 +25,13 @@ import { liveMessage } from '../../shared/live-message';
 
 @Component({
   selector: 'app-shopping-list',
-  imports: [AddedRecipes, AislePicker, ItemEditor, FormField, RouterLink, QuantityPipe],
+  imports: [AddedRecipes, AislePicker, ItemEditor, AddItem, RouterLink, QuantityPipe],
   templateUrl: './shopping-list.html',
   styleUrl: './shopping-list.css',
 })
 export class ShoppingList {
   protected readonly list = inject(ShoppingListService);
   private readonly undo = inject(UndoService);
-  protected readonly aisles = AISLES;
-  protected readonly aisleLabels = AISLE_LABELS;
   /** Shown, and read out. */
   protected readonly status = signal('');
   /** Read out only. */
@@ -53,14 +51,6 @@ export class ShoppingList {
   private readonly screenOn = inject(StorageService).persisted('keep-screen-on', true);
   protected readonly screenStaysOn = this.screenOn.value;
   protected readonly canKeepScreenOn = keepScreenOn(this.screenStaysOn);
-
-  protected readonly extraModel = signal<{ name: string; aisle: Aisle }>({
-    name: '',
-    aisle: 'other',
-  });
-  protected readonly extra = form(this.extraModel, (p) =>
-    required(p.name, { message: 'Enter an item to add.' }),
-  );
 
   /** Ticks or unticks, gliding the row to its new place while focus stays on its checkbox. */
   protected toggle(item: ShoppingItem, checkbox: HTMLInputElement): void {
@@ -126,18 +116,6 @@ export class ShoppingList {
     this.screenOn.set(on);
   }
 
-  protected async addExtra(event: Event): Promise<void> {
-    event.preventDefault();
-    await submit(this.extra, async () => {
-      const { name, aisle } = this.extraModel();
-      this.list.addManual(name, aisle);
-      this.extraModel.set({ name: '', aisle });
-      this.extra().reset();
-      this.tell(`Added ${name.trim()}.`);
-      return undefined;
-    });
-  }
-
   protected async copy(): Promise<void> {
     const text = this.list
       .groups()
@@ -179,7 +157,7 @@ export class ShoppingList {
     });
   }
 
-  private tell(message: string): void {
+  protected tell(message: string): void {
     this.status.set(message);
     this.live.say(message);
   }

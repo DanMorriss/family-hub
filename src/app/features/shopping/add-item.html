@@ -1,0 +1,67 @@
+<h2 id="add-extra-heading">Add something else</h2>
+<p class="hint">For things that aren't in a recipe, like bin bags or milk.</p>
+<form novalidate (submit)="add($event)" class="form-row">
+  @let invalid = extra.name().invalid() && extra.name().touched();
+  @let shown = suggestions();
+  <div class="field grow item-field">
+    <label for="extra-name">Item</label>
+    <input
+      #name
+      id="extra-name"
+      autocomplete="off"
+      role="combobox"
+      aria-autocomplete="list"
+      [formField]="extra.name"
+      [attr.aria-expanded]="shown.length > 0"
+      [attr.aria-controls]="shown.length ? 'extra-suggestions' : null"
+      [attr.aria-activedescendant]="active() >= 0 ? 'extra-suggestion-' + active() : null"
+      [attr.aria-invalid]="invalid"
+      [attr.aria-describedby]="invalid ? 'extra-name-error' : null"
+      (input)="typed(name.value)"
+      (keydown)="onKey($event)"
+      (blur)="close()"
+    />
+    @if (shown.length) {
+      <ul
+        id="extra-suggestions"
+        class="plain-list suggestions"
+        role="listbox"
+        aria-label="Suggestions"
+      >
+        @for (suggestion of shown; track suggestion.name; let i = $index) {
+          <!-- Pressing one leaves focus in the box, which would close them on losing it -->
+          <li
+            role="option"
+            [id]="'extra-suggestion-' + i"
+            [class.active]="i === active()"
+            [attr.aria-selected]="i === active()"
+            (mousedown)="$event.preventDefault()"
+            (click)="choose(suggestion)"
+          >
+            <span class="suggestion-name">{{ suggestion.name }}</span><span class="visually-hidden"
+              >,&ngsp;</span
+            ><span class="suggestion-aisle"
+              >{{ aisleLabels[suggestion.aisle]
+              }}{{ suggestion.onList ? ', on the list' : '' }}</span
+            >
+          </li>
+        }
+      </ul>
+    }
+    <p class="visually-hidden" aria-live="polite">{{ count() }}</p>
+    @if (invalid) {
+      <p id="extra-name-error" class="error">{{ extra.name().errors()[0].message }}</p>
+    }
+  </div>
+  <div class="field">
+    <label for="extra-aisle">Aisle</label>
+    <select id="extra-aisle" [formField]="extra.aisle">
+      @for (aisle of aisles; track aisle) {
+        <option [value]="aisle">{{ aisleLabels[aisle] }}</option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <button type="submit" class="button primary">Add</button>
+  </div>
+</form>
