@@ -14,6 +14,11 @@
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
 }
 
+/* Wider, so there's room for the words beside a picture */
+.card-list:has(.card-picture) {
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+}
+
 .card {
   position: relative;
   background: var(--surface);
@@ -55,15 +60,29 @@
 .card-action {
   position: relative;
   z-index: 1;
-  grid-area: 1 / 2 / span 2;
 }
 
-/* The action sits at the card's right, level with the title and what's under it */
-.card:has(.card-action) {
-  display: grid;
-  grid-template-columns: 1fr auto;
+/* Any picture sits at the card's left, and any action at its right, level with the words */
+.card:has(> .card-picture, > .card-action) {
+  display: flex;
   align-items: center;
-  column-gap: 0.5rem;
+  gap: 0.75rem;
+}
+
+/* Beside a place's many lines, a picture goes level with its name */
+.card:has(> .card-picture):not(:has(> .card-action)) {
+  align-items: flex-start;
+}
+
+.card-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.card-picture {
+  flex: none;
+  width: 4rem;
+  border-radius: var(--radius-control);
 }
 
 .card:has(.card-title a:focus-visible) {
@@ -111,6 +130,11 @@
   .recipe-layout {
     grid-template-columns: 1fr 2fr;
   }
+}
+
+/* A page's picture, above its first panel */
+.page-picture {
+  margin-bottom: 1rem;
 }
 
 .recipe-layout h2 {
@@ -181,12 +205,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-}
-
-/* The photo picker is a hidden file input shown as its label */
-.tidy-actions input[type='file']:focus-visible + label {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
 }
 
 .tidy-actions label.disabled {

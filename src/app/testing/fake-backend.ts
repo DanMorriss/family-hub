@@ -17,6 +17,10 @@ export class FakeBackend extends FakeSyncServer implements Backend {
   readonly code = '123456';
   sentTo: string[] = [];
   failNextSend: string | null = null;
+  /** The household's pictures, by id. */
+  readonly pictures = new Map<string, Blob>();
+  /** As when offline, or on a server without the pictures bucket. */
+  failPictures = false;
   private listeners: ((user: SignedInUser | null) => void)[] = [];
   private watchers: (() => void)[] = [];
 
@@ -89,6 +93,33 @@ export class FakeBackend extends FakeSyncServer implements Backend {
   }
   async leaveHousehold() {
     this.household = null;
+  }
+  async uploadPicture(_householdId: string, id: string, picture: Blob) {
+    this.checkPictures();
+    this.pictures.set(id, picture);
+  }
+  async downloadPicture(_householdId: string, id: string) {
+    this.checkPictures();
+    const picture = this.pictures.get(id);
+    if (!picture) throw new BackendError('Object not found');
+    return picture;
+  }
+  async listPictures() {
+    this.checkPictures();
+    return [...this.pictures.keys()];
+  }
+  async unusedPictures(ids: readonly string[]) {
+    this.checkPictures();
+    const { records } = await this.pull(0, Infinity);
+    const live = JSON.stringify(records.filter((r) => !r.deleted_at));
+    return ids.filter((id) => !live.includes(id));
+  }
+  async removePictures(_householdId: string, ids: readonly string[]) {
+    this.checkPictures();
+    ids.forEach((id) => this.pictures.delete(id));
+  }
+  private checkPictures() {
+    if (!this.household || this.failPictures) throw new BackendError('Bucket not found');
   }
   watch(_householdId: string, onChange: () => void) {
     this.watchers.push(onChange);

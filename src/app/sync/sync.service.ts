@@ -3,6 +3,7 @@ import { BillStore } from '../core/bill-store';
 import { LocalRecords } from '../core/local-records';
 import { AccountService } from './account.service';
 import { BACKEND } from './backend';
+import { PictureSync } from './picture-sync';
 import { syncOnce } from './sync-once';
 
 export type SyncStatus = 'off' | 'syncing' | 'synced' | 'offline' | 'failed';
@@ -24,6 +25,7 @@ export class SyncService {
   private readonly account = inject(AccountService);
   private readonly local = inject(LocalRecords);
   private readonly bills = inject(BillStore);
+  private readonly pictures = inject(PictureSync);
   private readonly getBackend = inject(BACKEND);
   private readonly document = inject(DOCUMENT);
 
@@ -118,6 +120,8 @@ export class SyncService {
       this.local.setServerTime(result.serverNow);
       this.lastSyncedAt.set(Date.now());
       this.status.set('synced');
+      // In its own time: the records are in step without them
+      void this.pictures.sync();
     } catch {
       if (this.householdId !== id) return;
       this.status.set(this.document.defaultView?.navigator.onLine === false ? 'offline' : 'failed');

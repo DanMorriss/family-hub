@@ -2,35 +2,41 @@ import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ListedPlace, formatMiles, lastCost } from '../../core/days-out';
 import { GO_AGAIN_LABELS, PLACE_TYPE_LABELS, SETTING_LABELS } from '../../core/days-out-models';
+import { PictureView } from '../../shared/picture-view';
 import { Stars } from './stars';
 
 /** One place on the Days out page: a tap anywhere on it opens it. */
 @Component({
   selector: 'li[appPlaceCard]',
-  imports: [RouterLink, Stars],
+  imports: [PictureView, RouterLink, Stars],
   host: { class: 'card' },
   template: `
     @let p = item().place;
-    <h2 class="card-title">
-      <a [routerLink]="['/days-out', p.id]">{{ p.name }}</a>
-    </h2>
-    @if (where()) {
-      <p class="muted">{{ where() }}</p>
+    @if (p.picture; as picture) {
+      <app-picture class="card-picture" [picture]="picture" alt="" [square]="true" />
     }
-    <p class="verdict">
-      @if (item().rating; as rating) {
-        <app-stars [rating]="rating" />
+    <div class="card-body">
+      <h2 class="card-title">
+        <a [routerLink]="['/days-out', p.id]">{{ p.name }}</a>
+      </h2>
+      @if (where()) {
+        <p class="muted">{{ where() }}</p>
       }
-      @for (tag of tags(); track tag) {
-        <span class="tag">{{ tag }}</span>
+      <p class="verdict">
+        @if (item().rating; as rating) {
+          <app-stars [rating]="rating" />
+        }
+        @for (tag of tags(); track tag) {
+          <span class="tag">{{ tag }}</span>
+        }
+      </p>
+      @if (about()) {
+        <p class="muted">{{ about() }}</p>
       }
-    </p>
-    @if (about()) {
-      <p class="muted">{{ about() }}</p>
-    }
-    @if (comments()) {
-      <p class="comments">{{ comments() }}</p>
-    }
+      @if (comments()) {
+        <p class="comments">{{ comments() }}</p>
+      }
+    </div>
   `,
   styles: `
     .verdict {

@@ -22,7 +22,7 @@ import { RecipeForm } from './recipe-form';
         <!-- Focus starts here, rather than in the first of several ways to begin -->
         <h2 id="recipe-sheet-title" tabindex="-1" autofocus>New recipe</h2>
         @for (opening of openings(); track opening.id) {
-          <app-recipe-form (saved)="save($event)">
+          <app-recipe-form [open]="open()" (saved)="save($event)">
             <div class="sheet-actions">
               <button type="button" class="button" (click)="close()">Cancel</button>
               <button type="submit" class="button primary">Save recipe</button>

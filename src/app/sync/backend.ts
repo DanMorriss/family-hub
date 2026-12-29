@@ -58,6 +58,15 @@ export interface Backend extends SyncServer {
   /** Makes a member (by email) an adult, or not. Only an adult can. */
   setMemberAdult(email: string, adult: boolean): Promise<HouseholdRow>;
   leaveHousehold(): Promise<void>;
+  /** Fine if it's there already: a picture never changes. */
+  uploadPicture(householdId: string, id: string, picture: Blob): Promise<void>;
+  /** Fails if it isn't there, or not yet. */
+  downloadPicture(householdId: string, id: string): Promise<Blob>;
+  /** The ids of all the household's pictures. */
+  listPictures(householdId: string): Promise<string[]>;
+  /** Which of these (at most 100) none of the household's records on the server mentions. */
+  unusedPictures(ids: readonly string[]): Promise<string[]>;
+  removePictures(householdId: string, ids: readonly string[]): Promise<void>;
   /** Calls back whenever one of the household's records changes; gives a way to stop. */
   watch(householdId: string, onChange: () => void): () => void;
 }

@@ -22,6 +22,7 @@ import {
 import { DaysOutStore } from '../../core/days-out-store';
 import { FoundPlace } from '../../core/found-place';
 import { focusAfterRender } from '../../shared/focus-heading';
+import { PictureChoice, PictureField } from '../../shared/picture-field';
 import { Sheet } from '../../shared/sheet';
 import { DaysOutView } from './days-out-view';
 import { PlaceForm, placeForm, placeSchema, toPlace } from './days-out-drafts';
@@ -39,7 +40,7 @@ const placeOf = (target: PlaceSheetTarget) => (target === 'new' ? null : target)
 /** Adds somewhere for a day out, or changes one. Finding it fills in its name and location. */
 @Component({
   selector: 'app-place-sheet',
-  imports: [FormField, PinPicker, PlaceSearch, Sheet],
+  imports: [FormField, PictureField, PinPicker, PlaceSearch, Sheet],
   templateUrl: './place-sheet.html',
   styleUrl: './place-sheet.css',
 })
@@ -74,6 +75,12 @@ export class PlaceSheet {
     computation: (target, previous) =>
       target ? (placeOf(target)?.location ?? null) : (previous?.value ?? null),
   });
+  protected readonly picture = linkedSignal<PlaceSheetTarget, PictureChoice>({
+    source: this.target,
+    computation: (target, previous) =>
+      target ? (placeOf(target)?.picture ?? null) : (previous?.value ?? null),
+  });
+  private readonly pictureField = viewChild.required(PictureField);
   protected readonly f = form(this.model, placeSchema);
 
   /** What the last place found filled in, so finding another replaces it. */
@@ -131,19 +138,21 @@ export class PlaceSheet {
   protected async save(event: Event): Promise<void> {
     event.preventDefault();
     const existing = this.existing();
-    let added: Place | undefined;
-    const saved = await submit(this.f, async () => {
-      const draft = toPlace(this.model(), this.location());
+    let place: Place | undefined;
+    const valid = await submit(this.f, async () => {
+      const [written, location] = [this.model(), this.location()];
+      const picture = await this.pictureField().save();
+      // It says what's wrong, and has focus; or this has been closed
+      if (picture === undefined) return undefined;
+      const draft = toPlace(written, location, picture);
+      place = existing ?? this.store.add(draft);
       if (existing) this.store.update(existing, draft);
-      else added = this.store.add(draft);
       return undefined;
     });
-    if (!saved) {
-      this.focus('[aria-invalid="true"]');
-      return;
-    }
+    if (!valid) this.focus('[aria-invalid="true"]');
+    if (!place) return;
     this.close();
-    if (added) this.added.emit(added);
+    if (!existing) this.added.emit(place);
   }
 
   protected close(): void {

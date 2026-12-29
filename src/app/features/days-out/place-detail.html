@@ -38,42 +38,47 @@
   </div>
 
   <div class="place-layout">
-    <section class="panel" aria-labelledby="about-heading">
-      <h2 id="about-heading">About</h2>
-      @if (p.url || mapsUrl()) {
-        <p class="links">
-          @if (p.url) {
-            <a [href]="p.url" target="_blank" rel="noopener noreferrer"
-              >{{ shortUrl(p.url)
-              }}<span class="visually-hidden"> (website, opens in a new tab)</span></a
-            >
-          }
-          @if (mapsUrl(); as url) {
-            <a [href]="url" target="_blank" rel="noopener noreferrer"
-              >Open in Maps<span class="visually-hidden"> (opens in a new tab)</span></a
-            >
-          }
-        </p>
+    <div>
+      @if (p.picture; as picture) {
+        <app-picture class="page-picture" [picture]="picture" [alt]="'Picture of ' + p.name" />
       }
-      @if (facts().length) {
-        <dl>
-          @for (fact of facts(); track fact.label) {
-            <div>
-              <dt>{{ fact.label }}</dt>
-              <dd>{{ fact.value }}</dd>
-            </div>
-          }
-        </dl>
-      }
-      @if (p.notes) {
-        <p class="written">{{ p.notes }}</p>
-      }
-      @if (p.location) {
-        <app-osm-credit />
-      } @else if (!p.url && !facts().length && !p.notes) {
-        <p class="muted">Nothing noted yet. Edit it to add its website, location or notes.</p>
-      }
-    </section>
+      <section class="panel" aria-labelledby="about-heading">
+        <h2 id="about-heading">About</h2>
+        @if (p.url || mapsUrl()) {
+          <p class="links">
+            @if (p.url) {
+              <a [href]="p.url" target="_blank" rel="noopener noreferrer"
+                >{{ shortUrl(p.url)
+                }}<span class="visually-hidden"> (website, opens in a new tab)</span></a
+              >
+            }
+            @if (mapsUrl(); as url) {
+              <a [href]="url" target="_blank" rel="noopener noreferrer"
+                >Open in Maps<span class="visually-hidden"> (opens in a new tab)</span></a
+              >
+            }
+          </p>
+        }
+        @if (facts().length) {
+          <dl>
+            @for (fact of facts(); track fact.label) {
+              <div>
+                <dt>{{ fact.label }}</dt>
+                <dd>{{ fact.value }}</dd>
+              </div>
+            }
+          </dl>
+        }
+        @if (p.notes) {
+          <p class="written">{{ p.notes }}</p>
+        }
+        @if (p.location) {
+          <app-osm-credit />
+        } @else if (!p.url && !facts().length && !p.notes) {
+          <p class="muted">Nothing noted yet. Edit it to add its website, location or notes.</p>
+        }
+      </section>
+    </div>
 
     <section class="panel" aria-labelledby="visits-heading">
       <h2 id="visits-heading">Visits</h2>

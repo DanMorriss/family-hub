@@ -72,7 +72,7 @@ const MESSAGES: Record<TidyProblem, string> = {
             </button>
             <input
               id="tidy-photo"
-              class="visually-hidden"
+              class="visually-hidden file-input"
               type="file"
               accept="image/*"
               [disabled]="busy()"

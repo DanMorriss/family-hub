@@ -13,6 +13,7 @@ import {
   Visit,
   VisitDraft,
 } from '../../core/days-out-models';
+import { Picture } from '../../core/models';
 import { POUNDS_PATTERN, parsePounds, poundsForInput } from '../../core/money';
 import { WEB_ADDRESS, withScheme } from '../../core/web-address';
 
@@ -61,7 +62,11 @@ export function placeForm(place: Place | null): PlaceForm {
   };
 }
 
-export function toPlace(form: PlaceForm, location: PlaceLocation | null): PlaceDraft {
+export function toPlace(
+  form: PlaceForm,
+  location: PlaceLocation | null,
+  picture: Picture | null,
+): PlaceDraft {
   return {
     name: form.name.trim(),
     area: form.area.trim(),
@@ -72,6 +77,7 @@ export function toPlace(form: PlaceForm, location: PlaceLocation | null): PlaceD
     facilities: FACILITIES.filter((f) => form.facilities[f]),
     timeNeeded: form.timeNeeded.trim(),
     notes: form.notes.trim(),
+    picture,
   };
 }
 

@@ -3,6 +3,12 @@ import { AUTH_STORAGE_KEY, Backend, BackendError, HouseholdRow, SignedInUser } f
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './supabase-project';
 import { PullPage } from './sync-once';
 
+/** The private bucket of households' pictures, made by supabase/schema.sql. */
+const PICTURES = 'pictures';
+/** The most pictures Supabase lists or removes at once. */
+const PICTURE_PAGE = 1000;
+const picturePath = (householdId: string, id: string) => `${householdId}/${id}.jpg`;
+
 /** The real backend: Supabase's client, loaded on demand by BACKEND (backend.ts). */
 export function createSupabaseBackend(): Backend {
   const client = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -30,6 +36,8 @@ export function createSupabaseBackend(): Backend {
     if (error) fail(error);
     return data as T;
   };
+
+  const pictures = () => client.storage.from(PICTURES);
 
   return {
     async currentUser() {
@@ -70,6 +78,38 @@ export function createSupabaseBackend(): Backend {
     leaveHousehold: () => rpc<void>('leave_household'),
     pull: (after, pageSize) => rpc<PullPage>('pull_records', { after, page_size: pageSize }),
     push: (changes) => rpc<number>('push_records', { changes }),
+    async uploadPicture(householdId, id, picture) {
+      const { error } = await pictures().upload(picturePath(householdId, id), picture, {
+        contentType: 'image/jpeg',
+      });
+      // 409: sent before, by this device or another
+      if (error && error.statusCode !== '409') throw new BackendError(error.message);
+    },
+    async downloadPicture(householdId, id) {
+      const { data, error } = await pictures().download(picturePath(householdId, id));
+      if (error) throw new BackendError(error.message);
+      return data;
+    },
+    async listPictures(householdId) {
+      const ids: string[] = [];
+      for (;;) {
+        const { data, error } = await pictures().list(householdId, {
+          limit: PICTURE_PAGE,
+          offset: ids.length,
+        });
+        if (error) throw new BackendError(error.message);
+        ids.push(...data.map((file) => file.name.replace(/\.jpg$/, '')));
+        if (data.length < PICTURE_PAGE) return ids;
+      }
+    },
+    unusedPictures: (ids) => rpc<string[]>('unused_pictures', { ids }),
+    async removePictures(householdId, ids) {
+      for (let i = 0; i < ids.length; i += PICTURE_PAGE) {
+        const page = ids.slice(i, i + PICTURE_PAGE);
+        const { error } = await pictures().remove(page.map((id) => picturePath(householdId, id)));
+        if (error) throw new BackendError(error.message);
+      }
+    },
     watch(householdId, onChange) {
       const channel = client
         .channel(`records:${householdId}`)

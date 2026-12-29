@@ -13,10 +13,20 @@ import {
 } from '@angular/core';
 import { FormField, applyEach, form, min, required, schema, submit } from '@angular/forms/signals';
 import { AisleMemory } from '../../core/aisle-memory';
-import { AISLES, AISLE_LABELS, Aisle, Ingredient, Recipe, UNITS, Unit } from '../../core/models';
+import {
+  AISLES,
+  AISLE_LABELS,
+  Aisle,
+  Ingredient,
+  Picture,
+  Recipe,
+  UNITS,
+  Unit,
+} from '../../core/models';
 import { ImportedRecipe } from '../../core/recipe-schema';
 import { RecipeStore } from '../../core/recipe-store';
 import { Icon } from '../../shared/icon';
+import { PictureChoice, PictureField } from '../../shared/picture-field';
 import { IngredientPaste } from './ingredient-paste';
 import { RecipeImportPanel } from './recipe-import-panel';
 import { RecipeTidyPanel } from './recipe-tidy-panel';
@@ -79,7 +89,7 @@ function toDraft(recipe: Recipe | undefined, memory: AisleMemory): RecipeDraft {
   };
 }
 
-function toRecipe(draft: RecipeDraft): Omit<Recipe, 'id'> {
+function toRecipe(draft: RecipeDraft, picture: Picture | null): Omit<Recipe, 'id'> {
   return {
     name: draft.name.trim(),
     servings: draft.servings,
@@ -96,6 +106,7 @@ function toRecipe(draft: RecipeDraft): Omit<Recipe, 'id'> {
       .map((s) => s.trim())
       .filter(Boolean),
     ...(draft.source ? { source: draft.source } : {}),
+    ...(picture ? { picture } : {}),
   };
 }
 
@@ -106,12 +117,22 @@ function toRecipe(draft: RecipeDraft): Omit<Recipe, 'id'> {
  */
 @Component({
   selector: 'app-recipe-form',
-  imports: [Tooltip, Icon, FormField, IngredientPaste, RecipeImportPanel, RecipeTidyPanel],
+  imports: [
+    Tooltip,
+    Icon,
+    FormField,
+    IngredientPaste,
+    PictureField,
+    RecipeImportPanel,
+    RecipeTidyPanel,
+  ],
   templateUrl: './recipe-form.html',
 })
 export class RecipeForm {
   /** The one being changed; absent for a new one. */
   readonly recipe = input<Recipe>();
+  /** Whether the sheet it's in is open: closing it stops a save that's waiting for a picture. */
+  readonly open = input(true);
   /** The saved recipe's id. */
   readonly saved = output<string>();
 
@@ -130,6 +151,8 @@ export class RecipeForm {
     return untracked(() => toDraft(recipe, this.memory));
   });
   protected readonly f = form(this.model, recipeSchema);
+  protected readonly picture = linkedSignal<PictureChoice>(() => this.recipe()?.picture ?? null);
+  private readonly pictureField = viewChild.required(PictureField);
   protected readonly announcement = signal('');
 
   protected addIngredient(): void {
@@ -178,22 +201,26 @@ export class RecipeForm {
     event.preventDefault();
     let id = '';
     const ok = await submit(this.f, async () => {
+      const recipe = this.recipe();
+      const written = this.model();
+      const picture = await this.pictureField().save();
+      // It says what's wrong, and has focus; or this has been closed
+      if (picture === undefined) return undefined;
       // Remember an aisle someone changed here; not one that came with the recipe, the paste or
       // Claude. "Other" says nothing about where something is.
-      for (const i of this.model().ingredients) {
+      for (const i of written.ingredients) {
         if (i.name.trim() && i.aisle !== 'other' && i.aisle !== i.startingAisle) {
           this.memory.remember(i.name, i.aisle);
         }
       }
-      const draft = toRecipe(this.model());
-      const recipe = this.recipe();
+      const draft = toRecipe(written, picture);
       if (recipe) this.store.update({ ...draft, id: recipe.id });
       id = recipe?.id ?? this.store.add(draft).id;
       return undefined;
     });
     // Once it has finished submitting, as this closes the sheet
-    if (ok) this.saved.emit(id);
-    else this.focusAfterRender('[aria-invalid="true"]');
+    if (id) this.saved.emit(id);
+    else if (!ok) this.focusAfterRender('[aria-invalid="true"]');
   }
 
   private focusAfterRender(selector: string): void {

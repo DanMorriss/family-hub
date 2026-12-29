@@ -434,6 +434,83 @@ exception when duplicate_object then
 end;
 $$;
 
+-- Pictures --------------------------------------------------------------------------------
+
+-- Recipes' and places' pictures, in a private bucket: each household's in a folder named by its
+-- id, as <household>/<picture>.jpg. A record says which picture it has; the app sends, fetches
+-- and deletes them (src/app/sync/picture-sync.ts). It shrinks each to well under 1 MB first.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('pictures', 'pictures', false, 1048576, array['image/jpeg'])
+on conflict (id) do update
+    set public = excluded.public,
+        file_size_limit = excluded.file_size_limit,
+        allowed_mime_types = excluded.allowed_mime_types;
+
+-- Whether the signed-in account can add a picture with this name: in its own household's folder,
+-- and at most 2,000 of them, so one household can't fill the project's storage
+create or replace function public.can_add_picture(picture_name text) returns boolean
+language sql stable security definer set search_path = '' as $$
+    select coalesce(
+        picture_name ~ ('^' || public.my_household_id()::text || '/[0-9a-f-]{36}\.jpg$')
+        and (
+            select count(*) < 2000 from storage.objects
+            where bucket_id = 'pictures'
+                and name like public.my_household_id()::text || '/%'
+        ),
+        false
+    );
+$$;
+
+revoke execute on function public.can_add_picture(text) from public, anon;
+grant execute on function public.can_add_picture(text) to authenticated;
+
+-- Which of these pictures none of the household's records mentions. The app asks before deleting
+-- any, as a device can be missing some of the records.
+create or replace function public.unused_pictures(ids text[]) returns text[]
+language plpgsql stable security definer set search_path = '' as $$
+begin
+    if cardinality(ids) > 100 then
+        raise exception 'Too many pictures at once';
+    end if;
+    return (
+        select coalesce(array_agg(p.id), '{}')
+        from unnest(ids) as p(id)
+        where not exists (
+            select from public.records r
+            where r.household_id = public.my_household_id()
+                and r.deleted_at is null
+                and strpos(r.data::text, p.id) > 0
+        )
+    );
+end;
+$$;
+
+revoke execute on function public.unused_pictures(text[]) from public, anon;
+grant execute on function public.unused_pictures(text[]) to authenticated;
+
+-- Seen, added and deleted by everyone in the household, and no one else. Never changed: a new
+-- picture has a new name.
+drop policy if exists "See my household's pictures" on storage.objects;
+create policy "See my household's pictures" on storage.objects
+    for select to authenticated
+    using (
+        bucket_id = 'pictures'
+        and (storage.foldername(name))[1] = (select public.my_household_id())::text
+    );
+
+drop policy if exists "Add my household's pictures" on storage.objects;
+create policy "Add my household's pictures" on storage.objects
+    for insert to authenticated
+    with check (bucket_id = 'pictures' and public.can_add_picture(name));
+
+drop policy if exists "Delete my household's pictures" on storage.objects;
+create policy "Delete my household's pictures" on storage.objects
+    for delete to authenticated
+    using (
+        bucket_id = 'pictures'
+        and (storage.foldername(name))[1] = (select public.my_household_id())::text
+    );
+
 -- Bill emails ------------------------------------------------------------------------------
 
 -- Providers' emails reach a household at an address with its email token in it, which only its
