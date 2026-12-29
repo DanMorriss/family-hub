@@ -70,3 +70,9 @@ export const sectionAt = (sections: readonly Section[], path: string) =>
   sections.find((section) =>
     (section.pages ?? [section]).some((page) => isWithin(path, page.path)),
   );
+
+/** The pages to show as tabs along the top at a path: only on one of them, not further in. */
+export const sectionPagesAt = (sections: readonly Section[], path: string) => {
+  const pages = sectionAt(sections, path)?.pages;
+  return pages?.some((page) => page.path === path) ? pages : undefined;
+};

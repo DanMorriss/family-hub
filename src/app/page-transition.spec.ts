@@ -108,6 +108,39 @@ describe('Changing page', () => {
     expect(skip).toHaveBeenCalledOnce();
   });
 
+  it('keeps the tabs of Planner and Recipes in place only between those two', async () => {
+    // Each ends as it starts: Chromium can crash showing the planner's in an iframe, as tests are
+    const real = document.startViewTransition.bind(document);
+    const types: string[][] = [];
+    vi.spyOn(document, 'startViewTransition').mockImplementation((update) => {
+      const transition = real(update);
+      transition.ready.catch(() => undefined);
+      queueMicrotask(() => {
+        types.push([...transition.types]);
+        transition.skipTransition();
+      });
+      return transition;
+    });
+    const { id } = addSoup();
+    for (const url of [
+      '/planner',
+      '/recipes',
+      '/planner',
+      '/todos',
+      '/recipes',
+      `/recipes/${id}`,
+    ]) {
+      await visit(url);
+    }
+    expect(types.slice(-5)).toEqual([
+      ['fade', 'section-tabs'],
+      ['fade', 'section-tabs'],
+      ['fade'],
+      ['fade'],
+      ['push'],
+    ]);
+  });
+
   it('moves the page the right way, with focus on the new heading', async () => {
     const last = watch();
     const { id } = addSoup();

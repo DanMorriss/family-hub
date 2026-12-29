@@ -22,19 +22,27 @@
   view-transition-name: undo-bar;
 }
 
+/* Planner and Recipes' tabs, only when they're on both pages: otherwise they go with their page */
+:root:active-view-transition-type(section-tabs) app-section-tabs {
+  view-transition-name: section-tabs;
+}
+
 ::view-transition-group(root),
+::view-transition-group(section-tabs),
 ::view-transition-group(header),
 ::view-transition-group(tab-bar),
 ::view-transition-group(undo-bar),
 ::view-transition-new(header),
 ::view-transition-new(tab-bar),
-::view-transition-new(undo-bar) {
+::view-transition-new(undo-bar),
+::view-transition-new(section-tabs) {
   animation: none;
 }
 
 ::view-transition-old(header),
 ::view-transition-old(tab-bar),
-::view-transition-old(undo-bar) {
+::view-transition-old(undo-bar),
+::view-transition-old(section-tabs) {
   display: none;
 }
 
@@ -168,6 +176,10 @@
   view-transition-name: none !important;
 }
 
+:root:active-view-transition-type(raised)::view-transition-new(root) {
+  animation: page-fade 0.2s ease-out both;
+}
+
 /* Leaving from a sheet, as when a recipe has been added: the next page takes its place under the
    sheet, which goes down over the tab bar as it would over the page it was opened from */
 :root:active-view-transition-type(lowered) .form-sheet:is([open], .sheet-closing) {
@@ -226,6 +238,12 @@
   }
 }
 
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+}
+
 /* Less motion: every change is a plain fade */
 @media (prefers-reduced-motion: reduce) {
   /* On its own, for browsers that would drop a rule with :active-view-transition in it */
@@ -241,11 +259,5 @@
   :root:active-view-transition::view-transition-new(root) {
     animation: page-fade 0.15s ease-out both;
     z-index: auto;
-  }
-
-  @keyframes page-fade {
-    from {
-      opacity: 0;
-    }
   }
 }

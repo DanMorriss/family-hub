@@ -50,7 +50,10 @@ export class PageHistory {
   private record({ id, urlAfterRedirects: url }: NavigationEnd): void {
     const navigation = this.router.lastSuccessfulNavigation();
     if (navigation?.trigger !== 'imperative') {
-      this.index = this.entries.findIndex((entry) => entry.id === this.restored);
+      // By address too, as ids start again when the page is loaded
+      this.index = this.entries.findIndex(
+        (entry) => entry.id === this.restored && entry.url === url,
+      );
       // From before the page was loaded: start again from here
       if (this.index < 0) this.entries = [];
     } else if (!navigation.extras.replaceUrl && this.entries[this.index]?.url !== url) {

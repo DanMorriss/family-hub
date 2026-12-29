@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
+import { page as browser } from 'vitest/browser';
 import { App } from './app';
 import { routes } from './app.routes';
 import { RecipeStore } from './core/recipe-store';
@@ -83,5 +84,52 @@ describe('Main navigation', () => {
     expect(current('Main')).toEqual([]);
     const settings = page().querySelector('.settings-link')!;
     expect(settings.ariaCurrent).toBe('page');
+  });
+
+  describe('the bubble round the current tab', () => {
+    const bubble = (nav: string) =>
+      page().querySelector<HTMLElement>(`nav[aria-label="${nav}"] app-tab-bubble`)!;
+    const box = (el: Element) => {
+      const { left, top, width, height } = el.getBoundingClientRect();
+      return [left, top, width, height].map(Math.round);
+    };
+    const settle = (nav: string) =>
+      bubble(nav)
+        .getAnimations()
+        .forEach((a) => a.finish());
+
+    it('follows the page on a phone, and goes away on Settings', async () => {
+      const { innerWidth, innerHeight } = window;
+      await browser.viewport(375, 812);
+      onTestFinished(() => browser.viewport(innerWidth, innerHeight));
+
+      await visit('/planner');
+      expect(bubble('Main').getAnimations()).toEqual([]);
+      expect(box(bubble('Main'))).toEqual(box(link('Main', 'Meals')));
+      expect(box(bubble('Meals'))).toEqual(box(link('Meals', 'Planner')));
+
+      await visit('/recipes');
+      expect(bubble('Main').getAnimations()).toEqual([]);
+      expect(bubble('Meals').getAnimations()).not.toEqual([]);
+      settle('Meals');
+      expect(box(bubble('Meals'))).toEqual(box(link('Meals', 'Recipes')));
+
+      await visit('/todos');
+      expect(bubble('Main').getAnimations()).not.toEqual([]);
+      settle('Main');
+      expect(box(bubble('Main'))).toEqual(box(link('Main', 'Tasks')));
+
+      await visit('/settings');
+      settle('Main');
+      expect(getComputedStyle(bubble('Main')).opacity).toBe('0');
+    });
+
+    it('is left out of the header on wide screens', async () => {
+      const { innerWidth, innerHeight } = window;
+      await browser.viewport(1200, 800);
+      onTestFinished(() => browser.viewport(innerWidth, innerHeight));
+      await visit('/todos');
+      expect(getComputedStyle(bubble('Main')).display).toBe('none');
+    });
   });
 });
