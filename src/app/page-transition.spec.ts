@@ -5,6 +5,7 @@ import { App } from './app';
 import { appConfig } from './app.config';
 import { RecipeStore } from './core/recipe-store';
 import { pageTransition } from './page-transition';
+import { withoutTransitions } from './testing/page-change';
 
 describe('pageTransition', () => {
   it('fades between sections, whichever page of them it is', () => {
@@ -16,7 +17,7 @@ describe('pageTransition', () => {
 
   it('fades between pages as far in as each other', () => {
     expect(pageTransition('/planner', '/recipes')).toBe('fade');
-    expect(pageTransition('/recipes/new', '/recipes/42')).toBe('fade');
+    expect(pageTransition('/recipes/41', '/recipes/42')).toBe('fade');
   });
 
   it('pushes further into a section and comes back out', () => {
@@ -36,6 +37,7 @@ describe('Changing page', () => {
   let fixture: ComponentFixture<App>;
 
   beforeEach(() => {
+    onTestFinished(withoutTransitions());
     TestBed.configureTestingModule({ providers: appConfig.providers });
     fixture = TestBed.createComponent(App);
   });
@@ -81,6 +83,29 @@ describe('Changing page', () => {
       expect(motion()).toEqual(['page-fade']);
     }
     await last().finished;
+  });
+
+  it('leaves the motion to the sheet when one opens over the page, or closes', async () => {
+    const last = watch();
+    const { id } = addSoup();
+    await visit('/todos');
+    await visit('/recipes/new');
+    expect([...last().types]).toEqual(['raised']);
+    await last().finished;
+
+    await visit(`/recipes/${id}`);
+    expect([...last().types]).toEqual(['lowered']);
+    await last().ready;
+    expect(motion()).toEqual(['page-rise']);
+    await last().finished;
+
+    // On the page already: nothing but the sheet moves
+    await visit('/recipes');
+    await last().finished;
+    const skip = vi.spyOn(ViewTransition.prototype, 'skipTransition');
+    await visit('/recipes/new');
+    expect([...last().types]).toEqual([]);
+    expect(skip).toHaveBeenCalledOnce();
   });
 
   it('moves the page the right way, with focus on the new heading', async () => {

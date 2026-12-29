@@ -44,7 +44,7 @@ const MESSAGES: Record<ImportProblem, string> = {
   imports: [FormField, RouterLink],
   template: `
     <section class="panel import-panel" aria-labelledby="import-heading">
-      <h2 id="import-heading">Start from a link</h2>
+      <h3 id="import-heading">Start from a link</h3>
       @if (account.state() === 'signed-in') {
         <form #formEl class="import-form" novalidate (submit)="import($event)">
           <div class="field grow">

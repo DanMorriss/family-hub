@@ -3,16 +3,15 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
-  computed,
   inject,
   input,
   linkedSignal,
+  output,
   signal,
   untracked,
   viewChild,
 } from '@angular/core';
 import { FormField, applyEach, form, min, required, schema, submit } from '@angular/forms/signals';
-import { Router, RouterLink } from '@angular/router';
 import { AisleMemory } from '../../core/aisle-memory';
 import { AISLES, AISLE_LABELS, Aisle, Ingredient, Recipe, UNITS, Unit } from '../../core/models';
 import { ImportedRecipe } from '../../core/recipe-schema';
@@ -57,8 +56,10 @@ const recipeSchema = schema<RecipeDraft>((p) => {
   });
 });
 
-/** A new row object, never a spread of another row: see "Signal Forms" in CLAUDE.md. */
-/** In the aisle the household has put it in, if anyone has, over what the recipe says. */
+/**
+ * A new row object, never a spread of another row: see "Signal Forms" in CLAUDE.md. It's in the
+ * aisle the household has put it in, if anyone has, over what the recipe says.
+ */
 function toRow(i: Ingredient, memory: AisleMemory): IngredientDraft {
   const aisle = memory.aisleFor(i.name) ?? i.aisle;
   return { quantity: i.quantity, unit: i.unit ?? '', name: i.name, aisle, startingAisle: aisle };
@@ -97,18 +98,24 @@ function toRecipe(draft: RecipeDraft): Omit<Recipe, 'id'> {
   };
 }
 
+/**
+ * A recipe's fields, blank or filled from `recipe`, saved by the submit button given as its
+ * content (with Cancel): on the page for changing one, and in the sheet for adding one, which
+ * also offers to fill them in from a link, text or a photo.
+ */
 @Component({
   selector: 'app-recipe-form',
-  imports: [Icon, FormField, RouterLink, IngredientPaste, RecipeImportPanel, RecipeTidyPanel],
+  imports: [Icon, FormField, IngredientPaste, RecipeImportPanel, RecipeTidyPanel],
   templateUrl: './recipe-form.html',
 })
 export class RecipeForm {
-  /** Set from the route on /recipes/:id/edit; absent on /recipes/new. */
-  readonly id = input<string>();
+  /** The one being changed; absent for a new one. */
+  readonly recipe = input<Recipe>();
+  /** The saved recipe's id. */
+  readonly saved = output<string>();
 
   private readonly store = inject(RecipeStore);
   private readonly memory = inject(AisleMemory);
-  private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly formEl = viewChild.required<ElementRef<HTMLFormElement>>('formEl');
 
@@ -116,15 +123,9 @@ export class RecipeForm {
   protected readonly aisles = AISLES;
   protected readonly aisleLabels = AISLE_LABELS;
 
-  protected readonly existing = computed(() => {
-    const id = this.id();
-    return id ? this.store.byId(id) : undefined;
-  });
-  protected readonly notFound = computed(() => !!this.id() && !this.existing());
-
   /** Resets whenever a different recipe is opened, but not when an aisle is remembered. */
   protected readonly model = linkedSignal(() => {
-    const recipe = this.existing();
+    const recipe = this.recipe();
     return untracked(() => toDraft(recipe, this.memory));
   });
   protected readonly f = form(this.model, recipeSchema);
@@ -174,6 +175,7 @@ export class RecipeForm {
 
   protected async save(event: Event): Promise<void> {
     event.preventDefault();
+    let id = '';
     const ok = await submit(this.f, async () => {
       // Remember an aisle someone changed here; not one that came with the recipe, the paste or
       // Claude. "Other" says nothing about where something is.
@@ -183,14 +185,14 @@ export class RecipeForm {
         }
       }
       const draft = toRecipe(this.model());
-      const existing = this.existing();
-      const id = existing
-        ? (this.store.update({ ...draft, id: existing.id }), existing.id)
-        : this.store.add(draft).id;
-      await this.router.navigate(['/recipes', id]);
+      const recipe = this.recipe();
+      if (recipe) this.store.update({ ...draft, id: recipe.id });
+      id = recipe?.id ?? this.store.add(draft).id;
       return undefined;
     });
-    if (!ok) this.focusAfterRender('[aria-invalid="true"]');
+    // Once it has finished submitting, as this closes the sheet
+    if (ok) this.saved.emit(id);
+    else this.focusAfterRender('[aria-invalid="true"]');
   }
 
   private focusAfterRender(selector: string): void {

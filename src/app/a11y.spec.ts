@@ -215,9 +215,12 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       await expectNoViolations(page());
     });
 
-    it('new recipe form, with its errors showing', async () => {
+    it('new recipe sheet, then with its errors showing', async () => {
       await visit('/recipes/new');
-      page().querySelector<HTMLButtonElement>('.form-actions button[type=submit]')!.click();
+      const sheet = page().querySelector<HTMLDialogElement>('dialog.recipe-sheet')!;
+      expect(sheet.open).toBe(true);
+      await expectNoViolations(page());
+      sheet.querySelector<HTMLButtonElement>('.sheet-actions button[type=submit]')!.click();
       await fixture.whenStable();
       expect(page().querySelectorAll('.error').length).toBeGreaterThan(0);
       await expectNoViolations(page());

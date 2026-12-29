@@ -162,6 +162,70 @@
   }
 }
 
+/* Coming to a page with a sheet opening over it (adding a recipe): all of it fades in as one
+   picture, as anything with its own would show above the sheet */
+:root:active-view-transition-type(raised) body * {
+  view-transition-name: none !important;
+}
+
+/* Leaving from a sheet, as when a recipe has been added: the next page takes its place under the
+   sheet, which goes down over the tab bar as it would over the page it was opened from */
+:root:active-view-transition-type(lowered) .form-sheet:is([open], .sheet-closing) {
+  view-transition-name: leaving-sheet;
+  box-shadow: none;
+}
+
+/* The dimmed background, as part of the old page instead, for the new one to fade in over */
+:root:active-view-transition-type(lowered) .form-sheet::backdrop {
+  opacity: 0;
+}
+
+:root:active-view-transition-type(lowered) main:has(.form-sheet:is([open], .sheet-closing))::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+}
+
+:root:active-view-transition-type(lowered)::view-transition-new(header),
+:root:active-view-transition-type(lowered)::view-transition-new(tab-bar) {
+  animation: page-undim 0.2s ease-out;
+}
+
+@keyframes page-undim {
+  from {
+    filter: brightness(0.55);
+  }
+}
+
+::view-transition-group(leaving-sheet) {
+  animation: none;
+  z-index: 1;
+}
+
+::view-transition-old(leaving-sheet) {
+  mix-blend-mode: normal;
+  animation: 0.15s ease-out both page-fade-out;
+}
+
+@keyframes page-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 639.98px) and (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(leaving-sheet) {
+    animation: 0.3s cubic-bezier(0.32, 0.72, 0, 1) both page-lowered;
+  }
+
+  @keyframes page-lowered {
+    to {
+      transform: translateY(100vh);
+    }
+  }
+}
+
 /* Less motion: every change is a plain fade */
 @media (prefers-reduced-motion: reduce) {
   /* On its own, for browsers that would drop a rule with :active-view-transition in it */

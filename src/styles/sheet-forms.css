@@ -5,6 +5,16 @@
   .form-sheet {
     width: min(40rem, calc(100vw - 2rem));
   }
+
+  /* So a recipe's ingredient fits on one line, with its bin */
+  .form-sheet .ingredient-row .field.grow {
+    min-width: 8rem;
+  }
+}
+
+/* Focused as it opens, so it's read out, rather than to be used */
+.form-sheet h2:focus {
+  outline: none;
 }
 
 .form-sheet .picker-body {
@@ -44,6 +54,14 @@ legend .muted {
   border-radius: var(--radius);
   margin: 0 0 0.75rem;
   padding: 0.5rem 0.75rem 0.75rem;
+}
+
+/* The recipe form's panels: outlined likewise, as they'd be lost on a sheet of their own colour */
+.form-sheet .panel,
+.form-sheet .ingredients {
+  border-color: var(--border);
+  box-shadow: none;
+  padding: 0.75rem 1rem;
 }
 
 .sheet-group legend {

@@ -5,6 +5,7 @@ import { cdp, page as browser } from 'vitest/browser';
 import { App } from '../../app';
 import { appConfig } from '../../app.config';
 import { RecipeStore } from '../../core/recipe-store';
+import { withoutTransitions } from '../../testing/page-change';
 import { touch } from '../../testing/pointer';
 
 describe('Swiping a recipe closed on a phone', () => {
@@ -13,6 +14,7 @@ describe('Swiping a recipe closed on a phone', () => {
   let recipe: string;
 
   beforeEach(async () => {
+    onTestFinished(withoutTransitions());
     size = [innerWidth, innerHeight];
     await phone();
     TestBed.configureTestingModule({ providers: appConfig.providers });

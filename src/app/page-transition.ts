@@ -4,9 +4,11 @@ import { SECTIONS, sectionAt } from './sections';
 
 /**
  * How a page takes over from another; the motion of each is in styles/page-transitions.css.
- * 'swiped' is going back when a finger has moved the page off already (shared/swipe-back.ts).
+ * 'swiped' is going back when a finger has moved the page off already (shared/swipe-back.ts);
+ * 'raised' is coming to a page with a sheet opening over it (adding a recipe); 'lowered' is
+ * leaving from one, which goes down to show the next page already in place.
  */
-export type PageTransition = 'fade' | 'push' | 'back' | 'swiped';
+export type PageTransition = 'fade' | 'push' | 'back' | 'swiped' | 'raised' | 'lowered';
 
 /**
  * Going further into a section (its list to a recipe, then to cooking it) pushes the page on from
@@ -24,10 +26,7 @@ export function pageTransition(from: string, to: string): PageTransition | undef
 /** Tells the stylesheet which it is, as the browser starts a view transition for the router. */
 export function markPageTransition({ transition, from, to }: ViewTransitionInfo): void {
   const doc = inject(DOCUMENT);
-  // The old page is still there at this point
-  const type = doc.querySelector('.swiped-away')
-    ? 'swiped'
-    : pageTransition(pathOf(from), pathOf(to));
+  const type = transitionBetween(from, to, doc);
   if (!type) transition.skipTransition();
   // Browsers with view transitions but not types yet just fade
   else (transition.types as ViewTransitionTypeSet | undefined)?.add(type);
@@ -38,6 +37,20 @@ export function markPageTransition({ transition, from, to }: ViewTransitionInfo)
   const stop = () => doc.removeEventListener('pointerdown', skip);
   doc.addEventListener('pointerdown', skip);
   transition.finished.then(stop, stop);
+}
+
+function transitionBetween(
+  from: ActivatedRouteSnapshot,
+  to: ActivatedRouteSnapshot,
+  doc: Document,
+): PageTransition | undefined {
+  // The old page is still there at this point
+  if (doc.querySelector('.swiped-away')) return 'swiped';
+  const type = pageTransition(pathOf(from), pathOf(to));
+  // On the same page, the sheet's own motion is enough
+  if (type && to.queryParamMap.has('new')) return 'raised';
+  if (type && from.queryParamMap.has('new')) return 'lowered';
+  return type;
 }
 
 const depth = (path: string) => path.split('/').length;
