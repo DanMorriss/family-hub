@@ -1,4 +1,4 @@
-<app-week-nav />
+<app-week-nav (moving)="week.slide($event)" />
 
 @if (recipes.recipes().length === 0) {
   <p class="notice">
@@ -7,103 +7,107 @@
   </p>
 }
 
-@if (phone()) {
-  <app-day-tabs
-    [days]="plan.days()"
-    [today]="plan.today"
-    [planned]="plannedPerDay()"
-    [(selected)]="selectedDay"
-  />
-}
-
-<div
-  class="week-window swipe-window phones-only"
-  appPageSwipe
-  [index]="selectedIndex()"
-  [count]="plan.days().length"
-  [enabled]="phone()"
-  [pages]="plan.weekStart()"
-  (swiped)="onSwiped($event)"
->
-  <div class="week-grid">
-    @for (day of plan.days(); track day) {
-      @let hidden = phone() && day !== selectedDay();
-      <section
-        class="day"
-        [class.today]="day === plan.today"
-        [id]="'day-' + day + '-panel'"
-        [attr.role]="phone() ? 'tabpanel' : null"
-        [attr.aria-labelledby]="'day-' + day"
-        [inert]="hidden"
-      >
-        <h2 class="day-heading" [id]="'day-' + day">
-          <span>{{ day | date: 'EEEE' }}</span>&ngsp;<span class="day-date">{{
-            day | date: 'd MMM'
-          }}</span>
-          @if (day === plan.today) {
-            <span class="today-badge">Today</span>
-          }
-        </h2>
-
-        @let note = notes.note(day);
-        <button
-          type="button"
-          class="day-note"
-          [class.empty]="!note"
-          [id]="'note-' + day"
-          aria-haspopup="dialog"
-          (click)="noteDay.set(day)"
-        >
-          @if (note) {
-            {{ note
-            }}<span class="visually-hidden">, edit the note for {{ day | date: 'EEEE' }}</span>
-          } @else {
-            <span aria-hidden="true">+</span> Note<span class="visually-hidden">
-              for {{ day | date: 'EEEE' }}</span
-            >
-          }
-        </button>
-
-        @let dishes = plan.dishes(day);
-        @if (dishes.length) {
-          <ul class="plain-list meals">
-            @for (dish of dishes; track dish.id; let i = $index) {
-              <li>
-                <button
-                  type="button"
-                  class="meal"
-                  [id]="'meal-' + day + '-' + i"
-                  aria-haspopup="dialog"
-                  (click)="mealTarget.set({ date: day, dishId: dish.id })"
-                >
-                  <span class="meal-name">{{
-                    recipes.byId(dish.recipeId)?.name ?? 'Deleted recipe'
-                  }}</span><span class="visually-hidden">,&ngsp;</span
-                  ><span class="meal-serves">Serves {{ dish.servings }}</span
-                  ><span class="visually-hidden">, {{ day | date: 'EEEE' }}</span>
-                </button>
-              </li>
-            }
-          </ul>
-        }
-        <button
-          type="button"
-          class="add-meal"
-          [id]="'add-meal-' + day"
-          (click)="pickerTarget.set({ date: day })"
-        >
-          <span aria-hidden="true">+</span> Add meal<span class="visually-hidden">
-            for {{ day | date: 'EEEE' }}</span
-          >
-        </button>
-        @if (canCopy() && (phone() || day === selectedDay())) {
-          <button type="button" class="copy-week" (click)="copyLastWeek(day)">
-            <app-icon class="small-icon" name="copy" />
-            Copy last week's meals
-          </button>
-        }
-      </section>
+<div class="slide-window">
+  <div appSideSlide="page" #week="appSideSlide">
+    @if (phone()) {
+      <app-day-tabs
+        [days]="plan.days()"
+        [today]="plan.today"
+        [planned]="plannedPerDay()"
+        [(selected)]="selectedDay"
+      />
     }
+
+    <div
+      class="week-window swipe-window phones-only"
+      appPageSwipe
+      [index]="selectedIndex()"
+      [count]="plan.days().length"
+      [enabled]="phone()"
+      [pages]="plan.weekStart()"
+      (swiped)="onSwiped($event)"
+    >
+      <div class="week-grid">
+        @for (day of plan.days(); track day) {
+          @let hidden = phone() && day !== selectedDay();
+          <section
+            class="day"
+            [class.today]="day === plan.today"
+            [id]="'day-' + day + '-panel'"
+            [attr.role]="phone() ? 'tabpanel' : null"
+            [attr.aria-labelledby]="'day-' + day"
+            [inert]="hidden"
+          >
+            <h2 class="day-heading" [id]="'day-' + day">
+              <span>{{ day | date: 'EEEE' }}</span>&ngsp;<span class="day-date">{{
+                day | date: 'd MMM'
+              }}</span>
+              @if (day === plan.today) {
+                <span class="today-badge">Today</span>
+              }
+            </h2>
+
+            @let note = notes.note(day);
+            <button
+              type="button"
+              class="day-note"
+              [class.empty]="!note"
+              [id]="'note-' + day"
+              aria-haspopup="dialog"
+              (click)="noteDay.set(day)"
+            >
+              @if (note) {
+                {{ note
+                }}<span class="visually-hidden">, edit the note for {{ day | date: 'EEEE' }}</span>
+              } @else {
+                <span aria-hidden="true">+</span> Note<span class="visually-hidden">
+                  for {{ day | date: 'EEEE' }}</span
+                >
+              }
+            </button>
+
+            @let dishes = plan.dishes(day);
+            @if (dishes.length) {
+              <ul class="plain-list meals">
+                @for (dish of dishes; track dish.id; let i = $index) {
+                  <li>
+                    <button
+                      type="button"
+                      class="meal"
+                      [id]="'meal-' + day + '-' + i"
+                      aria-haspopup="dialog"
+                      (click)="mealTarget.set({ date: day, dishId: dish.id })"
+                    >
+                      <span class="meal-name">{{
+                        recipes.byId(dish.recipeId)?.name ?? 'Deleted recipe'
+                      }}</span><span class="visually-hidden">,&ngsp;</span
+                      ><span class="meal-serves">Serves {{ dish.servings }}</span
+                      ><span class="visually-hidden">, {{ day | date: 'EEEE' }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+            <button
+              type="button"
+              class="add-meal"
+              [id]="'add-meal-' + day"
+              (click)="pickerTarget.set({ date: day })"
+            >
+              <span aria-hidden="true">+</span> Add meal<span class="visually-hidden">
+                for {{ day | date: 'EEEE' }}</span
+              >
+            </button>
+            @if (canCopy() && (phone() || day === selectedDay())) {
+              <button type="button" class="copy-week" (click)="copyLastWeek(day)">
+                <app-icon class="small-icon" name="copy" />
+                Copy last week's meals
+              </button>
+            }
+          </section>
+        }
+      </div>
+    </div>
   </div>
 </div>
 

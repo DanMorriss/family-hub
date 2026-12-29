@@ -26,6 +26,22 @@
   }
 }
 
+/* Round something whose contents slide out one side as others come in (shared/side-slide.ts).
+   Clipped at the edges of the page, clear of the cards' shadows. */
+.slide-window {
+  position: relative;
+  overflow-x: clip;
+  contain: paint;
+  margin: 0 -1rem -2rem;
+  padding: 0 1rem 2rem;
+}
+
+.slide-copy {
+  position: absolute;
+  margin: 0;
+  pointer-events: none;
+}
+
 /* A page that swipes closed on a phone (shared/swipe-back.ts). It's a block of its own, so its
    first margin stays inside what moves. */
 .swipe-back {

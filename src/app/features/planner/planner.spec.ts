@@ -338,6 +338,96 @@ describe('Planner', () => {
       expect(el('.week p')!.textContent).toBe('Last week');
     });
 
+    /** The week leaving, as a copy that can't be used. */
+    const leaving = () => all('.slide-window > .slide-copy');
+    const week = () => el('.slide-window > :first-child')!;
+    const at = (target: HTMLElement) => new DOMMatrix(getComputedStyle(target).transform).m41;
+    /** Where the week showing is on its way from and to, sideways. */
+    const journey = (target: HTMLElement) =>
+      (target.getAnimations().at(-1)!.effect as KeyframeEffect)
+        .getKeyframes()
+        .map(({ transform }) => new DOMMatrix(String(transform)).m41);
+
+    /** Holds every animation where it starts, so nothing depends on how fast the machine is. */
+    function hold(): Animation[] {
+      const real = Element.prototype.animate;
+      const held: Animation[] = [];
+      vi.spyOn(Element.prototype, 'animate').mockImplementation(function (this: Element, ...args) {
+        const animation = real.apply(this, args);
+        animation.pause();
+        held.push(animation);
+        return animation;
+      });
+      onTestFinished(() => void vi.restoreAllMocks());
+      return held;
+    }
+
+    async function press(text: string): Promise<void> {
+      nav(text)!.click();
+      await settle();
+    }
+
+    it('slides the old week out one side as the new one comes in from the other', async () => {
+      const held = hold();
+      const across = week().offsetWidth + 16;
+      await press('Next week');
+      expect(leaving().length).toBe(1);
+      expect(leaving()[0].inert).toBe(true);
+      expect(leaving()[0].querySelector('[id]')).toBeNull();
+      expect(journey(week())).toEqual([across, 0]);
+      expect(journey(leaving()[0])).toEqual([0, -across]);
+      // The heading, a short way
+      expect(journey(el('.week')!)).toEqual([24, 0]);
+
+      const finish = async () => {
+        held.splice(0).forEach((animation) => animation.finish());
+        await vi.waitFor(() => expect(all('.slide-copy')).toEqual([]));
+        expect(el('.slide-window')!.style.minHeight).toBe('');
+      };
+      await finish();
+
+      // Back to this week, from a later one: the other way
+      await press('This week');
+      expect(journey(week())).toEqual([-across, 0]);
+      expect(journey(leaving()[0])).toEqual([0, across]);
+      await finish();
+    });
+
+    it('carries on from where it is when pressed again on the way', async () => {
+      const held = hold();
+      const across = week().offsetWidth + 16;
+      await press('Next week');
+      held.forEach((animation) => (animation.currentTime = 80));
+      const x = at(week());
+      expect(x).toBeGreaterThan(0);
+      expect(x).toBeLessThan(across);
+
+      await press('Next week');
+      expect(leaving().length).toBe(2);
+      expect(at(week())).toBeCloseTo(x + across, 0);
+
+      // Turned round: the week that comes back is the one that was leaving, not another of it
+      const last = at(week());
+      await press('Previous week');
+      expect(leaving().length).toBe(1);
+      expect(at(leaving()[0])).toBeCloseTo(last, 0);
+      expect(at(week())).toBeCloseTo(last - across, 0);
+    });
+
+    it('only fades the new week in when motion is reduced', async () => {
+      const real = matchMedia.bind(window);
+      vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+        query === REDUCED_MOTION ? ({ matches: true } as MediaQueryList) : real(query),
+      );
+      onTestFinished(() => void vi.restoreAllMocks());
+      nav('Next week')!.click();
+      await settle();
+      expect(all('.slide-copy')).toEqual([]);
+      const [first] = (week().getAnimations()[0].effect as KeyframeEffect).getKeyframes();
+      expect(first['opacity']).toBe('0');
+      expect(first['transform']).toBeUndefined();
+    });
+
     it('gives the year of a week in another one', async () => {
       plan.weekStart.set(addDays(plan.thisWeek, 7 * 60));
       await settle();
