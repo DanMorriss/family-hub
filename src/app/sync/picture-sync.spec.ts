@@ -56,7 +56,8 @@ describe('PictureSync', () => {
   /** The app being opened every few days. */
   async function daysPass(days: number): Promise<void> {
     for (let left = days; left > 0; left -= 6) {
-      backend.now += Math.min(left, 6) * DAY_MS;
+      // And a little, for the time the last sync itself took
+      backend.now += Math.min(left, 6) * DAY_MS + 60_000;
       await syncAll();
     }
   }
