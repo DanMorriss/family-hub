@@ -12,13 +12,13 @@
     <button
       type="button"
       class="icon-button outlined"
-      title="Categories"
+      appTooltip="Categories"
       (click)="categoriesOpen.set(true)"
     >
       <app-icon name="tag" />
       <span class="visually-hidden">Categories</span>
     </button>
-    <button type="button" class="icon-button primary" title="Add task" (click)="openNew()">
+    <button type="button" class="icon-button primary" appTooltip="Add task" (click)="openNew()">
       <app-icon name="plus" />
       <span class="visually-hidden">Add task</span>
     </button>
@@ -64,7 +64,7 @@
               >
             </button>
           </h2>
-          <button type="button" class="icon-button" title="Add" (click)="openNew(section.id)">
+          <button type="button" class="icon-button" appTooltip="Add" (click)="openNew(section.id)">
             <app-icon name="plus" />
             <span class="visually-hidden">Add a task to {{ section.name }}</span>
           </button>

@@ -10,10 +10,11 @@ import { DeletePage } from '../../shared/delete-page';
 import { PageHistory } from '../../shared/page-history';
 import { PictureView } from '../../shared/picture-view';
 import { SwipeBack } from '../../shared/swipe-back';
+import { Tooltip } from '../../shared/tooltip';
 
 @Component({
   selector: 'app-recipe-detail',
-  imports: [Icon, RouterLink, IngredientItems, IngredientsSheet, PictureView, SwipeBack],
+  imports: [Tooltip, Icon, RouterLink, IngredientItems, IngredientsSheet, PictureView, SwipeBack],
   template: `
     <div appSwipeBack (swipedBack)="goBack()">
       @if (recipe(); as r) {
@@ -41,14 +42,18 @@ import { SwipeBack } from '../../shared/swipe-back';
               <button
                 type="button"
                 class="icon-button outlined"
-                title="Add to shopping list"
+                appTooltip="Add to shopping list"
                 (click)="adding.set(r.id)"
               >
                 <app-icon name="cart" />
                 <span class="visually-hidden">Add to shopping list: {{ r.name }}</span>
               </button>
             }
-            <a class="icon-button outlined" title="Edit" [routerLink]="['/recipes', r.id, 'edit']">
+            <a
+              class="icon-button outlined"
+              appTooltip="Edit"
+              [routerLink]="['/recipes', r.id, 'edit']"
+            >
               <app-icon name="pencil" />
               <span class="visually-hidden">Edit {{ r.name }}</span>
             </a>

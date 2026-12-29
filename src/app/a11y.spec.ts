@@ -364,6 +364,8 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
     it('shopping list, with suggestions for an item being typed', async () => {
       seedWeek();
       await visit('/shopping-list');
+      page().querySelector<HTMLButtonElement>('#add-item')!.click();
+      await fixture.whenStable();
       const box = page().querySelector<HTMLInputElement>('#extra-name')!;
       box.focus();
       box.value = 'o';
@@ -372,6 +374,33 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       await fixture.whenStable();
       expect(page().querySelectorAll('[role=option]').length).toBeGreaterThan(0);
       await expectNoViolations(page());
+    });
+
+    it('shopping list, adding an item, after one was added and with one missing', async () => {
+      await visit('/shopping-list');
+      page().querySelector<HTMLButtonElement>('#add-item')!.click();
+      await fixture.whenStable();
+      const sheet = page().querySelector<HTMLDialogElement>('.add-item-sheet')!;
+      const box = sheet.querySelector<HTMLInputElement>('#extra-name')!;
+      const add = sheet.querySelector<HTMLButtonElement>('button[type=submit]')!;
+      box.value = 'Bin bags';
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      add.click();
+      await vi.waitFor(() =>
+        expect(sheet.querySelector('.added')!.textContent).toBe('Added Bin bags.'),
+      );
+      add.click();
+      await fixture.whenStable();
+      expect(sheet.querySelector('.error')).not.toBeNull();
+      await expectNoViolations(page());
+    });
+
+    it('shopping list, with a button’s tooltip showing', async () => {
+      await visit('/shopping-list');
+      const button = page().querySelector<HTMLButtonElement>('#add-item')!;
+      button.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+      await vi.waitFor(() => expect(document.querySelector('.tooltip')).not.toBeNull());
+      await expectNoViolations(document.body);
     });
 
     it('shopping list, choosing the aisle for an item', async () => {

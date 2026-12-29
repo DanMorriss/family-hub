@@ -9,7 +9,7 @@
   </div>
   @if (account.adult()) {
     <div class="actions">
-      <button type="button" class="icon-button primary" title="Add bill" (click)="openNew()">
+      <button type="button" class="icon-button primary" appTooltip="Add bill" (click)="openNew()">
         <app-icon name="plus" />
         <span class="visually-hidden">Add bill</span>
       </button>
@@ -63,7 +63,7 @@
               <button
                 type="button"
                 class="icon-button"
-                title="Add"
+                appTooltip="Add"
                 (click)="openNew(category.name)"
               >
                 <app-icon name="plus" />

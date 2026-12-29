@@ -20,11 +20,12 @@ import { PlaceCard } from './place-card';
 import { PlaceFilters } from './place-filters';
 import { PlacesMap } from './places-map';
 import { PlaceSheet, PlaceSheetTarget } from './place-sheet';
+import { Tooltip } from '../../shared/tooltip';
 
 /** Places the household has been to, with how they were, and those it wants to go to. */
 @Component({
   selector: 'app-days-out',
-  imports: [Icon, NearBar, PlaceCard, PlaceFilters, PlaceSheet, PlacesMap],
+  imports: [Tooltip, Icon, NearBar, PlaceCard, PlaceFilters, PlaceSheet, PlacesMap],
   template: `
     <div class="page-header">
       <div>
@@ -36,7 +37,7 @@ import { PlaceSheet, PlaceSheetTarget } from './place-sheet';
       <button
         type="button"
         class="icon-button primary"
-        title="Add place"
+        appTooltip="Add place"
         (click)="sheet.set('new')"
       >
         <app-icon name="plus" />

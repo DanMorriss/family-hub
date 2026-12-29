@@ -16,13 +16,14 @@ import { IngredientsSheet } from '../../shared/ingredients-sheet';
 import { PageHistory } from '../../shared/page-history';
 import { PictureView } from '../../shared/picture-view';
 import { RecipeSheet } from './recipe-sheet';
+import { Tooltip } from '../../shared/tooltip';
 
 const LIST = '/recipes';
 
 /** The recipes, with a sheet to add one, which has an address so that Back closes it. */
 @Component({
   selector: 'app-recipe-list',
-  imports: [Icon, IngredientsSheet, PictureView, RecipeSheet, RouterLink],
+  imports: [Tooltip, Icon, IngredientsSheet, PictureView, RecipeSheet, RouterLink],
   template: `
     <div class="page-header">
       <h1>Recipes</h1>
@@ -30,7 +31,7 @@ const LIST = '/recipes';
         id="add-recipe"
         class="icon-button primary"
         routerLink="/recipes/new"
-        title="Add recipe"
+        appTooltip="Add recipe"
         (click)="opener = 'add-recipe'"
       >
         <app-icon name="plus" />
@@ -71,7 +72,7 @@ const LIST = '/recipes';
               <button
                 type="button"
                 class="icon-button card-action"
-                title="Add to shopping list"
+                appTooltip="Add to shopping list"
                 (click)="adding.set(recipe.id)"
               >
                 <app-icon name="cart" />

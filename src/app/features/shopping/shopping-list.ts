@@ -13,20 +13,30 @@ import { AISLE_LABELS, Aisle, ShoppingItem } from '../../core/models';
 import { RemovedItems, ShoppingListService } from '../../core/shopping-list.service';
 import { StorageService } from '../../core/storage.service';
 import { Flip } from '../../shared/flip';
-import { focusPageHeading } from '../../shared/focus-heading';
+import { focusPageHeading, returnFocus } from '../../shared/focus-heading';
 import { Icon } from '../../shared/icon';
 import { QuantityPipe } from '../../shared/quantity.pipe';
 import { UndoService, focusUndo } from '../../shared/undo';
 import { keepScreenOn } from '../../shared/wake-lock';
-import { AddItem } from './add-item';
+import { AddItemSheet } from './add-item-sheet';
 import { AddedRecipes } from './added-recipes';
 import { AislePicker } from './aisle-picker';
 import { ItemEditor } from './item-editor';
 import { liveMessage } from '../../shared/live-message';
+import { Tooltip } from '../../shared/tooltip';
 
 @Component({
   selector: 'app-shopping-list',
-  imports: [Icon, AddedRecipes, AislePicker, ItemEditor, AddItem, RouterLink, QuantityPipe],
+  imports: [
+    Tooltip,
+    Icon,
+    AddedRecipes,
+    AislePicker,
+    ItemEditor,
+    AddItemSheet,
+    RouterLink,
+    QuantityPipe,
+  ],
   templateUrl: './shopping-list.html',
   styleUrl: './shopping-list.css',
 })
@@ -39,6 +49,8 @@ export class ShoppingList {
   private readonly live = liveMessage();
   protected readonly spoken = this.live.text;
 
+  /** Whether the sheet to add items is open. */
+  protected readonly adding = signal(false);
   /** The item whose aisle is being chosen. */
   protected readonly moving = signal<ShoppingItem | null>(null);
   /** The item being edited. */
@@ -106,6 +118,12 @@ export class ShoppingList {
       },
       { injector: this.injector },
     );
+  }
+
+  /** The button that opened it goes, if the list was empty: then focus is on the one at the top. */
+  protected doneAdding(): void {
+    this.adding.set(false);
+    afterNextRender(() => returnFocus(document, 'add-item'), { injector: this.injector });
   }
 
   protected uncheckAll(): void {

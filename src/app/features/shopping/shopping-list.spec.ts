@@ -9,6 +9,7 @@ import {
   restoreWakeLock,
   setVisibility,
 } from '../../testing/fake-wake-lock';
+import { closingSheet } from '../../testing/sheets';
 import { ShoppingList } from './shopping-list';
 
 describe('Shopping list', () => {
@@ -48,6 +49,76 @@ describe('Shopping list', () => {
       .find((l) => l.querySelector('.item-name')?.textContent === name)!
       .querySelector('input')!;
   const screenSwitch = () => page().querySelector<HTMLInputElement>('input[role="switch"]');
+
+  describe('adding an item', () => {
+    const dialog = () => page().querySelector<HTMLDialogElement>('.add-item-sheet')!;
+    const opener = () => page().querySelector<HTMLButtonElement>('#add-item')!;
+    const box = () => dialog().querySelector<HTMLInputElement>('#extra-name')!;
+    const press = async (text: string) => {
+      [...dialog().querySelectorAll('button')].find((b) => b.textContent === text)!.click();
+      await settle();
+    };
+    const type = async (text: string) => {
+      box().value = text;
+      box().dispatchEvent(new Event('input', { bubbles: true }));
+      await settle();
+    };
+
+    it('opens a sheet from the top of the page, to add one after another', async () => {
+      await render();
+      opener().focus();
+      opener().click();
+      await settle();
+      expect(dialog().open).toBe(true);
+      expect(document.activeElement).toBe(box());
+
+      for (const name of ['Dates', 'Eggs']) {
+        await type(name);
+        await press('Add');
+        expect(dialog().open).toBe(true);
+        expect(document.activeElement).toBe(box());
+      }
+      expect(rows()).toEqual(expect.arrayContaining(['Dates', 'Eggs']));
+
+      await type('Half typed');
+      await closingSheet(page(), () => void press('Done'));
+      await settle();
+      expect(dialog().open).toBe(false);
+      expect(document.activeElement).toBe(opener());
+
+      // Starts afresh
+      opener().click();
+      await settle();
+      expect(box().value).toBe('');
+      expect(document.activeElement).toBe(box());
+      expect(dialog().querySelector('.added')!.textContent).toBe('');
+    });
+
+    it('says what is missing, and stays open', async () => {
+      await render();
+      opener().click();
+      await settle();
+      await press('Add');
+      expect(dialog().open).toBe(true);
+      expect(dialog().querySelector('.error')!.textContent).toBe('Enter an item to add.');
+      expect(document.activeElement).toBe(box());
+    });
+
+    it('puts focus on the button at the top when the empty list’s own has gone', async () => {
+      await render();
+      list.remove(list.items());
+      await settle();
+      const own = [...page().querySelectorAll<HTMLButtonElement>('.empty-state button')][0];
+      own.focus();
+      own.click();
+      await settle();
+      await type('Dates');
+      await press('Add');
+      expect(page().querySelector('.empty-state')).toBeNull();
+      await closingSheet(page(), () => void press('Done'));
+      await vi.waitFor(() => expect(document.activeElement).toBe(opener()));
+    });
+  });
 
   describe('ticking', () => {
     beforeEach(async () => {
@@ -121,7 +192,7 @@ describe('Shopping list', () => {
       await settle();
       expect(rows()).toEqual(['Carrots', 'Apples', 'Bananas']);
 
-      page().querySelector<HTMLButtonElement>('.actions [title="Untick all"]')!.click();
+      page().querySelector<HTMLButtonElement>('.actions [appTooltip="Untick all"]')!.click();
       await settle();
       expect(rows()).toEqual(['Apples', 'Bananas', 'Carrots']);
     });

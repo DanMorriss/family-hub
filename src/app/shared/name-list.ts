@@ -15,6 +15,7 @@ import { NAME_MAX_LENGTH } from '../core/models';
 import { DragHandle } from './drag-handle';
 import { Reorder, ReorderEvent } from './reorder';
 import { focusUndo } from './undo';
+import { Tooltip } from './tooltip';
 
 export interface Named {
   id: string;
@@ -29,13 +30,13 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-name-list',
-  imports: [DragHandle, FormField, Reorder],
+  imports: [Tooltip, DragHandle, FormField, Reorder],
   template: `
     <ul class="name-list" appReorder (reordered)="move($event)">
       @for (item of items(); track item.id) {
         <li [attr.data-reorder-id]="item.id">
           @if (reorderable()) {
-            <button appDragHandle [label]="'Move ' + item.name"></button>
+            <button appDragHandle appTooltip="Drag to move" [label]="'Move ' + item.name"></button>
           }
           <input
             #name

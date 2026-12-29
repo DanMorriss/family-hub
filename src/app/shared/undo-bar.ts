@@ -9,10 +9,12 @@ import {
 } from '@angular/core';
 import { focusPageHeading } from './focus-heading';
 import { UndoService } from './undo';
+import { Tooltip } from './tooltip';
 
 /** Shows the latest thing that can be undone, along the bottom of the screen. */
 @Component({
   selector: 'app-undo-bar',
+  imports: [Tooltip],
   // Only the message is announced; focus moving to Undo says the rest
   host: { class: 'undo-region' },
   template: `
@@ -20,7 +22,13 @@ import { UndoService } from './undo';
       <div #bar class="undo-bar">
         <p class="undo-message" role="status">{{ offer.message }}</p>
         <button type="button" class="undo-button" (click)="undo()">Undo</button>
-        <button type="button" class="undo-close" aria-label="Dismiss" (click)="dismiss()">
+        <button
+          type="button"
+          class="undo-close"
+          aria-label="Dismiss"
+          appTooltip="Dismiss"
+          (click)="dismiss()"
+        >
           <span aria-hidden="true">×</span>
         </button>
       </div>

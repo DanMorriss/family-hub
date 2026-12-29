@@ -30,6 +30,7 @@ import { PictureChoice, PictureField } from '../../shared/picture-field';
 import { IngredientPaste } from './ingredient-paste';
 import { RecipeImportPanel } from './recipe-import-panel';
 import { RecipeTidyPanel } from './recipe-tidy-panel';
+import { Tooltip } from '../../shared/tooltip';
 
 interface IngredientDraft {
   quantity: number | null;
@@ -116,7 +117,15 @@ function toRecipe(draft: RecipeDraft, picture: Picture | null): Omit<Recipe, 'id
  */
 @Component({
   selector: 'app-recipe-form',
-  imports: [Icon, FormField, IngredientPaste, PictureField, RecipeImportPanel, RecipeTidyPanel],
+  imports: [
+    Tooltip,
+    Icon,
+    FormField,
+    IngredientPaste,
+    PictureField,
+    RecipeImportPanel,
+    RecipeTidyPanel,
+  ],
   templateUrl: './recipe-form.html',
 })
 export class RecipeForm {
