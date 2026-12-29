@@ -15,6 +15,7 @@ const ICONS = {
   forward: 'm9 6 6 6-6 6',
   move: 'M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7',
   pencil: 'M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4ZM13.5 6.5l4 4',
+  picture: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9h.01',
   plus: 'M12 5v14M5 12h14',
   tag: 'M4 4h8l8.5 8.5-8 8L4 12zM8 8h.01',
   untick: 'M4 5v5h5M4.6 10A8 8 0 1 1 4 13.5',

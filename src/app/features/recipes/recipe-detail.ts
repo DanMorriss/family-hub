@@ -8,11 +8,12 @@ import { Icon } from '../../shared/icon';
 import { IngredientsSheet } from '../../shared/ingredients-sheet';
 import { DeletePage } from '../../shared/delete-page';
 import { PageHistory } from '../../shared/page-history';
+import { PictureView } from '../../shared/picture-view';
 import { SwipeBack } from '../../shared/swipe-back';
 
 @Component({
   selector: 'app-recipe-detail',
-  imports: [Icon, RouterLink, IngredientItems, IngredientsSheet, SwipeBack],
+  imports: [Icon, RouterLink, IngredientItems, IngredientsSheet, PictureView, SwipeBack],
   template: `
     <div appSwipeBack (swipedBack)="goBack()">
       @if (recipe(); as r) {
@@ -55,10 +56,19 @@ import { SwipeBack } from '../../shared/swipe-back';
         </div>
 
         <div class="recipe-layout">
-          <section class="panel" aria-labelledby="ingredients-heading">
-            <h2 id="ingredients-heading">Ingredients</h2>
-            <ul class="ingredient-list" [appIngredientItems]="r.ingredients"></ul>
-          </section>
+          <div>
+            @if (r.picture; as picture) {
+              <app-picture
+                class="page-picture"
+                [picture]="picture"
+                [alt]="'Picture of ' + r.name"
+              />
+            }
+            <section class="panel" aria-labelledby="ingredients-heading">
+              <h2 id="ingredients-heading">Ingredients</h2>
+              <ul class="ingredient-list" [appIngredientItems]="r.ingredients"></ul>
+            </section>
+          </div>
           <section class="panel" aria-labelledby="method-heading">
             <h2 id="method-heading">Method</h2>
             @if (r.steps.length) {

@@ -34,8 +34,8 @@ describe('vercel.json security headers', () => {
     assert.deepEqual(directive('frame-ancestors'), ["'none'"]);
   });
 
-  it("let the map's pictures load, and tell their server which site is asking", () => {
-    assert.deepEqual(directive('img-src'), ["'self'", new URL(TILE_URL).origin]);
+  it("let the household's pictures (as blob:) and the map's load, and tell their server which site is asking", () => {
+    assert.deepEqual(directive('img-src'), ["'self'", 'blob:', new URL(TILE_URL).origin]);
     const referrer = config.headers[0].headers.find((h) => h.key === 'Referrer-Policy')!.value;
     assert.equal(referrer, 'strict-origin-when-cross-origin');
   });

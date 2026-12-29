@@ -22,7 +22,7 @@ import { RecipeForm } from './recipe-form';
         <h2 id="recipe-sheet-title" tabindex="-1" autofocus>New recipe</h2>
         <!-- A new form each time it opens, kept as it was while the sheet moves away -->
         @for (opening of openings(); track opening.id) {
-          <app-recipe-form (saved)="save($event)">
+          <app-recipe-form [open]="open()" (saved)="save($event)">
             <div class="sheet-actions">
               <button type="button" class="button" (click)="close()">Cancel</button>
               <button type="submit" class="button primary">Save recipe</button>

@@ -13,6 +13,12 @@
   min-width: 12rem;
 }
 
+/* A hidden file input, shown as its label, a button */
+.file-input:focus-visible + label {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
 label {
   font-weight: 600;
   font-size: 0.9rem;

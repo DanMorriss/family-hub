@@ -14,6 +14,7 @@ import { RecipeStore } from '../../core/recipe-store';
 import { Icon } from '../../shared/icon';
 import { IngredientsSheet } from '../../shared/ingredients-sheet';
 import { PageHistory } from '../../shared/page-history';
+import { PictureView } from '../../shared/picture-view';
 import { RecipeSheet } from './recipe-sheet';
 
 const LIST = '/recipes';
@@ -21,7 +22,7 @@ const LIST = '/recipes';
 /** The recipes, with a sheet to add one, which has an address so that Back closes it. */
 @Component({
   selector: 'app-recipe-list',
-  imports: [Icon, IngredientsSheet, RecipeSheet, RouterLink],
+  imports: [Icon, IngredientsSheet, PictureView, RecipeSheet, RouterLink],
   template: `
     <div class="page-header">
       <h1>Recipes</h1>
@@ -53,13 +54,19 @@ const LIST = '/recipes';
       <ul class="card-list">
         @for (recipe of filtered(); track recipe.id) {
           <li class="card">
-            <h2 class="card-title">
-              <a [routerLink]="['/recipes', recipe.id]">{{ recipe.name }}</a>
-            </h2>
-            <p class="muted">
-              Serves {{ recipe.servings }} · {{ recipe.ingredients.length }}
-              {{ recipe.ingredients.length === 1 ? 'ingredient' : 'ingredients' }}
-            </p>
+            @if (recipe.picture; as picture) {
+              <app-picture class="card-picture" [picture]="picture" alt="" [square]="true" />
+            }
+            <div class="card-body">
+              <h2 class="card-title">
+                <a [routerLink]="['/recipes', recipe.id]">{{ recipe.name }}</a>
+              </h2>
+              <p class="muted">
+                Serves {{ recipe.servings }} · {{ recipe.ingredients.length }}&nbsp;{{
+                  recipe.ingredients.length === 1 ? 'ingredient' : 'ingredients'
+                }}
+              </p>
+            </div>
             @if (recipe.ingredients.length) {
               <button
                 type="button"

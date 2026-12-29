@@ -10,6 +10,7 @@ import { DayNotes } from './core/day-notes';
 import { DaysOutStore } from './core/days-out-store';
 import { Family } from './core/family';
 import { MealPlanStore } from './core/meal-plan-store';
+import { PictureStore } from './core/picture-store';
 import { RecipeStore } from './core/recipe-store';
 import { ShoppingListService } from './core/shopping-list.service';
 import { TodoCategories } from './core/todo-categories';
@@ -20,6 +21,7 @@ import { ServerFunctions } from './shared/server-functions';
 import { testBill, testEmail } from './testing/bills';
 import { at, nominatimPlace, provideTestTiles, testPlace, testVisit } from './testing/days-out';
 import { FakeBackend, provideFakeBackend } from './testing/fake-backend';
+import { addTestPicture, choosePicture } from './testing/pictures';
 
 /**
  * Runs axe (WCAG 2.2 A/AA plus best practices) over every page and state of the app, rendered
@@ -201,6 +203,33 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       const id = seedWeek();
       await visit(`/recipes/${id}`);
       await expectNoViolations(page());
+    });
+
+    it('recipes with pictures, one not on this device yet: list, page and form', async () => {
+      const recipes = TestBed.inject(RecipeStore);
+      const blank = { servings: 2, steps: [], ingredients: [] };
+      const picture = await addTestPicture();
+      const { id } = recipes.add({ ...blank, name: 'Soup', picture });
+      const missing = { ...picture, id: crypto.randomUUID() };
+      const other = recipes.add({ ...blank, name: 'Pie', picture: missing });
+      await visit('/recipes');
+      await vi.waitFor(() => {
+        expect(page().querySelectorAll('.card-picture img').length).toBe(1);
+        expect(page().querySelectorAll('.card-picture svg').length).toBe(1);
+      });
+      await expectNoViolations(page());
+      await visit(`/recipes/${other.id}`);
+      await expectNoViolations(page());
+      await visit(`/recipes/${id}`);
+      expect(page().querySelector('.page-picture img')).not.toBeNull();
+      await expectNoViolations(page());
+
+      await visit(`/recipes/${id}/edit`);
+      await expectNoViolations(page());
+      choosePicture(page(), new File(['nope'], 'photo.heic'));
+      await vi.waitFor(() => expect(page().querySelector('#picture-error')).not.toBeNull());
+      await expectNoViolations(page());
+      await TestBed.inject(PictureStore).clear();
     });
 
     it('recipes, just after deleting one, with Undo showing', async () => {
@@ -461,6 +490,21 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       page().querySelector<HTMLFormElement>('.visit-sheet form')!.requestSubmit();
       await vi.waitFor(() => expect(page().querySelector('#visit-rating-error')).not.toBeNull());
       await expectNoViolations(page());
+    });
+
+    it('a day out with a picture: the list, its page and its sheet', async () => {
+      const picture = await addTestPicture();
+      const { id } = TestBed.inject(DaysOutStore).add(testPlace({ picture }));
+      await visit('/days-out');
+      expect(page().querySelector('.card-picture img')).not.toBeNull();
+      await expectNoViolations(page());
+      await visit(`/days-out/${id}`);
+      await expectNoViolations(page());
+      page().querySelector<HTMLButtonElement>('#edit-place')!.click();
+      await fixture.whenStable();
+      expect(page().querySelector('app-picture-field img')).not.toBeNull();
+      await expectNoViolations(page());
+      await TestBed.inject(PictureStore).clear();
     });
 
     it('a day out that has gone', async () => {

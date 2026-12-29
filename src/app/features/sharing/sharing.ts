@@ -1,10 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
 import { LocalRecords } from '../../core/local-records';
 import { AccountService } from '../../sync/account.service';
+import { PictureSync } from '../../sync/picture-sync';
 import { SyncService } from '../../sync/sync.service';
 import { HouseholdDetails } from './household-details';
 import { HouseholdSetup } from './household-setup';
 import { SignInForm } from './sign-in-form';
+
+/** How long signing out or leaving waits for pictures to be sent, before warning instead. */
+const SEND_WAIT_MS = 15_000;
 
 /** Sign in, start or join a household, and see how sync is going: a section of Settings. */
 @Component({
@@ -71,6 +75,7 @@ export class Sharing {
   protected readonly account = inject(AccountService);
   private readonly sync = inject(SyncService);
   private readonly local = inject(LocalRecords);
+  private readonly pictures = inject(PictureSync);
   protected readonly announcement = signal('');
 
   protected async leave(): Promise<void> {
@@ -97,9 +102,12 @@ export class Sharing {
   /** Sends what's waiting first, and warns if some of it couldn't be sent. */
   private async confirmAfterSync(question: string): Promise<boolean> {
     await this.sync.syncNow();
-    const warning = this.local.hasPending()
-      ? " Some changes on this device haven't synced (you may be offline), and they'll be lost."
-      : ' The household keeps its recipes, plan and shopping list.';
+    const tooLong = new Promise<false>((resolve) => setTimeout(resolve, SEND_WAIT_MS, false));
+    const picturesSent = await Promise.race([this.pictures.send(), tooLong]);
+    const warning =
+      this.local.hasPending() || !picturesSent
+        ? " Some changes on this device haven't synced (you may be offline), and they'll be lost."
+        : ' The household keeps its recipes, plan and shopping list.';
     return confirm(question + ' This removes them from this device.' + warning);
   }
 }

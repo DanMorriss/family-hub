@@ -59,6 +59,18 @@ export interface Ingredient {
   aisle: Aisle;
 }
 
+/**
+ * A recipe's or a place's picture, as its record keeps it: which one, and its size, so a page
+ * can leave room for it. The picture itself is kept apart from the records, on this device
+ * (PictureFiles) and in the household's store on the server (sync/picture-sync.ts). It never
+ * changes: another picture has another id.
+ */
+export interface Picture {
+  id: string;
+  width: number;
+  height: number;
+}
+
 export interface Recipe {
   id: string;
   name: string;
@@ -67,6 +79,7 @@ export interface Recipe {
   steps: string[];
   /** The web page it was imported from. */
   source?: string;
+  picture?: Picture | null;
 }
 
 /** One recipe planned for a day; a day can have any number. */

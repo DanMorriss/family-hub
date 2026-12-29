@@ -1,3 +1,5 @@
+import { Picture } from './models';
+
 export const PLACE_TYPES = [
   'animals',
   'museum',
@@ -84,6 +86,8 @@ export interface Place {
   /** How long to allow, e.g. "Half a day". */
   timeNeeded: string;
   notes: string;
+  /** Missing from places saved before pictures. */
+  picture?: Picture | null;
   /** ms since the epoch. */
   createdAt: number;
   updatedAt: number;

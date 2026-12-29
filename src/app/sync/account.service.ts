@@ -1,5 +1,7 @@
 import { DOCUMENT, Service, computed, effect, inject, signal, untracked } from '@angular/core';
 import { LocalRecords } from '../core/local-records';
+import { PictureFiles } from '../core/picture-files';
+import { PictureStore } from '../core/picture-store';
 import { StorageService } from '../core/storage.service';
 import {
   AUTH_STORAGE_KEY,
@@ -40,6 +42,8 @@ export class AccountService {
   private readonly document = inject(DOCUMENT);
   private readonly local = inject(LocalRecords);
   private readonly storage = inject(StorageService);
+  private readonly pictures = inject(PictureStore);
+  private readonly pictureFiles = inject(PictureFiles);
   private listening = false;
 
   readonly configured = inject(SHARING_AVAILABLE);
@@ -141,9 +145,12 @@ export class AccountService {
 
   /** Leaves, and the household's data leaves this device. Sync first (SyncService.syncNow). */
   async leaveHousehold(): Promise<void> {
-    await (await this.connect()).leaveHousehold();
+    const backend = await this.connect();
+    await this.removeLastPictures(backend);
+    await backend.leaveHousehold();
     this.household.set(null);
     this.local.clearAll();
+    await this.pictures.clear();
   }
 
   /** Signs this device out, and the household's data leaves it. Sync first. */
@@ -151,6 +158,24 @@ export class AccountService {
     await (await this.connect()).signOut();
     this.setUser(null);
     this.local.clearAll();
+    await this.pictures.clear();
+  }
+
+  /**
+   * The last one out deletes the household, but the server can't delete its pictures along with
+   * it, and no one could once it has gone. Failing at this (a server without pictures, say)
+   * doesn't stop them leaving.
+   */
+  private async removeLastPictures(backend: Backend): Promise<void> {
+    try {
+      const row = await backend.myHousehold();
+      if (row?.members.length !== 1) return;
+      // First, in case leaving fails, or this does part way: they're sent again
+      await this.pictureFiles.markUnsent((await this.pictureFiles.all()).keys());
+      await backend.removePictures(row.id, await backend.listPictures(row.id));
+    } catch (error) {
+      console.error("Could not delete the household's pictures", error);
+    }
   }
 
   /** What was on this device is merged into the household at the next sync. */

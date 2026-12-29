@@ -4,10 +4,12 @@ import { App } from '../../app';
 import { routes } from '../../app.routes';
 import { addDays, toIsoDate } from '../../core/date-utils';
 import { DaysOutStore } from '../../core/days-out-store';
+import { PictureStore } from '../../core/picture-store';
 import { ServerCallFailed, ServerFunctions } from '../../shared/server-functions';
 import { AccountService } from '../../sync/account.service';
 import { nominatimPlace, testPlace, testVisit } from '../../testing/days-out';
 import { FakeBackend, provideFakeBackend } from '../../testing/fake-backend';
+import { choosePicture, testPhoto } from '../../testing/pictures';
 
 describe('Days out pages', () => {
   let fixture: ComponentFixture<App>;
@@ -100,6 +102,40 @@ describe('Days out pages', () => {
     expect(el('.visits').textContent).toContain('Polar bears!');
     expect(el('.visits').textContent).toContain('Free');
     expect(active()).toBe(add);
+  });
+
+  it('adds a picture to a place, changes other things about it, then removes it', async () => {
+    await visit('/days-out');
+    button('main', 'Add your first place').click();
+    await fixture.whenStable();
+    type('#place-name', 'Whitby');
+    choosePicture(el('.place-sheet'), await testPhoto());
+    button('.place-sheet', 'Add place').click();
+    const picture = () => store.summaries()[0]?.place.picture;
+    await vi.waitFor(() => expect(picture()).toMatchObject({ width: 40, height: 30 }));
+    await vi.waitFor(() =>
+      expect(el<HTMLImageElement>('.page-picture img')?.alt).toBe('Picture of Whitby'),
+    );
+
+    const added = picture();
+    el('#edit-place').click();
+    await fixture.whenStable();
+    type('#place-area', 'North Yorkshire');
+    button('.place-sheet', 'Save').click();
+    await vi.waitFor(() => expect(store.summaries()[0].place.area).toBe('North Yorkshire'));
+    expect(picture()).toEqual(added);
+    await visit('/days-out');
+    expect(el('.card-picture img')).not.toBeNull();
+
+    await visit(`/days-out/${store.summaries()[0].place.id}`);
+    el('#edit-place').click();
+    await fixture.whenStable();
+    button('.place-sheet', 'Remove picture').click();
+    await vi.waitFor(() => expect(active()?.id).toBe('picture-file'));
+    button('.place-sheet', 'Save').click();
+    await vi.waitFor(() => expect(picture()).toBeNull());
+    await vi.waitFor(() => expect(el('.page-picture')).toBeNull());
+    await TestBed.inject(PictureStore).clear();
   });
 
   it("refuses a visit on a day that hasn't happened", async () => {
