@@ -1,32 +1,37 @@
-/* One track, with the page showing raised on it */
+/* One track, with a raised bubble on it behind the page showing */
 nav {
   padding-top: 0.5rem;
 }
 
-ul {
-  display: flex;
-  list-style: none;
-}
-
-li {
-  display: flex;
+.track {
+  position: relative;
+  width: fit-content;
   padding: 0.2rem;
+  border-radius: var(--radius-button);
   background: var(--fill);
 }
 
-li:first-child {
-  border-radius: var(--radius-button) 0 0 var(--radius-button);
+app-tab-bubble {
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-button);
+  background: var(--raised);
+  box-shadow: var(--shadow);
 }
 
-li:last-child {
-  border-radius: 0 var(--radius-button) var(--radius-button) 0;
+ul {
+  /* Over the bubble */
+  position: relative;
+  display: flex;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 a {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: 1;
   min-height: 2.4rem;
   padding: 0 1.5rem;
   border: 1px solid transparent;
@@ -35,9 +40,7 @@ a {
   font-weight: 600;
   text-decoration: none;
   touch-action: manipulation;
-  transition:
-    color 0.15s ease-out,
-    background-color 0.15s ease-out;
+  transition: color 0.15s ease-out;
 }
 
 @media (hover: hover) {
@@ -47,10 +50,7 @@ a {
 }
 
 a[aria-current='page'] {
-  background: var(--raised);
-  border-color: var(--edge);
   color: var(--primary);
-  box-shadow: var(--shadow);
 }
 
 a:active {
@@ -63,12 +63,16 @@ a:focus-visible {
 
 /* Phones: the tabs share the width */
 @media (max-width: 639.98px) {
+  .track {
+    width: auto;
+  }
+
   li {
     flex: 1;
   }
 }
 
-/* The shown page's tab is marked by its background, which forced colours would drop */
+/* The shown page's tab is marked by the bubble, whose colour forced colours would drop */
 @media (forced-colors: active) {
   a[aria-current='page'] {
     border-bottom: 3px solid;

@@ -64,3 +64,15 @@ export const SECTIONS: readonly Section[] = [
 /** Whether a path is a page or something further in: /recipes/42 is within /recipes. */
 export const isWithin = (path: string, page: string) =>
   path === page || path.startsWith(`${page}/`);
+
+/** The section a path is in, if any: Meals for /recipes/42. */
+export const sectionAt = (sections: readonly Section[], path: string) =>
+  sections.find((section) =>
+    (section.pages ?? [section]).some((page) => isWithin(path, page.path)),
+  );
+
+/** The pages to show as tabs along the top at a path: only on one of them, not further in. */
+export const sectionPagesAt = (sections: readonly Section[], path: string) => {
+  const pages = sectionAt(sections, path)?.pages;
+  return pages?.some((page) => page.path === path) ? pages : undefined;
+};

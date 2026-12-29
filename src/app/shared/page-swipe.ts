@@ -8,32 +8,17 @@ import {
   output,
   untracked,
 } from '@angular/core';
-import {
-  VelocityTracker,
-  prefersReducedMotion,
-  project,
-  rubberband,
-  spring,
-  unrubberband,
-} from './spring';
+import { REDUCED_SWIPE, SidewaysGesture } from './sideways-gesture';
+import { prefersReducedMotion, project, rubberband, spring, unrubberband } from './spring';
 
-/** How far a finger moves before the swipe decides whether it's sideways (ours) or a scroll. */
-const SLOP = 10;
-/** With Reduce Motion on nothing follows the finger, so a swipe is judged by distance alone. */
-const REDUCED_SWIPE = 50;
-
+/** How things were when the finger went down. */
 interface Swipe {
-  /** Whether the row was sliding when the finger went down. */
+  /** Whether the row was sliding. */
   caught: boolean;
-  pointerId: number;
-  startX: number;
-  startY: number;
-  /** Where the row would be without resistance at the ends, when the finger went down. */
+  /** Where the row would be without resistance at the ends. */
   startFinger: number;
-  /** The page under the finger when it went down, which may be mid-slide to another. */
+  /** The page under the finger, which may be mid-slide to another. */
   from: number;
-  sideways: boolean;
-  velocity: VelocityTracker;
 }
 
 /**
@@ -65,6 +50,7 @@ export class PageSwipe {
   readonly swiped = output<number>();
 
   private readonly el = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly gesture = new SidewaysGesture(this.el);
   private swipe: Swipe | null = null;
   private stopSpring: (() => void) | null = null;
   /** The row's position on screen, in px: every motion starts from here. */
@@ -72,22 +58,9 @@ export class PageSwipe {
   /** The page the row is on, or moving to. */
   private showing: number | null = null;
   private shownPages: unknown;
-  /** A tap that catches a slide only stops it, rather than tapping what's moving under it. */
-  private ignoreClicksUntil = 0;
 
   constructor() {
-    const swallowClick = (event: MouseEvent) => {
-      if (performance.now() < this.ignoreClicksUntil) {
-        event.stopPropagation();
-        event.preventDefault();
-      }
-    };
-    // Capturing, so it's caught before the button under the finger hears it
-    this.el.addEventListener('click', swallowClick, true);
-    inject(DestroyRef).onDestroy(() => {
-      this.stopSpring?.();
-      this.el.removeEventListener('click', swallowClick, true);
-    });
+    inject(DestroyRef).onDestroy(() => this.stopSpring?.());
     afterRenderEffect(() => {
       const index = this.index();
       const enabled = this.enabled();
@@ -99,7 +72,8 @@ export class PageSwipe {
   private follow(index: number, enabled: boolean, pages: unknown): void {
     if (!enabled) {
       // Gone wide, even mid-swipe: the row goes back to being an ordinary layout
-      this.drop();
+      this.swipe = null;
+      this.gesture.drop();
       this.stop();
       this.showing = null;
       this.place(0);
@@ -131,61 +105,42 @@ export class PageSwipe {
     this.stop();
     this.swipe = {
       caught,
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
       startFinger: this.toFinger(this.x),
       from: this.clampPage(Math.round(-this.x / this.step())),
-      sideways: false,
-      velocity: new VelocityTracker(event.clientX, event.timeStamp),
     };
+    this.gesture.start(event);
   }
 
   protected move(event: PointerEvent): void {
     const swipe = this.swipe;
-    if (!swipe || event.pointerId !== swipe.pointerId || !this.enabled()) return;
-    const dx = event.clientX - swipe.startX;
-    if (!swipe.sideways) {
-      const dy = event.clientY - swipe.startY;
-      if (Math.hypot(dx, dy) < SLOP) return;
-      if (Math.abs(dy) >= Math.abs(dx)) {
-        // A scroll: not ours. Put back anything caught mid-slide.
-        this.swipe = null;
-        this.settle(0);
-        return;
-      }
-      swipe.sideways = true;
-      try {
-        // Keep following past the edge, and keep the release from tapping what's under it
-        this.el.setPointerCapture(event.pointerId);
-      } catch {
-        // A pointer the browser doesn't know (tests); events still arrive while over the row
-      }
+    if (!swipe || !this.enabled()) return;
+    const dx = this.gesture.move(event);
+    if (dx === 'scroll') {
+      // Not ours. Put back anything caught mid-slide.
+      this.swipe = null;
+      this.settle(0);
+    } else if (dx !== null && !prefersReducedMotion()) {
+      this.place(this.fromFinger(swipe.startFinger + dx));
     }
-    swipe.velocity.add(event.clientX, event.timeStamp);
-    if (!prefersReducedMotion()) this.place(this.fromFinger(swipe.startFinger + dx));
   }
 
   protected up(event: PointerEvent): void {
     const swipe = this.swipe;
-    if (!swipe || event.pointerId !== swipe.pointerId) return;
-    this.drop();
-    if (!swipe.sideways) {
-      if (swipe.caught && event.type === 'pointerup') {
-        this.ignoreClicksUntil = performance.now() + 400;
-      }
+    const end = this.gesture.end(event);
+    if (!swipe || !end) return;
+    this.swipe = null;
+    if (end === 'tap') {
+      // A tap that catches a slide only stops it, rather than tapping what's moving under it
+      if (swipe.caught && event.type === 'pointerup') this.gesture.swallowClick();
       this.settle(0);
       return;
     }
-    // A cancelled pointer's last position can't be trusted
-    const velocity =
-      event.type === 'pointerup' ? swipe.velocity.velocity(event.clientX, event.timeStamp) : 0;
+    const { dx, velocity, cancelled } = end;
     const index = this.index();
     // Cancelled (the browser took over): back to the day selected
     let chosen = index;
-    if (event.type === 'pointerup') {
+    if (!cancelled) {
       if (prefersReducedMotion()) {
-        const dx = event.clientX - swipe.startX;
         chosen = swipe.from - Math.sign(dx) * Number(Math.abs(dx) >= REDUCED_SWIPE);
       } else {
         // Where the flick is heading, not where the finger let go; one page at a time
@@ -226,15 +181,6 @@ export class PageSwipe {
       () => (this.stopSpring = null),
       { response: 0.35 },
     );
-  }
-
-  /** Lets go of the swipe in progress, if any. */
-  private drop(): void {
-    const swipe = this.swipe;
-    this.swipe = null;
-    if (swipe && this.el.hasPointerCapture(swipe.pointerId)) {
-      this.el.releasePointerCapture(swipe.pointerId);
-    }
   }
 
   private stop(): void {

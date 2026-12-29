@@ -14,9 +14,10 @@ import { filter, map, skip } from 'rxjs';
 import { REORDER_HINT, REORDER_HINT_ID } from './shared/drag-handle';
 import { focusPageHeading } from './shared/focus-heading';
 import { UndoService } from './shared/undo';
+import { TabBubble } from './shared/tab-bubble';
 import { UndoBar } from './shared/undo-bar';
 import { SectionTabs } from './section-tabs';
-import { SECTIONS, isWithin } from './sections';
+import { SECTIONS, isWithin, sectionAt, sectionPagesAt } from './sections';
 import { AccountService } from './sync/account.service';
 import { SyncService } from './sync/sync.service';
 
@@ -27,7 +28,7 @@ const COG =
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, SectionTabs, UndoBar],
+  imports: [RouterOutlet, RouterLink, SectionTabs, TabBubble, UndoBar],
   template: `
     <a class="skip-link" href="#main">Skip to main content</a>
     <header class="site-header">
@@ -36,6 +37,7 @@ const COG =
         <div class="header-end">
           <!-- At the top on wide screens; a tab bar at the bottom on phones (styles.css) -->
           <nav aria-label="Main">
+            <app-tab-bubble [current]="section()?.path" />
             <ul>
               @for (tab of tabs(); track tab.path) {
                 <li>
@@ -101,20 +103,13 @@ export class App {
     ),
     { initialValue: '' },
   );
-  protected readonly section = computed(() =>
-    this.tabs().find((section) =>
-      (section.pages ?? [section]).some((page) => isWithin(this.path(), page.path)),
-    ),
-  );
+  protected readonly section = computed(() => sectionAt(this.tabs(), this.path()));
   /** aria-current for the section's tab: 'page' only when that's the very page it opens. */
   protected readonly sectionCurrent = computed(() =>
     this.section()?.path === this.path() ? 'page' : 'true',
   );
   /** The section's pages, on one of them; a page further in (a recipe) has its own way back. */
-  protected readonly sectionPages = computed(() => {
-    const pages = this.section()?.pages;
-    return pages?.some((page) => page.path === this.path()) ? pages : undefined;
-  });
+  protected readonly sectionPages = computed(() => sectionPagesAt(this.tabs(), this.path()));
   /** On Settings, or /sharing (where sign-in emails link back to), which shows it too. */
   protected readonly onSettings = computed(() =>
     ['/settings', '/sharing'].some((path) => isWithin(this.path(), path)),

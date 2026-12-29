@@ -25,3 +25,48 @@
     touch-action: auto;
   }
 }
+
+/* A page that swipes closed on a phone (shared/swipe-back.ts). It's a block of its own, so its
+   first margin stays inside what moves. */
+.swipe-back {
+  display: flow-root;
+}
+
+@media (max-width: 639.98px) {
+  .swipe-back {
+    /* Up and down still scroll the page, and two fingers zoom it; sideways is the swipe's */
+    touch-action: pan-y pinch-zoom;
+  }
+
+  /* While it's off its place it looks like a sheet of the page's colour, as big as the screen... */
+  .swiping-back {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .swiping-back::before {
+    content: '';
+    position: absolute;
+    /* Out to the sides of the screen, up to the header, and past the bottom of a short page */
+    inset: -1.5rem calc(50% - 50vw) -100dvh;
+    z-index: -1;
+    background: var(--bg);
+    /* The line shows on a dark page, where the shadow hardly does */
+    box-shadow:
+      0 0 0 1px var(--edge),
+      0 0 1.5rem rgb(0 0 0 / 0.2);
+  }
+
+  /* ...over a slightly darker page, which it doesn't make any wider or taller */
+  main:has(.swiping-back) {
+    min-height: 100dvh;
+    overflow: clip;
+    contain: paint;
+    background: color-mix(in srgb, var(--bg), #000 7%);
+  }
+
+  /* Let go of: the change of page moves this picture of it the rest of the way */
+  .swiped-away {
+    view-transition-name: swiped-page;
+  }
+}

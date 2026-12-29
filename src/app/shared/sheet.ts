@@ -131,6 +131,8 @@ export class Sheet {
   }
 
   protected onCancel(event: Event): void {
+    // A file picker in the sheet says it was cancelled the same way
+    if (event.target !== this.el) return;
     // Escape: leave the same way as the Cancel button
     event.preventDefault();
     this.dismiss();
@@ -139,7 +141,9 @@ export class Sheet {
   protected grab(event: PointerEvent): void {
     this.pressedInside = event.target !== this.el;
     const handle = (event.target as Element).closest('.sheet-grabber, h2');
-    if (!handle || !this.el.open || event.button !== 0 || !matchMedia(PHONE).matches) return;
+    // One in a sheet opened from this one moves that one
+    if (handle?.closest('dialog') !== this.el) return;
+    if (!this.el.open || event.button !== 0 || !matchMedia(PHONE).matches) return;
     // Catch it wherever it is, even mid-animation
     this.stopMotion();
     this.height = this.el.offsetHeight;

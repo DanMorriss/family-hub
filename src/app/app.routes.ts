@@ -13,9 +13,9 @@ export const routes: Routes = [
     loadComponent: () => import('./features/recipes/recipe-list').then((m) => m.RecipeList),
   },
   {
+    // A sheet over the list
     path: 'recipes/new',
-    title: 'New recipe · Family Hub',
-    loadComponent: () => import('./features/recipes/recipe-form').then((m) => m.RecipeForm),
+    redirectTo: '/recipes?new=true',
   },
   {
     path: 'recipes/:id',
@@ -30,7 +30,7 @@ export const routes: Routes = [
   {
     path: 'recipes/:id/edit',
     title: 'Edit recipe · Family Hub',
-    loadComponent: () => import('./features/recipes/recipe-form').then((m) => m.RecipeForm),
+    loadComponent: () => import('./features/recipes/recipe-edit').then((m) => m.RecipeEdit),
   },
   {
     path: 'shopping-list',

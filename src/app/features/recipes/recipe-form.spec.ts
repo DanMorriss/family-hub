@@ -59,6 +59,8 @@ describe('New recipe: pasting and importing', () => {
       'plain flour',
     ]);
     expect(document.activeElement?.id).toBe('ing-name-0');
+    // Adding the list isn't saving the recipe, which has no name yet
+    expect(page().querySelector('#name-error')).toBeNull();
   });
 
   it('asks you to sign in before importing from a link', () => {
@@ -153,7 +155,7 @@ describe('New recipe: pasting and importing', () => {
       steps: [],
       ingredients: [{ name: 'coconut milk', quantity: 400, unit: 'ml', aisle: 'drinks' }],
     });
-    fixture.componentRef.setInput('id', curry.id);
+    fixture.componentRef.setInput('recipe', curry);
     await settle();
     expect(value('#ing-aisle-0')).toBe('drinks');
     type('#servings', '4');
