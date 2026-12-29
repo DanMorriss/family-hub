@@ -15,6 +15,7 @@ import { RecipeStore } from '../../core/recipe-store';
 import { Icon } from '../../shared/icon';
 import { PHONE, mediaQuery } from '../../shared/media';
 import { PageSwipe } from '../../shared/page-swipe';
+import { SideSlide } from '../../shared/side-slide';
 import { WeekNav } from '../../shared/week-nav';
 import { liveMessage } from '../../shared/live-message';
 import { DayTabs } from './day-tabs';
@@ -35,6 +36,7 @@ import { DayTarget, DishTarget, RecipePicker } from './recipe-picker';
     NoteSheet,
     DayTabs,
     PageSwipe,
+    SideSlide,
     IngredientsSheet,
   ],
   templateUrl: './planner.html',

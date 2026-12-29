@@ -1,4 +1,6 @@
+/* Positioned for the week sliding out as another comes in (side-slide.ts) */
 :host {
+  position: relative;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
