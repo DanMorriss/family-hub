@@ -1,7 +1,13 @@
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import {
+  ApplicationConfig,
+  inject,
+  provideBrowserGlobalErrorListeners,
+  provideEnvironmentInitializer,
+} from '@angular/core';
 import { provideRouter, withComponentInputBinding, withViewTransitions } from '@angular/router';
 import { routes } from './app.routes';
 import { markPageTransition } from './page-transition';
+import { PageHistory } from './shared/page-history';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -14,5 +20,7 @@ export const appConfig: ApplicationConfig = {
         onViewTransitionCreated: markPageTransition,
       }),
     ),
+    // From the first page on
+    provideEnvironmentInitializer(() => void inject(PageHistory)),
   ],
 };

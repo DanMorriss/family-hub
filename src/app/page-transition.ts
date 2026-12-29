@@ -2,8 +2,11 @@ import { DOCUMENT, inject } from '@angular/core';
 import { ActivatedRouteSnapshot, ViewTransitionInfo } from '@angular/router';
 import { SECTIONS, sectionAt } from './sections';
 
-/** How a page takes over from another; the motion of each is in styles/page-transitions.css. */
-export type PageTransition = 'fade' | 'push' | 'back';
+/**
+ * How a page takes over from another; the motion of each is in styles/page-transitions.css.
+ * 'swiped' is going back when a finger has moved the page off already (shared/swipe-back.ts).
+ */
+export type PageTransition = 'fade' | 'push' | 'back' | 'swiped';
 
 /**
  * Going further into a section (its list to a recipe, then to cooking it) pushes the page on from
@@ -20,14 +23,17 @@ export function pageTransition(from: string, to: string): PageTransition | undef
 
 /** Tells the stylesheet which it is, as the browser starts a view transition for the router. */
 export function markPageTransition({ transition, from, to }: ViewTransitionInfo): void {
-  const type = pageTransition(pathOf(from), pathOf(to));
+  const doc = inject(DOCUMENT);
+  // The old page is still there at this point
+  const type = doc.querySelector('.swiped-away')
+    ? 'swiped'
+    : pageTransition(pathOf(from), pathOf(to));
   if (!type) transition.skipTransition();
   // Browsers with view transitions but not types yet just fade
   else (transition.types as ViewTransitionTypeSet | undefined)?.add(type);
 
   // Nothing can be tapped while the browser shows its pictures of the pages, so a touch ends the
   // change there and then, in time for the tap to land
-  const doc = inject(DOCUMENT);
   const skip = () => transition.skipTransition();
   const stop = () => doc.removeEventListener('pointerdown', skip);
   doc.addEventListener('pointerdown', skip);

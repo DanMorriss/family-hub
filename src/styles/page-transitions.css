@@ -127,6 +127,41 @@
   }
 }
 
+/* Swiped back (shared/swipe-back.ts): the finger has moved the page part of the way, so its own
+   picture (.swiped-away in swipe.css) goes the rest of it, over the page it uncovers */
+::view-transition-group(swiped-page),
+:root:active-view-transition-type(swiped)::view-transition-old(root) {
+  animation: none;
+}
+
+/* The header, and with it the tab bar, stays above it */
+:root:active-view-transition-type(swiped) .site-header {
+  position: relative;
+  z-index: 1;
+}
+
+:root:active-view-transition-type(swiped)::view-transition-new(root) {
+  animation: page-uncovered 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+:root:active-view-transition-type(swiped)::view-transition-old(swiped-page) {
+  mix-blend-mode: normal;
+  animation: page-swiped-off var(--swipe-time, 0.3s) cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@keyframes page-uncovered {
+  from {
+    opacity: 0;
+    transform: translateX(var(--page-under));
+  }
+}
+
+@keyframes page-swiped-off {
+  to {
+    transform: translateX(100vw);
+  }
+}
+
 /* Less motion: every change is a plain fade */
 @media (prefers-reduced-motion: reduce) {
   /* On its own, for browsers that would drop a rule with :active-view-transition in it */
