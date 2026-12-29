@@ -118,12 +118,17 @@ export class AccountService {
   }
 
   async refreshHousehold(): Promise<void> {
+    // Signed out meanwhile, by a sync that was running, say: whatever comes back is too late
+    const userId = this.user()?.userId;
+    const tooLate = () => !userId || this.user()?.userId !== userId;
+    if (tooLate()) return;
     this.householdFailed.set(false);
     try {
       const row = await (await this.connect()).myHousehold();
+      if (tooLate()) return;
       this.household.set(row ? toHousehold(row) : null);
     } catch {
-      this.householdFailed.set(true);
+      if (!tooLate()) this.householdFailed.set(true);
     }
   }
 

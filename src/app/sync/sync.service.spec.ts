@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { BillStore } from '../core/bill-store';
+import { PictureStore } from '../core/picture-store';
 import { RecipeStore } from '../core/recipe-store';
 import { testBill } from '../testing/bills';
 import { FakeBackend, provideFakeBackend } from '../testing/fake-backend';
@@ -82,6 +83,30 @@ describe('SyncService with a household', () => {
     TestBed.tick();
     expect(recipes.recipes()).toEqual([]);
     expect(account.state()).toBe('signed-out');
+    expect(sync.status()).toBe('off');
+  });
+
+  it('stays signed out when a sync was still running', async () => {
+    await account.createHousehold('Our kitchen');
+    TestBed.tick();
+    await vi.waitFor(() => expect(sync.status()).toBe('synced'));
+    let answer = () => undefined as void;
+    vi.spyOn(backend, 'pull').mockImplementationOnce(
+      () =>
+        // No longer an adult, as far as the server knows, now they're signed out
+        new Promise((resolve) => {
+          answer = () => resolve({ now: backend.now, adult: false, records: [] });
+        }),
+    );
+    const running = sync.syncNow();
+    // It finishes just as the pictures are being cleared, before the page has caught up
+    vi.spyOn(TestBed.inject(PictureStore), 'clear').mockImplementationOnce(async () => {
+      answer();
+      await running;
+    });
+    await account.signOut();
+    TestBed.tick();
+    expect(account.household()).toBeUndefined();
     expect(sync.status()).toBe('off');
   });
 
