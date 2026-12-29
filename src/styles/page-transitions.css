@@ -1,0 +1,152 @@
+/* Changing page (app/page-transition.ts says which kind it is). The browser shows a picture of
+   the old page and the new one, both the size of the screen, and these move them. Only the
+   pictures move, so nothing here affects the pages themselves. */
+
+/* The header, tab bar and undo bar stay put above the pages. They're named only while a page
+   changes, as a name makes an element a layer of its own. */
+:root:active-view-transition .site-header {
+  view-transition-name: header;
+  /* Solid, so a page sliding under it doesn't show through */
+  background: var(--bg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+@media (max-width: 639.98px) {
+  :root:active-view-transition .site-header nav {
+    view-transition-name: tab-bar;
+  }
+}
+
+:root:active-view-transition .undo-bar {
+  view-transition-name: undo-bar;
+}
+
+::view-transition-group(root),
+::view-transition-group(header),
+::view-transition-group(tab-bar),
+::view-transition-group(undo-bar),
+::view-transition-new(header),
+::view-transition-new(tab-bar),
+::view-transition-new(undo-bar) {
+  animation: none;
+}
+
+::view-transition-old(header),
+::view-transition-old(tab-bar),
+::view-transition-old(undo-bar) {
+  display: none;
+}
+
+/* Switching page: the new one fades in over the old, rising slightly */
+::view-transition-old(root),
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  animation: none;
+}
+
+::view-transition-new(root) {
+  animation: page-rise 0.2s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@keyframes page-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Further in and back out. Only the page on top crosses the screen; the one under it moves a
+   little and dims, so it reads as being behind. */
+:root {
+  --page-over: 100%;
+  --page-over-opacity: 1;
+  --page-under: -25%;
+}
+
+/* A whole wide screen sliding is a lot of movement, so there it's a short slide and a fade */
+@media (min-width: 640px) {
+  :root {
+    --page-over: 3rem;
+    --page-over-opacity: 0;
+    --page-under: 0;
+  }
+}
+
+:root:active-view-transition-type(push, back)::view-transition-old(root),
+:root:active-view-transition-type(push, back)::view-transition-new(root) {
+  animation: 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+:root:active-view-transition-type(push)::view-transition-new(root) {
+  animation-name: page-over-in;
+  z-index: 1;
+}
+
+:root:active-view-transition-type(push)::view-transition-old(root) {
+  animation-name: page-under-out;
+}
+
+:root:active-view-transition-type(back)::view-transition-old(root) {
+  animation-name: page-over-out;
+  z-index: 1;
+}
+
+:root:active-view-transition-type(back)::view-transition-new(root) {
+  animation-name: page-under-in;
+}
+
+@keyframes page-over-in {
+  from {
+    opacity: var(--page-over-opacity);
+    transform: translateX(var(--page-over));
+  }
+}
+
+@keyframes page-over-out {
+  to {
+    opacity: var(--page-over-opacity);
+    transform: translateX(var(--page-over));
+  }
+}
+
+@keyframes page-under-out {
+  to {
+    opacity: 0.6;
+    transform: translateX(var(--page-under));
+  }
+}
+
+@keyframes page-under-in {
+  from {
+    opacity: 0.6;
+    transform: translateX(var(--page-under));
+  }
+}
+
+/* Less motion: every change is a plain fade */
+@media (prefers-reduced-motion: reduce) {
+  /* On its own, for browsers that would drop a rule with :active-view-transition in it */
+  ::view-transition-new(root) {
+    animation: page-fade 0.15s ease-out both;
+  }
+
+  :root:active-view-transition::view-transition-old(root) {
+    animation: none;
+    z-index: auto;
+  }
+
+  :root:active-view-transition::view-transition-new(root) {
+    animation: page-fade 0.15s ease-out both;
+    z-index: auto;
+  }
+
+  @keyframes page-fade {
+    from {
+      opacity: 0;
+    }
+  }
+}

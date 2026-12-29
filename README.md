@@ -168,6 +168,7 @@ Only people you add can sign in. In Supabase, **Authentication → Users → Add
 
 - **Tab bar:** under 640 px wide, the main navigation becomes a translucent bar floating above the bottom of the page, in thumb reach. It turns solid if the phone asks for less transparency or more contrast.
 - **Sections:** the tabs are in `sections.ts`. One can hold several pages, as **Meals** holds Planner and Recipes: they show as a segmented control at the top of each (`section-tabs.ts`), at every width, and Meals opens on the planner. Each page keeps its own address. A page further in, such as a recipe, leaves them off, as it has its own way back.
+- **Changing page:** switching tab fades the new page in. Going further into a section (a recipe, then cooking it, or a place in Days out) slides the page over from the right, and coming back slides it off again; from 640 px wide that's a short slide and a fade. The header and tab bar stay put. The router uses the browser's own view transitions: `page-transition.ts` says which kind a change is, and `src/styles/page-transitions.css` moves the pages. With Reduce Motion on, pages just fade; a browser without view transitions changes page at once.
 - **Press feedback:** buttons, icons and tabs dim or shrink slightly the moment they're pressed. Hover styles apply only with a mouse, so they don't stick after a tap.
 - **Sheets:** dialogs (choosing a recipe, pasting a list) rise from the bottom on a phone, and can be dragged down or flicked away by the handle or heading (`shared/sheet.ts`). The motion uses springs in Apple's terms, damping and response (`shared/spring.ts`): it starts from wherever the sheet is, carries on at the finger's speed, and judges a flick by where it's heading. With Reduce Motion on, sheets just fade.
 - **The week as the heading** (`shared/week-nav.ts`): the Planner tab already names the page, so its heading is the week, with how far off it is ("Next week"). Changing week is read out and focus stays on the arrow. **This week** shows only on another week, and moves focus to the heading as it goes. **Copy last week's meals** is under **+ Add meal** while a week is empty and the one before isn't: on whichever day is showing on a phone, and on today, or Monday, on wider screens. Focus then goes to that day's first meal.
@@ -191,6 +192,7 @@ api/
 src/app/
   app.ts                the header, main navigation and page
   sections.ts           the main navigation's sections and their pages; section-tabs.ts (a section's tabs)
+  page-transition.ts    whether a change of page fades, pushes further in or comes back
   core/                 data + logic, no UI
     models.ts           Recipe, PlannedMeal, ShoppingItem, units, aisles
     storage.service.ts  the ONLY place that touches localStorage

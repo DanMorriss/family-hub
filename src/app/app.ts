@@ -16,7 +16,7 @@ import { focusPageHeading } from './shared/focus-heading';
 import { UndoService } from './shared/undo';
 import { UndoBar } from './shared/undo-bar';
 import { SectionTabs } from './section-tabs';
-import { SECTIONS, isWithin } from './sections';
+import { SECTIONS, isWithin, sectionAt } from './sections';
 import { AccountService } from './sync/account.service';
 import { SyncService } from './sync/sync.service';
 
@@ -101,11 +101,7 @@ export class App {
     ),
     { initialValue: '' },
   );
-  protected readonly section = computed(() =>
-    this.tabs().find((section) =>
-      (section.pages ?? [section]).some((page) => isWithin(this.path(), page.path)),
-    ),
-  );
+  protected readonly section = computed(() => sectionAt(this.tabs(), this.path()));
   /** aria-current for the section's tab: 'page' only when that's the very page it opens. */
   protected readonly sectionCurrent = computed(() =>
     this.section()?.path === this.path() ? 'page' : 'true',
