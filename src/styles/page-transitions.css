@@ -22,19 +22,27 @@
   view-transition-name: undo-bar;
 }
 
+/* Planner and Recipes' tabs, only when they're on both pages: otherwise they go with their page */
+:root:active-view-transition-type(section-tabs) app-section-tabs {
+  view-transition-name: section-tabs;
+}
+
 ::view-transition-group(root),
+::view-transition-group(section-tabs),
 ::view-transition-group(header),
 ::view-transition-group(tab-bar),
 ::view-transition-group(undo-bar),
 ::view-transition-new(header),
 ::view-transition-new(tab-bar),
-::view-transition-new(undo-bar) {
+::view-transition-new(undo-bar),
+::view-transition-new(section-tabs) {
   animation: none;
 }
 
 ::view-transition-old(header),
 ::view-transition-old(tab-bar),
-::view-transition-old(undo-bar) {
+::view-transition-old(undo-bar),
+::view-transition-old(section-tabs) {
   display: none;
 }
 

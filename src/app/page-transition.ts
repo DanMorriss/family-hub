@@ -1,6 +1,6 @@
 import { DOCUMENT, inject } from '@angular/core';
 import { ActivatedRouteSnapshot, ViewTransitionInfo } from '@angular/router';
-import { SECTIONS, sectionAt } from './sections';
+import { SECTIONS, sectionAt, sectionPagesAt } from './sections';
 
 /** How a page takes over from another; the motion of each is in styles/page-transitions.css. */
 export type PageTransition = 'fade' | 'push' | 'back';
@@ -20,10 +20,15 @@ export function pageTransition(from: string, to: string): PageTransition | undef
 
 /** Tells the stylesheet which it is, as the browser starts a view transition for the router. */
 export function markPageTransition({ transition, from, to }: ViewTransitionInfo): void {
-  const type = pageTransition(pathOf(from), pathOf(to));
-  if (!type) transition.skipTransition();
+  const [old, next] = [pathOf(from), pathOf(to)];
+  const type = pageTransition(old, next);
   // Browsers with view transitions but not types yet just fade
-  else (transition.types as ViewTransitionTypeSet | undefined)?.add(type);
+  const types = transition.types as ViewTransitionTypeSet | undefined;
+  if (!type) transition.skipTransition();
+  else types?.add(type);
+  // Between Planner and Recipes, their tabs stay put as the pages change under them
+  const tabs = sectionPagesAt(SECTIONS, old);
+  if (tabs && tabs === sectionPagesAt(SECTIONS, next)) types?.add('section-tabs');
 
   // Nothing can be tapped while the browser shows its pictures of the pages, so a touch ends the
   // change there and then, in time for the tap to land
