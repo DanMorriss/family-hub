@@ -5,6 +5,7 @@ import { focusAfterRender } from './focus-heading';
 import { Icon } from './icon';
 import { liveMessage } from './live-message';
 import { SideSlide, SlideDirection } from './side-slide';
+import { Tooltip } from './tooltip';
 
 /** A week in words, by how many weeks it is from this one, with the year if that's another. */
 function weekLabel(weeks: number, year: string, thisYear: string): string {
@@ -20,9 +21,14 @@ function weekLabel(weeks: number, year: string, thisYear: string): string {
  */
 @Component({
   selector: 'app-week-nav',
-  imports: [Icon, SideSlide],
+  imports: [Tooltip, Icon, SideSlide],
   template: `
-    <button type="button" class="icon-button outlined" (click)="move(-1)">
+    <button
+      type="button"
+      class="icon-button outlined"
+      appTooltip="Previous week"
+      (click)="move(-1)"
+    >
       <app-icon name="back" />
       <span class="visually-hidden">Previous week</span>
     </button>
@@ -30,7 +36,7 @@ function weekLabel(weeks: number, year: string, thisYear: string): string {
       <h1 tabindex="-1"><span class="visually-hidden">Meal plan, </span>{{ range() }}</h1>
       <p>{{ label() }}</p>
     </div>
-    <button type="button" class="icon-button outlined" (click)="move(1)">
+    <button type="button" class="icon-button outlined" appTooltip="Next week" (click)="move(1)">
       <app-icon name="forward" />
       <span class="visually-hidden">Next week</span>
     </button>

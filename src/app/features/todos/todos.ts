@@ -35,6 +35,7 @@ import { TodoFilters } from './todo-filters';
 import { TodoRow } from './todo-row';
 import { TodoSheet, TodoSheetTarget } from './todo-sheet';
 import { liveMessage } from '../../shared/live-message';
+import { Tooltip } from '../../shared/tooltip';
 
 /**
  * The household's todos, in their categories, important ones first in each. Anyone can add
@@ -42,7 +43,7 @@ import { liveMessage } from '../../shared/live-message';
  */
 @Component({
   selector: 'app-todos',
-  imports: [Icon, CategoryManager, Reorder, Sheet, TodoFilters, TodoRow, TodoSheet],
+  imports: [Tooltip, Icon, CategoryManager, Reorder, Sheet, TodoFilters, TodoRow, TodoSheet],
   templateUrl: './todos.html',
   styleUrl: './todos.css',
 })

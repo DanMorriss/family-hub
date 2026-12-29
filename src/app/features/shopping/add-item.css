@@ -1,19 +1,18 @@
-:host {
-  display: block;
-  max-width: 640px;
-}
-
-h2 {
-  font-size: 1.1rem;
-  margin: 0;
+/* Room for one line, so the sheet doesn't jump as it's filled */
+.added {
+  min-height: 1.5rem;
+  margin: 0 0 0.5rem;
+  color: var(--primary);
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .item-field {
   position: relative;
 }
 
-/* Above the box: it's at the foot of the page, where a phone's keyboard would cover them, and
-   Aisle and Add stay in reach */
+/* Above the box: on a phone the sheet is at the foot of the screen, where the keyboard would
+   cover them, and Aisle and Add stay in reach */
 .suggestions {
   position: absolute;
   z-index: 1;
@@ -24,6 +23,14 @@ h2 {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-control);
   box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+}
+
+/* Too short a screen for that, such as a phone on its side: below, where the sheet scrolls */
+@media (max-height: 29.99rem) {
+  .suggestions {
+    inset: 100% 0 auto;
+    margin: 0.25rem 0 0;
+  }
 }
 
 .suggestions li {

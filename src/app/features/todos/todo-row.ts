@@ -3,15 +3,16 @@ import { Component, computed, input, output } from '@angular/core';
 import { Todo } from '../../core/models';
 import { shortUrl } from '../../core/web-address';
 import { DragHandle } from '../../shared/drag-handle';
+import { Tooltip } from '../../shared/tooltip';
 
 /** One todo in the list: tick it off, open it, follow its links, drag it into place. */
 @Component({
   selector: 'app-todo-row',
-  imports: [DatePipe, DragHandle],
+  imports: [Tooltip, DatePipe, DragHandle],
   template: `
     @let t = todo();
     @if (draggable()) {
-      <button appDragHandle [label]="'Move ' + t.title"></button>
+      <button appDragHandle appTooltip="Drag to move" [label]="'Move ' + t.title"></button>
     }
     <input
       type="checkbox"

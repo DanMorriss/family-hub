@@ -30,6 +30,7 @@ import { BillSheet, BillSheetTarget } from './bill-sheet';
 import { EmailView } from './email-view';
 import { PoundsPipe } from './pounds.pipe';
 import { liveMessage } from '../../shared/live-message';
+import { Tooltip } from '../../shared/tooltip';
 
 /**
  * The household's bills, subscriptions and renewals: what needs doing soon, what it all costs,
@@ -38,6 +39,7 @@ import { liveMessage } from '../../shared/live-message';
 @Component({
   selector: 'app-bills',
   imports: [
+    Tooltip,
     Icon,
     BillAttention,
     BillEmailSheet,

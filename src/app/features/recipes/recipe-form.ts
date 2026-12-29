@@ -20,6 +20,7 @@ import { Icon } from '../../shared/icon';
 import { IngredientPaste } from './ingredient-paste';
 import { RecipeImportPanel } from './recipe-import-panel';
 import { RecipeTidyPanel } from './recipe-tidy-panel';
+import { Tooltip } from '../../shared/tooltip';
 
 interface IngredientDraft {
   quantity: number | null;
@@ -105,7 +106,7 @@ function toRecipe(draft: RecipeDraft): Omit<Recipe, 'id'> {
  */
 @Component({
   selector: 'app-recipe-form',
-  imports: [Icon, FormField, IngredientPaste, RecipeImportPanel, RecipeTidyPanel],
+  imports: [Tooltip, Icon, FormField, IngredientPaste, RecipeImportPanel, RecipeTidyPanel],
   templateUrl: './recipe-form.html',
 })
 export class RecipeForm {

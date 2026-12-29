@@ -18,7 +18,9 @@ export function focusPageHeading(doc: Document): void {
  */
 export function returnFocus(doc: Document, id: string): void {
   const active = doc.activeElement;
-  if (active && active !== doc.body) return;
+  // What had it in a sheet that's closed keeps it for a moment, though it can't be used
+  const closed = active?.closest('[inert], dialog:not([open])');
+  if (active && active !== doc.body && !closed) return;
   const own = doc.getElementById(id);
   if (own) own.focus();
   else focusPageHeading(doc);

@@ -74,10 +74,13 @@ describe('Adding an item, with suggestions', () => {
     expect(options()).toEqual([]);
     expect(document.activeElement).toBe(box());
 
-    const said: string[] = [];
-    fixture.componentInstance.added.subscribe((name) => said.push(name));
     await add();
-    expect(said).toEqual(['2 Mince']);
+    // Said here, as the page behind the sheet can't be; and ready for the next one
+    await vi.waitFor(() =>
+      expect(page().querySelector('.added')!.textContent).toBe('Added 2 Mince.'),
+    );
+    expect(box().value).toBe('');
+    expect(document.activeElement).toBe(box());
     expect(list.items()).toContainEqual(
       expect.objectContaining({ name: 'Mince', quantity: 2, aisle: 'meat-fish' }),
     );

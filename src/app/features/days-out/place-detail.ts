@@ -31,6 +31,7 @@ import { OsmCredit } from './osm-credit';
 import { PlaceSheet, PlaceSheetTarget } from './place-sheet';
 import { Stars } from './stars';
 import { VisitSheet, VisitSheetTarget } from './visit-sheet';
+import { Tooltip } from '../../shared/tooltip';
 
 interface Showing {
   found: PlaceSummary | undefined;
@@ -41,7 +42,7 @@ interface Showing {
 /** One place: what's there, how to get there, and every visit with how it was. */
 @Component({
   selector: 'app-place-detail',
-  imports: [Icon, OsmCredit, PlaceSheet, RouterLink, Stars, VisitSheet],
+  imports: [Tooltip, Icon, OsmCredit, PlaceSheet, RouterLink, Stars, VisitSheet],
   templateUrl: './place-detail.html',
   styleUrl: './place-detail.css',
 })

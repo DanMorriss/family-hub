@@ -1,30 +1,44 @@
-import { Component, computed, inject, linkedSignal, output, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  linkedSignal,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormField, form, required, submit } from '@angular/forms/signals';
 import { ItemSuggestion, ItemSuggestions } from '../../core/item-suggestions';
 import { AISLES, AISLE_LABELS, Aisle } from '../../core/models';
 import { splitAmount } from '../../core/read-item';
 import { ShoppingListService } from '../../core/shopping-list.service';
+import { liveMessage } from '../../shared/live-message';
 
 /**
- * Adds something that isn't in a recipe, suggesting what's been on the list before as it's typed.
- * The suggestions are a listbox the text box controls: focus stays in the box, the arrow keys
- * move through them, Enter chooses and Escape closes.
+ * The form in the add item sheet: adds something that isn't in a recipe, suggesting what's been
+ * on the list before as it's typed. The suggestions are a listbox the text box controls: focus
+ * stays in the box, the arrow keys move through them, Enter chooses and Escape closes.
  */
 @Component({
   selector: 'app-add-item',
   imports: [FormField],
-  host: { role: 'region', 'aria-labelledby': 'add-extra-heading', class: 'panel' },
   templateUrl: './add-item.html',
   styleUrl: './add-item.css',
 })
 export class AddItem {
-  /** What was added, as typed. */
-  readonly added = output<string>();
+  /** Nothing more to add. */
+  readonly done = output<void>();
 
   private readonly list = inject(ShoppingListService);
   private readonly past = inject(ItemSuggestions);
   protected readonly aisles = AISLES;
   protected readonly aisleLabels = AISLE_LABELS;
+
+  private readonly box = viewChild.required<ElementRef<HTMLInputElement>>('name');
+  /** What was added last. The page's own messages can't be seen or heard behind the sheet. */
+  private readonly live = liveMessage();
+  protected readonly added = this.live.text;
 
   private readonly model = signal<{ name: string; aisle: Aisle }>({ name: '', aisle: 'other' });
   protected readonly extra = form(this.model, (p) =>
@@ -87,6 +101,7 @@ export class AddItem {
     this.close();
   }
 
+  /** Ready for the next one, focus in the box. */
   protected async add(event: Event): Promise<void> {
     event.preventDefault();
     this.close();
@@ -96,9 +111,10 @@ export class AddItem {
       this.model.set({ name: '', aisle: this.aisleBefore() });
       this.chosen = null;
       this.extra().reset();
-      this.added.emit(name.trim());
+      this.live.say(`Added ${name.trim()}.`);
       return undefined;
     });
+    this.box().nativeElement.focus();
   }
 
   /** The aisle someone selected themselves, which stays for the next item; not a suggestion's. */

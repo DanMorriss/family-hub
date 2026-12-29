@@ -33,6 +33,7 @@ import { WEB_ADDRESS, withScheme } from '../../core/web-address';
 import { focusAfterRender } from '../../shared/focus-heading';
 import { Icon } from '../../shared/icon';
 import { Sheet } from '../../shared/sheet';
+import { Tooltip } from '../../shared/tooltip';
 
 /** What the sheet is for: a todo to change, a new one (in a category, or none), or nothing. */
 export type TodoSheetTarget = Todo | { newIn: string | null } | null;
@@ -108,7 +109,7 @@ function toTodo(draft: Draft): TodoDraft {
 /** Adds a todo, or shows one to change or delete, with when it was added and last changed. */
 @Component({
   selector: 'app-todo-sheet',
-  imports: [Icon, DatePipe, FormField, Sheet],
+  imports: [Tooltip, Icon, DatePipe, FormField, Sheet],
   templateUrl: './todo-sheet.html',
   styleUrl: './todo-sheet.css',
 })
