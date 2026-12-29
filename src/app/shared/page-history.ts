@@ -1,12 +1,36 @@
 import { Location } from '@angular/common';
 import { Service, inject } from '@angular/core';
-import { NavigationEnd, NavigationStart, Router } from '@angular/router';
+import {
+  Event,
+  NavigationCancel,
+  NavigationCancellationCode,
+  NavigationEnd,
+  NavigationError,
+  NavigationSkipped,
+  NavigationStart,
+  Router,
+} from '@angular/router';
 import { isWithin } from '../sections';
 
 /** A page in the browser's history, by the id the router gave the navigation that showed it. */
 interface Entry {
   id: number;
   url: string;
+}
+
+/** Whether it's the end of going somewhere, reached or not, with nothing taking its place. */
+function isSettled(event: Event): boolean {
+  if (event instanceof NavigationCancel) {
+    return (
+      event.code !== NavigationCancellationCode.SupersededByNewNavigation &&
+      event.code !== NavigationCancellationCode.Redirect
+    );
+  }
+  return (
+    event instanceof NavigationEnd ||
+    event instanceof NavigationError ||
+    event instanceof NavigationSkipped
+  );
 }
 
 /**
@@ -23,22 +47,28 @@ export class PageHistory {
   private index = -1;
   /** The navigation being returned to by Back or Forward. */
   private restored: number | undefined;
+  /** Stepping back, which the browser does a little later: until then `index` is behind. */
+  private steppingBack = false;
 
   constructor() {
     this.router.events.subscribe((event) => {
       if (event instanceof NavigationStart) this.restored = event.restoredState?.navigationId;
       else if (event instanceof NavigationEnd) this.record(event);
+      if (isSettled(event)) this.steppingBack = false;
     });
   }
 
   /**
    * Leaves `page`, and any page further in, for the one it was opened from if that's one of
-   * `lists`, else for the first of them. Returns whether it stepped back.
+   * `lists`, else for the first of them. Returns whether it stepped back. Asked again
+   * before the browser has got there, it doesn't step back further.
    */
   leave(page: string, lists: readonly string[]): boolean {
+    if (this.steppingBack) return true;
     let from = this.index;
     while (from >= 0 && isWithin(this.entries[from].url, page)) from--;
     if (from >= 0 && from < this.index && lists.includes(this.entries[from].url)) {
+      this.steppingBack = true;
       this.location.historyGo(from - this.index);
       return true;
     }

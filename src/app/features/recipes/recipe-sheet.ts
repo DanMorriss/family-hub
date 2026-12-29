@@ -8,14 +8,14 @@ import { RecipeForm } from './recipe-form';
   selector: 'app-recipe-sheet',
   imports: [RecipeForm, Sheet],
   template: `
-    <!-- The browser says it closed a little later, when it may be open again already -->
+    <!-- The browser says it closed a little later, when it may be open again, or about to be -->
     <dialog
       #dialog
       appSheet
       [sheetOpen]="open()"
       class="picker form-sheet recipe-sheet"
       aria-labelledby="recipe-sheet-title"
-      (close)="!dialog.open && closed.emit()"
+      (close)="open() && !dialog.open && closed.emit()"
     >
       <div class="sheet-grabber" aria-hidden="true"></div>
       <div class="picker-body">

@@ -130,6 +130,34 @@ describe('Adding a recipe in a sheet', () => {
     await vi.waitFor(() => expect(path()).toBe('/todos'));
   });
 
+  it('steps back once, however often the browser says it closed', async () => {
+    addSoup();
+    await visit('/todos');
+    await visit('/recipes');
+    el('#add-recipe').click();
+    await opened();
+    const stepBack = vi.spyOn(TestBed.inject(Location), 'historyGo');
+    button('Cancel').click();
+    sheet().dispatchEvent(new Event('close'));
+    sheet().dispatchEvent(new Event('close'));
+    await closed();
+    await focused('add-recipe');
+    expect(stepBack).toHaveBeenCalledTimes(1);
+    expect(path()).toBe('/recipes');
+  });
+
+  it("isn't closed as it opens by word of the last time it closed", async () => {
+    addSoup();
+    await visit('/recipes');
+    const stepBack = vi.spyOn(TestBed.inject(Location), 'historyGo');
+    // The address has changed, and the sheet is yet to open
+    await TestBed.inject(Router).navigateByUrl('/recipes?new=true');
+    expect(sheet().open).toBe(false);
+    sheet().dispatchEvent(new Event('close'));
+    await opened();
+    expect(stepBack).not.toHaveBeenCalled();
+  });
+
   it('starts blank again after being cancelled part way', async () => {
     addSoup();
     await visit('/recipes');
