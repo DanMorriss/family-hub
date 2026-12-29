@@ -20,6 +20,7 @@ import { SectionTabs } from './section-tabs';
 import { SECTIONS, isWithin, sectionAt, sectionPagesAt } from './sections';
 import { AccountService } from './sync/account.service';
 import { SyncService } from './sync/sync.service';
+import { Tooltip } from './shared/tooltip';
 
 /** A cog, for Settings: eight teeth round a ring (24 × 24, drawn as a stroke). */
 const COG =
@@ -28,7 +29,7 @@ const COG =
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, SectionTabs, TabBubble, UndoBar],
+  imports: [Tooltip, RouterOutlet, RouterLink, SectionTabs, TabBubble, UndoBar],
   template: `
     <a class="skip-link" href="#main">Skip to main content</a>
     <header class="site-header">
@@ -68,6 +69,7 @@ const COG =
             [class.active]="onSettings()"
             [attr.aria-current]="onSettings() ? 'page' : null"
             aria-label="Settings"
+            appTooltip="Settings"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path [attr.d]="cog" />

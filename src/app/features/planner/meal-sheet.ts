@@ -20,6 +20,7 @@ import { PlannedMeal, Recipe, onShoppingList } from '../../core/models';
 import { RecipeStore } from '../../core/recipe-store';
 import { Sheet } from '../../shared/sheet';
 import { DishTarget } from './recipe-picker';
+import { Tooltip } from '../../shared/tooltip';
 
 const MAX_SERVINGS = 50;
 
@@ -34,7 +35,7 @@ interface Shown extends DishTarget {
  */
 @Component({
   selector: 'app-meal-sheet',
-  imports: [DatePipe, RouterLink, Sheet],
+  imports: [Tooltip, DatePipe, RouterLink, Sheet],
   template: `
     <dialog
       appSheet
@@ -62,6 +63,7 @@ interface Shown extends DishTarget {
               type="button"
               class="button"
               aria-label="Fewer servings"
+              appTooltip="Fewer servings"
               [attr.aria-disabled]="servings() <= 1"
               (click)="step(-1)"
             >
@@ -81,6 +83,7 @@ interface Shown extends DishTarget {
               type="button"
               class="button"
               aria-label="More servings"
+              appTooltip="More servings"
               [attr.aria-disabled]="servings() >= maxServings"
               (click)="step(1)"
             >

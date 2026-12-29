@@ -1,18 +1,29 @@
 <div class="page-header">
-  <div>
-    <h1>Shopping list</h1>
-    <p class="subtitle">Everything you've added, for every week.</p>
-  </div>
+  <h1>Shopping list</h1>
+  <button
+    id="add-item"
+    type="button"
+    class="icon-button primary no-print"
+    appTooltip="Add an item"
+    (click)="adding.set(true)"
+  >
+    <app-icon name="plus" />
+    <span class="visually-hidden">Add an item</span>
+  </button>
 </div>
 
 <p class="visually-hidden" aria-live="polite">{{ spoken() }}</p>
 
 @if (list.items().length === 0) {
   <div class="empty-state">
-    <p>Nothing on the list. Add ingredients from a meal on the planner, or from a recipe.</p>
+    <p>
+      Nothing on the list. Add ingredients from a meal on the planner or from a recipe, or anything
+      else you need.
+    </p>
     <div class="actions empty-actions">
       <a class="button primary" routerLink="/planner">Go to the planner</a>
       <a class="button" routerLink="/recipes">Go to recipes</a>
+      <button type="button" class="button" (click)="adding.set(true)">Add an item</button>
     </div>
   </div>
 } @else {
@@ -21,14 +32,14 @@
       <strong>{{ list.checkedCount() }}</strong> of {{ list.items().length }} items ticked off
     </p>
     <div class="actions">
-      <button type="button" class="icon-button outlined" title="Copy list" (click)="copy()">
+      <button type="button" class="icon-button outlined" appTooltip="Copy list" (click)="copy()">
         <app-icon name="copy" />
         <span class="visually-hidden">Copy list</span>
       </button>
       <button
         type="button"
         class="icon-button outlined"
-        title="Untick all"
+        appTooltip="Untick all"
         (click)="uncheckAll()"
         [disabled]="!list.canUntick()"
       >
@@ -38,7 +49,7 @@
       <button
         type="button"
         class="icon-button outlined"
-        title="Remove ticked items"
+        appTooltip="Remove ticked items"
         (click)="removeTicked()"
         [disabled]="list.checkedCount() === 0"
       >
@@ -106,7 +117,7 @@
                 <button
                   type="button"
                   class="icon-button"
-                  title="Move to another aisle"
+                  appTooltip="Move to another aisle"
                   [attr.data-move]="item.id"
                   (click)="moving.set(item)"
                 >
@@ -116,14 +127,19 @@
                 <button
                   type="button"
                   class="icon-button"
-                  title="Edit"
+                  appTooltip="Edit"
                   [attr.data-edit]="item.id"
                   (click)="editing.set(item)"
                 >
                   <app-icon name="pencil" />
                   <span class="visually-hidden">Edit {{ item.name }}</span>
                 </button>
-                <button type="button" class="icon-button" title="Remove" (click)="remove([item])">
+                <button
+                  type="button"
+                  class="icon-button"
+                  appTooltip="Remove"
+                  (click)="remove([item])"
+                >
                   <app-icon name="bin" />
                   <span class="visually-hidden">Remove {{ item.name }}</span>
                 </button>
@@ -138,7 +154,6 @@
 
 <app-added-recipes class="no-print" />
 
-<app-add-item class="no-print" (added)="tell('Added ' + $event + '.')" />
-
+<app-add-item-sheet [open]="adding()" (closed)="doneAdding()" />
 <app-aisle-picker [item]="moving()" (picked)="moveTo($event)" (closed)="moving.set(null)" />
 <app-item-editor [item]="editing()" (saved)="edit($event)" (closed)="editing.set(null)" />
