@@ -2,13 +2,15 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Location } from '@angular/common';
 import { NavigationError, Router } from '@angular/router';
 import { cdp, page as browser } from 'vitest/browser';
-import { App } from '../../app';
-import { appConfig } from '../../app.config';
-import { RecipeStore } from '../../core/recipe-store';
-import { withoutTransitions } from '../../testing/page-change';
-import { touch } from '../../testing/pointer';
+import { App } from '../app';
+import { appConfig } from '../app.config';
+import { DaysOutStore } from '../core/days-out-store';
+import { RecipeStore } from '../core/recipe-store';
+import { testPlace } from '../testing/days-out';
+import { withoutTransitions } from '../testing/page-change';
+import { touch } from '../testing/pointer';
 
-describe('Swiping a recipe closed on a phone', () => {
+describe('Swiping a recipe or place closed on a phone', () => {
   let fixture: ComponentFixture<App>;
   let size: [number, number];
   let recipe: string;
@@ -180,6 +182,23 @@ describe('Swiping a recipe closed on a phone', () => {
     await visit('/todos', recipe);
     swipe({ dx: 200 });
     await arrivedAt('/recipes');
+    TestBed.inject(Location).back();
+    await arrivedAt('/todos');
+  });
+
+  it('goes from a place back to the days out, leaving its sheets where they are', async () => {
+    const place = `/days-out/${TestBed.inject(DaysOutStore).add(testPlace()).id}`;
+    await visit('/todos', '/days-out', place);
+    expect(root().querySelectorAll('app-place-sheet, app-visit-sheet').length).toBe(2);
+    expect(swiped().querySelector('dialog')).toBeNull();
+    swipe({ dx: 60, ms: 600 });
+    expect(x()).toBe(60);
+    await atRest();
+    expect(path()).toBe(place);
+
+    swipe({ dx: 200 });
+    await arrivedAt('/days-out');
+    await vi.waitFor(() => expect(document.activeElement?.textContent).toBe('Days out'));
     TestBed.inject(Location).back();
     await arrivedAt('/todos');
   });

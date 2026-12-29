@@ -26,7 +26,9 @@ import { shortUrl } from '../../core/web-address';
 import { DeletePage } from '../../shared/delete-page';
 import { returnFocus } from '../../shared/focus-heading';
 import { Icon } from '../../shared/icon';
+import { PageHistory } from '../../shared/page-history';
 import { PictureView } from '../../shared/picture-view';
+import { SwipeBack } from '../../shared/swipe-back';
 import { UndoService, focusUndo } from '../../shared/undo';
 import { OsmCredit } from './osm-credit';
 import { PlaceSheet, PlaceSheetTarget } from './place-sheet';
@@ -43,7 +45,17 @@ interface Showing {
 /** One place: what's there, how to get there, and every visit with how it was. */
 @Component({
   selector: 'app-place-detail',
-  imports: [Tooltip, Icon, OsmCredit, PictureView, PlaceSheet, RouterLink, Stars, VisitSheet],
+  imports: [
+    Tooltip,
+    Icon,
+    OsmCredit,
+    PictureView,
+    PlaceSheet,
+    RouterLink,
+    Stars,
+    SwipeBack,
+    VisitSheet,
+  ],
   templateUrl: './place-detail.html',
   styleUrl: './place-detail.css',
 })
@@ -53,6 +65,7 @@ export class PlaceDetail {
   private readonly store = inject(DaysOutStore);
   private readonly undo = inject(UndoService);
   private readonly deletePage = inject(DeletePage);
+  private readonly history = inject(PageHistory);
   private readonly doc = inject(DOCUMENT);
   private readonly injector = inject(Injector);
 
@@ -125,6 +138,11 @@ export class PlaceDetail {
       false,
     );
     this.afterRender(() => focusUndo(this.doc));
+  }
+
+  /** Swiped closed: to the list, or the map if that was showing. */
+  protected goBack(): void {
+    this.history.leave(`/days-out/${this.id()}`, ['/days-out']);
   }
 
   protected delete(place: Place): void {
