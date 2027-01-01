@@ -35,6 +35,15 @@
   --scrim: rgba(0, 0, 0, 0.45);
   /* Text and icons on a --primary fill */
   --on-primary: #fff;
+  /* Words over the foot of a picture, in light and dark. The fade starts 3.5rem above them, and
+     behind them is dark enough for white to stay readable over an all-white picture (5.6:1) */
+  --on-picture: #fff;
+  --picture-fade: linear-gradient(
+    to top,
+    rgba(10, 20, 14, 0.84),
+    rgba(10, 20, 14, 0.64) calc(100% - 3.5rem),
+    rgba(10, 20, 14, 0)
+  );
   /* The header on wide screens: the page's colour, translucent, as the page scrolls under it */
   --header-material: rgba(243, 244, 241, 0.86);
   /* The phone tab bar: translucent, so the page shows faintly through it */

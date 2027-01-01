@@ -137,7 +137,7 @@ Rules for coding agents are in `CLAUDE.md`. `.claude/hooks/guard-git.mjs` stops 
 
 ### Pictures (`shared/picture-field.ts`, `sync/picture-sync.ts`)
 
-- **One each:** a recipe or a place in Days out can have a picture, from the phone's camera or library, added, changed or removed in its form. It shows on its card and its page.
+- **One each:** a recipe or a place in Days out can have a picture, from the phone's camera or library, added, changed or removed in its form. It shows on its card and its page. A place's fills its card in the list, with its name, area, rating and tags over the foot of it; its type and comments are on its page.
 - **Shrunk first:** to at most 1200 px, as a JPEG (about 200 kB), on the device (`shared/shrink-photo.ts`). That also drops what the camera noted in the photo, such as where it was taken. An iPhone's HEIC photos open in Safari; a browser that can't read one says so.
 - **Where they're kept:** the record has only the picture's id and size, so the page keeps room for it as it loads. The picture itself is in IndexedDB on the device (`core/picture-files.ts`), as localStorage is far too small, and in a private `pictures` bucket in Supabase Storage, in the household's own folder, which only its members can see. The app downloads them signed in, so there are no public links.
 - **Offline or signed out,** a picture works on the device it was added on, and is sent once that device is online and in a household. Records always sync first, and don't wait for pictures; one still on its way shows as a box with an icon. A failed one is tried again after 5 seconds, then less often, and at the next sync.
