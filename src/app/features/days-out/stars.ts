@@ -17,7 +17,8 @@ import { Component, computed, input } from '@angular/core';
     }
 
     .stars {
-      color: var(--primary);
+      /* --star: over a picture, where --primary wouldn't show */
+      color: var(--star, var(--primary));
       letter-spacing: 0.05em;
     }
   `,

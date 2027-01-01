@@ -9,7 +9,7 @@ import { ServerCallFailed, ServerFunctions } from '../../shared/server-functions
 import { AccountService } from '../../sync/account.service';
 import { nominatimPlace, testPlace, testVisit } from '../../testing/days-out';
 import { FakeBackend, provideFakeBackend } from '../../testing/fake-backend';
-import { choosePicture, testPhoto } from '../../testing/pictures';
+import { addTestPicture, choosePicture, testPhoto } from '../../testing/pictures';
 
 describe('Days out pages', () => {
   let fixture: ComponentFixture<App>;
@@ -125,7 +125,7 @@ describe('Days out pages', () => {
     await vi.waitFor(() => expect(store.summaries()[0].place.area).toBe('North Yorkshire'));
     expect(picture()).toEqual(added);
     await visit('/days-out');
-    expect(el('.card-picture img')).not.toBeNull();
+    expect(el('.pictured .backdrop img')).not.toBeNull();
 
     await visit(`/days-out/${store.summaries()[0].place.id}`);
     el('#edit-place').click();
@@ -135,6 +135,36 @@ describe('Days out pages', () => {
     button('.place-sheet', 'Save').click();
     await vi.waitFor(() => expect(picture()).toBeNull());
     await vi.waitFor(() => expect(el('.page-picture')).toBeNull());
+    await TestBed.inject(PictureStore).clear();
+  });
+
+  it('shows only the main points over a picture, and everything without one', async () => {
+    const picture = await addTestPicture();
+    const known = { type: 'beach', setting: 'outdoor' } as const;
+    for (const draft of [
+      testPlace({ ...known, name: 'Whitby', area: 'North Yorkshire', picture }),
+      testPlace({ ...known, name: 'Filey' }),
+    ]) {
+      store.addVisit(store.add(draft).id, testVisit({ comments: 'Fish and chips', cost: 0 }));
+    }
+    await visit('/days-out');
+    const card = (name: string) =>
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('.card')].find((c) =>
+        c.textContent.includes(name),
+      )!;
+    expect(card('Whitby').textContent).toContain('North Yorkshire');
+    expect(card('Whitby').textContent).toContain('4 out of 5 stars');
+    expect(card('Whitby').textContent).toContain('Free');
+    expect(card('Whitby').textContent).not.toContain('Beach');
+    expect(card('Whitby').textContent).not.toContain('Fish and chips');
+    expect(card('Filey').textContent).toContain('Beach');
+    expect(card('Filey').textContent).toContain('Fish and chips');
+    // A tap anywhere on the picture opens the place
+    card('Whitby').scrollIntoView({ block: 'center' });
+    const { left, top, width } = card('Whitby').getBoundingClientRect();
+    expect(document.elementFromPoint(left + width / 2, top + 20)).toBe(
+      card('Whitby').querySelector('.card-title a'),
+    );
     await TestBed.inject(PictureStore).clear();
   });
 

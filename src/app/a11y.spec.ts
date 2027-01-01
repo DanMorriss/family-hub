@@ -521,11 +521,16 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       await expectNoViolations(page());
     });
 
-    it('a day out with a picture: the list, its page and its sheet', async () => {
+    it('days out with pictures, one not on this device yet: the list, a page and its sheet', async () => {
       const picture = await addTestPicture();
-      const { id } = TestBed.inject(DaysOutStore).add(testPlace({ picture }));
+      const places = TestBed.inject(DaysOutStore);
+      const { id } = places.add(testPlace({ picture }));
+      places.add(testPlace({ picture: { ...picture, id: crypto.randomUUID() } }));
       await visit('/days-out');
-      expect(page().querySelector('.card-picture img')).not.toBeNull();
+      await vi.waitFor(() => {
+        expect(page().querySelectorAll('.backdrop img').length).toBe(1);
+        expect(page().querySelectorAll('.backdrop svg').length).toBe(1);
+      });
       await expectNoViolations(page());
       await visit(`/days-out/${id}`);
       await expectNoViolations(page());
