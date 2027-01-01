@@ -571,6 +571,22 @@ describe.each(['light', 'dark'] as const)('%s mode', (scheme) => {
       await expectNoViolations(page());
     });
 
+    it('recipes, with the search open, then closed with something searched for', async () => {
+      seedWeek();
+      await visit('/recipes');
+      page().querySelector<HTMLButtonElement>('#recipe-search-open')!.click();
+      await fixture.whenStable();
+      const search = page().querySelector<HTMLInputElement>('#recipe-search')!;
+      expect(document.activeElement).toBe(search);
+      await expectNoViolations(page());
+      search.value = 'spag';
+      search.dispatchEvent(new Event('input'));
+      page().querySelector<HTMLElement>('#add-recipe')!.focus();
+      await fixture.whenStable();
+      expect(page().querySelector('.searching:not(.open)')).not.toBeNull();
+      await expectNoViolations(page());
+    });
+
     it('todos, filtered to nothing', async () => {
       seedTodos();
       await visit('/todos');

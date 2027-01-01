@@ -9,6 +9,13 @@
     </p>
   </div>
   <div class="actions">
+    <app-search-box
+      boxId="todo-search"
+      label="Search tasks"
+      [beside]="2"
+      [query]="filters().search"
+      (queryChange)="search($event)"
+    />
     <button
       type="button"
       class="icon-button outlined"

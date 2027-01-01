@@ -319,7 +319,7 @@ describe('Days out pages', () => {
     button('.empty-state', 'Clear filters').click();
     await fixture.whenStable();
     expect(cards()).toEqual(['Zoo', 'Woods']);
-    expect(active()?.id).toBe('place-search');
+    expect(active()?.id).toBe('place-search-open');
   });
 
   it('ignores a search answered after the sheet it was in has closed', async () => {

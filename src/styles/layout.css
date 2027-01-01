@@ -10,6 +10,27 @@
   margin-bottom: 1.25rem;
 }
 
+/* With a search (shared/search-box.ts), which is sized from it, and hides the heading where it
+   would cover it */
+.page-header:has(app-search-box) {
+  container-type: inline-size;
+}
+
+/* On the right even on a row of their own, as the search opens to the left */
+.page-header:has(app-search-box) > .actions {
+  margin-left: auto;
+}
+
+.page-header > :first-child {
+  transition: opacity 0.2s ease-out;
+}
+
+@container (max-width: 40rem) {
+  .page-header:has(.search-pill.open) > :first-child {
+    opacity: 0;
+  }
+}
+
 .subtitle {
   margin: 0.25rem 0 0;
   color: var(--muted);

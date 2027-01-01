@@ -1,10 +1,6 @@
 /* The recipe list, recipe page, and the import and tidy-up panels */
 
 /* Recipe list & detail */
-.search-field {
-  max-width: 24rem;
-}
-
 .card-list {
   list-style: none;
   padding: 0;

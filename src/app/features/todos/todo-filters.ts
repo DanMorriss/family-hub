@@ -9,7 +9,7 @@ import {
   isFiltering,
 } from '../../core/todo-groups';
 
-/** Narrows the Todos page: search, who it's for, category, important only, and done ones. */
+/** Narrows the Todos page, beside its search: who it's for, category, important, and done ones. */
 @Component({
   selector: 'app-todo-filters',
   imports: [FormField],
@@ -20,10 +20,6 @@ import {
       aria-label="Filter tasks"
       (submit)="$event.preventDefault()"
     >
-      <div class="field search">
-        <label for="todo-search">Search</label>
-        <input id="todo-search" type="search" autocomplete="off" [formField]="f.search" />
-      </div>
       <div class="field">
         <label for="todo-who">For</label>
         <select id="todo-who" [formField]="f.who">

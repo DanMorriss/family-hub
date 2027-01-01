@@ -28,6 +28,7 @@ import { CategoryManager } from '../../shared/category-manager';
 import { Flip } from '../../shared/flip';
 import { Icon } from '../../shared/icon';
 import { Reorder, ReorderEvent } from '../../shared/reorder';
+import { SearchBox } from '../../shared/search-box';
 import { Sheet } from '../../shared/sheet';
 import { focusPageHeading, returnFocus } from '../../shared/focus-heading';
 import { UndoService, focusUndo } from '../../shared/undo';
@@ -43,7 +44,17 @@ import { Tooltip } from '../../shared/tooltip';
  */
 @Component({
   selector: 'app-todos',
-  imports: [Tooltip, Icon, CategoryManager, Reorder, Sheet, TodoFilters, TodoRow, TodoSheet],
+  imports: [
+    Tooltip,
+    Icon,
+    CategoryManager,
+    Reorder,
+    SearchBox,
+    Sheet,
+    TodoFilters,
+    TodoRow,
+    TodoSheet,
+  ],
   templateUrl: './todos.html',
   styleUrl: './todos.css',
 })
@@ -97,6 +108,10 @@ export class Todos {
 
   constructor() {
     effect(() => this.savedFilters.set(this.filters()));
+  }
+
+  protected search(search: string): void {
+    this.filters.update((f) => ({ ...f, search }));
   }
 
   protected clearFilters(): void {

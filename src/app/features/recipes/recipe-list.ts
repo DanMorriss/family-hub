@@ -15,6 +15,7 @@ import { Icon } from '../../shared/icon';
 import { IngredientsSheet } from '../../shared/ingredients-sheet';
 import { PageHistory } from '../../shared/page-history';
 import { PictureView } from '../../shared/picture-view';
+import { SearchBox } from '../../shared/search-box';
 import { RecipeSheet } from './recipe-sheet';
 import { Tooltip } from '../../shared/tooltip';
 
@@ -23,34 +24,28 @@ const LIST = '/recipes';
 /** The recipes, with a sheet to add one, which has an address so that Back closes it. */
 @Component({
   selector: 'app-recipe-list',
-  imports: [Tooltip, Icon, IngredientsSheet, PictureView, RecipeSheet, RouterLink],
+  imports: [Tooltip, Icon, IngredientsSheet, PictureView, RecipeSheet, RouterLink, SearchBox],
   template: `
     <div class="page-header">
       <h1>Recipes</h1>
-      <a
-        id="add-recipe"
-        class="icon-button primary"
-        routerLink="/recipes/new"
-        appTooltip="Add recipe"
-        (click)="opener = 'add-recipe'"
-      >
-        <app-icon name="plus" />
-        <span class="visually-hidden">Add recipe</span>
-      </a>
+      <div class="actions">
+        @if (store.recipes().length) {
+          <app-search-box boxId="recipe-search" label="Search recipes" [(query)]="query" />
+        }
+        <a
+          id="add-recipe"
+          class="icon-button primary"
+          routerLink="/recipes/new"
+          appTooltip="Add recipe"
+          (click)="opener = 'add-recipe'"
+        >
+          <app-icon name="plus" />
+          <span class="visually-hidden">Add recipe</span>
+        </a>
+      </div>
     </div>
 
     @if (store.recipes().length) {
-      <div class="field search-field">
-        <label for="recipe-search">Search recipes</label>
-        <input
-          #search
-          id="recipe-search"
-          type="search"
-          autocomplete="off"
-          [value]="query()"
-          (input)="query.set(search.value)"
-        />
-      </div>
       <p class="visually-hidden" aria-live="polite">{{ filtered().length }} recipes shown</p>
       <ul class="card-list">
         @for (recipe of filtered(); track recipe.id) {

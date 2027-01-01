@@ -3,7 +3,7 @@ import { FormField, form } from '@angular/forms/signals';
 import { NO_PLACE_FILTERS, PlaceFilters as Filters, isFilteringPlaces } from '../../core/days-out';
 import { PLACE_TYPES, PLACE_TYPE_LABELS } from '../../core/days-out-models';
 
-/** Narrows the Days out page: search, been or not, type, stars, a rainy day and free. */
+/** Narrows the Days out page, beside its search: been or not, type, stars, rainy day and free. */
 @Component({
   selector: 'app-place-filters',
   imports: [FormField],
@@ -14,10 +14,6 @@ import { PLACE_TYPES, PLACE_TYPE_LABELS } from '../../core/days-out-models';
       aria-label="Filter days out"
       (submit)="$event.preventDefault()"
     >
-      <div class="field search">
-        <label for="place-search">Search</label>
-        <input id="place-search" type="search" autocomplete="off" [formField]="f.search" />
-      </div>
       <div class="field">
         <label for="place-status">Show</label>
         <select id="place-status" [formField]="f.status">
