@@ -1,0 +1,39 @@
+<div
+  class="search-pill"
+  [class.open]="open()"
+  [class.searching]="!!query().trim()"
+  (keydown.escape)="clear($event)"
+>
+  <!-- Pressing it must not take focus from the box, which would close it before the click -->
+  <button
+    #button
+    type="button"
+    class="icon-button"
+    [id]="boxId() + '-open'"
+    [appTooltip]="open() ? 'Close search' : 'Search'"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="boxId()"
+    (mousedown)="$event.preventDefault()"
+    (click)="toggle()"
+  >
+    <app-icon name="search" />
+    <span class="visually-hidden">
+      {{ label() }}
+      @if (query().trim(); as searched) {
+        (showing “{{ searched }}”)
+      }
+    </span>
+  </button>
+  <input
+    #box
+    type="search"
+    autocomplete="off"
+    enterkeyhint="search"
+    [id]="boxId()"
+    [attr.aria-label]="label()"
+    [placeholder]="label()"
+    [value]="query()"
+    (input)="query.set(box.value)"
+    (keydown.enter)="enter($event)"
+  />
+</div>

@@ -13,6 +13,7 @@ import { DaysOutStore } from '../../core/days-out-store';
 import { Place } from '../../core/days-out-models';
 import { focusAfterRender } from '../../shared/focus-heading';
 import { Icon } from '../../shared/icon';
+import { SearchBox } from '../../shared/search-box';
 import { prefersReducedMotion } from '../../shared/spring';
 import { DaysOutView } from './days-out-view';
 import { NearBar } from './near-bar';
@@ -25,7 +26,7 @@ import { Tooltip } from '../../shared/tooltip';
 /** Places the household has been to, with how they were, and those it wants to go to. */
 @Component({
   selector: 'app-days-out',
-  imports: [Tooltip, Icon, NearBar, PlaceCard, PlaceFilters, PlaceSheet, PlacesMap],
+  imports: [Tooltip, Icon, NearBar, PlaceCard, PlaceFilters, PlaceSheet, PlacesMap, SearchBox],
   template: `
     <div class="page-header">
       <div>
@@ -34,15 +35,25 @@ import { Tooltip } from '../../shared/tooltip';
           <p class="subtitle">{{ been() }} been to · {{ all().length - been() }} to go to</p>
         }
       </div>
-      <button
-        type="button"
-        class="icon-button primary"
-        appTooltip="Add place"
-        (click)="sheet.set('new')"
-      >
-        <app-icon name="plus" />
-        <span class="visually-hidden">Add place</span>
-      </button>
+      <div class="actions">
+        @if (all().length) {
+          <app-search-box
+            boxId="place-search"
+            label="Search days out"
+            [query]="view.filters().search"
+            (queryChange)="search($event)"
+          />
+        }
+        <button
+          type="button"
+          class="icon-button primary"
+          appTooltip="Add place"
+          (click)="sheet.set('new')"
+        >
+          <app-icon name="plus" />
+          <span class="visually-hidden">Add place</span>
+        </button>
+      </div>
     </div>
 
     @if (all().length) {
@@ -132,13 +143,17 @@ export class DaysOut {
     );
   }
 
+  protected search(search: string): void {
+    this.view.filters.update((f) => ({ ...f, search }));
+  }
+
   protected clearFilters(): void {
     this.view.filters.set(NO_PLACE_FILTERS);
     this.focusSearch();
   }
 
   protected focusSearch(): void {
-    this.focusFirst(this.doc, '#place-search');
+    this.focusFirst(this.doc, '#place-search-open');
   }
 
   /** On to its page, to add a visit. */

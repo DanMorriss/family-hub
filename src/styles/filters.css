@@ -12,10 +12,6 @@
   margin-bottom: 0.75rem;
 }
 
-.filter-bar .search {
-  flex: 1 1 14rem;
-}
-
 .filter-bar .toggles {
   display: flex;
   flex-wrap: wrap;
@@ -42,7 +38,7 @@
 }
 
 @media (max-width: 639.98px) {
-  .filter-bar .field:not(.search) {
+  .filter-bar .field {
     flex: 1 1 8rem;
   }
 
